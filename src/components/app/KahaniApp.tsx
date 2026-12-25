@@ -11,8 +11,9 @@ import { WhoIsReading } from "./WhoIsReading";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
 import { LanguageSheet } from "./LanguageSheet";
-import { PageInput } from "../PageInput";
-import { ConfirmPages } from "../ConfirmPages";
+import { Snap } from "./Snap";
+import { Working } from "./Working";
+import { CheckPage } from "./CheckPage";
 import { KitView } from "../KitView";
 
 type Screen =
@@ -21,8 +22,8 @@ type Screen =
   | { name: "who" }
   | { name: "home" }
   | { name: "snap"; typing?: boolean }
-  | { name: "scanning"; progress: ScanProgress }
-  | { name: "check"; pages: string[]; bookLanguage: string }
+  | { name: "scanning"; progress: ScanProgress; photos: string[] }
+  | { name: "check"; pages: string[]; bookLanguage: string; photos: string[] }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
   | { name: "story"; entry: ShelfEntry };
 
@@ -36,7 +37,7 @@ export function KahaniApp() {
   const [shelf, setShelf] = useState<ShelfEntry[]>([]);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "language">(null);
+  const [sheet, setSheet] = useState<null | "language" | "book">(null);
   const [seconds, setSeconds] = useState(0);
   // Every Sarvam call of this visit, kept for the "How it works" page.
   const trace = useRef<TraceEntry[]>([]);
@@ -100,12 +101,14 @@ export function KahaniApp() {
 
   const scan = async (files: File[]) => {
     setError(null);
-    setScreen({ name: "scanning", progress: { stage: "uploading" } });
+    // Previews of the photos for the reading animation and the check screen.
+    const photos = files.map((f) => (f.type.startsWith("image/") ? URL.createObjectURL(f) : ""));
+    setScreen({ name: "scanning", progress: { stage: "uploading" }, photos });
     try {
       const shrunk = await Promise.all(files.map(async (f, i) => ({ name: f.name || `page-${i + 1}.jpg`, data: await shrinkImage(f) })));
-      const result = await scanPages(shrunk, bookLanguage, { onProgress: (progress) => setScreen({ name: "scanning", progress }) });
+      const result = await scanPages(shrunk, bookLanguage, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
       addTrace(result.trace);
-      setScreen({ name: "check", pages: result.pages.map((p) => p.text), bookLanguage });
+      setScreen({ name: "check", pages: result.pages.map((p) => p.text), bookLanguage, photos });
     } catch (err) {
       fail(err, { name: "snap" });
     }
@@ -127,7 +130,7 @@ export function KahaniApp() {
       void saveEntry(entry);
       setScreen({ name: "story", entry });
     } catch (err) {
-      fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage });
+      fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [] });
     }
   };
 
@@ -157,6 +160,7 @@ export function KahaniApp() {
       <Shell
         profile={profile}
         profiles={profiles}
+        mode={screen.name === "home" ? "app" : "focus"}
         onNew={() => { setError(null); setScreen({ name: "snap" }); }}
         onHome={() => { setError(null); setScreen({ name: "home" }); }}
         onPick={pick}
@@ -171,20 +175,23 @@ export function KahaniApp() {
         )}
 
         {screen.name === "snap" && (
-          <main className="mx-auto max-w-2xl px-5 py-8">
-            <PageInput onPhotos={scan} onSample={() => {}} onTyped={(text) => setScreen({ name: "check", pages: [text], bookLanguage })} />
-          </main>
+          <Snap
+            bookLanguage={bookLanguage}
+            startTyping={screen.typing}
+            onBookLanguage={() => setSheet("book")}
+            onRead={scan}
+            onTyped={(text) => setScreen({ name: "check", pages: [text], bookLanguage, photos: [] })}
+            onBack={() => setScreen({ name: "home" })}
+          />
         )}
 
-        {screen.name === "scanning" && <main className="mx-auto max-w-2xl px-5 py-8" role="status">Reading your page… {seconds} s</main>}
+        {screen.name === "scanning" && <Working stage="read" photo={screen.photos[0]} seconds={seconds} />}
 
         {screen.name === "check" && (
-          <main className="mx-auto max-w-2xl px-5 py-8">
-            <ConfirmPages pages={screen.pages} lang={htmlLang(screen.bookLanguage)} onConfirm={(pages) => build(pages, screen.bookLanguage, profile.language)} onBack={() => setScreen({ name: "snap" })} />
-          </main>
+          <CheckPage pages={screen.pages} photos={screen.photos} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages) => build(pages, screen.bookLanguage, profile.language)} onBack={() => setScreen({ name: "snap" })} />
         )}
 
-        {screen.name === "building" && <main className="mx-auto max-w-2xl px-5 py-8" role="status">Getting your story friend ready… {seconds} s</main>}
+        {screen.name === "building" && <Working stage="write" seconds={seconds} />}
 
         {screen.name === "story" && (
           <main className="mx-auto max-w-2xl px-5 py-8">
@@ -193,6 +200,9 @@ export function KahaniApp() {
         )}
       </Shell>
 
+      {sheet === "book" && (
+        <LanguageSheet kind="book" title="The book is in…" note="So the page is read in the right script." value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />
+      )}
       {sheet === "language" && (
         <LanguageSheet title="The hero speaks…" note={`Pick the language ${profile.name} hears at home.`} value={profile.language} onChoose={changeLanguage} onClose={() => setSheet(null)} />
       )}
