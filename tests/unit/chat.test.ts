@@ -37,7 +37,7 @@ describe("chatJson", () => {
       return reply('{"answer": 7}');
     });
     const result = await chatJson([{ role: "user", content: "q" }], Answer, { fetchImpl: fetchImpl as unknown as typeof fetch });
-    expect(result).toEqual({ data: { answer: 7 }, attempts: 1 });
+    expect(result).toEqual({ data: { answer: 7 }, attempts: 1, retryReasons: [] });
   });
 
   it("retries with more room when the reply was cut off", async () => {
@@ -50,6 +50,7 @@ describe("chatJson", () => {
     const result = await chatJson([{ role: "user", content: "q" }], Answer, { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(result.attempts).toBe(2);
     expect(tokensAsked).toEqual([4096, 8192]);
+    expect(result.retryReasons).toEqual([expect.stringMatching(/cut off at 4096 tokens/)]);
   });
 
   it("retries with the exact problems when the JSON fails validation", async () => {
@@ -61,7 +62,9 @@ describe("chatJson", () => {
       return replies.shift()!;
     });
     const result = await chatJson([{ role: "user", content: "q" }], Answer, { fetchImpl: fetchImpl as unknown as typeof fetch });
-    expect(result).toEqual({ data: { answer: 9 }, attempts: 2 });
+    expect(result.data).toEqual({ answer: 9 });
+    expect(result.attempts).toBe(2);
+    expect(result.retryReasons).toEqual([expect.stringMatching(/did not match the required format/)]);
     expect(secondPrompt).toMatch(/answer/);
     expect(secondPrompt).toMatch(/corrected JSON/);
   });

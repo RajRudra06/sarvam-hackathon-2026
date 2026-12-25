@@ -25,13 +25,21 @@ type CallOptions = Pick<SarvamRequestOptions, "fetchImpl" | "sleepImpl"> & {
   maxTokens?: number;
   timeoutMs?: number;
   temperature?: number;
+  /** 105B reasons at "low" by default. "none" turns it off (verified: JSON null and "minimal" are treated as the default). */
+  reasoningEffort?: "none" | "low" | "medium" | "high";
 };
 
 export async function chatCompletion(messages: ChatMessage[], options: CallOptions = {}) {
-  const { maxTokens = 4096, timeoutMs = 90_000, temperature, ...rest } = options;
+  const { maxTokens = 4096, timeoutMs = 90_000, temperature, reasoningEffort, ...rest } = options;
   const response = await sarvamRequest<ChatResponse>("/v2/chat/completions", {
     product: "Sarvam 105B",
-    json: { model: CHAT_MODEL, messages, max_tokens: maxTokens, ...(temperature !== undefined ? { temperature } : {}) },
+    json: {
+      model: CHAT_MODEL,
+      messages,
+      max_tokens: maxTokens,
+      ...(temperature !== undefined ? { temperature } : {}),
+      ...(reasoningEffort !== undefined ? { reasoning_effort: reasoningEffort } : {}),
+    },
     timeoutMs,
     retries: 1,
     ...rest,
@@ -77,21 +85,25 @@ function describeIssues(error: z.ZodError): string {
 /**
  * Ask 105B for JSON matching `schema`. At most two attempts:
  * cut off → retry with 8192 tokens; bad JSON or failed validation → retry with the problems listed.
+ * `repair`, if given, fixes the parsed JSON in code before it is validated.
  */
 export async function chatJson<T>(
   messages: ChatMessage[],
   schema: z.ZodType<T>,
-  options: CallOptions = {},
-): Promise<{ data: T; attempts: number }> {
+  options: CallOptions & { repair?: (raw: unknown) => unknown } = {},
+): Promise<{ data: T; attempts: number; retryReasons: string[] }> {
+  const { repair, ...callOptions } = options;
   let conversation = [...messages];
-  let maxTokens = options.maxTokens ?? 4096;
+  let maxTokens = callOptions.maxTokens ?? 4096;
   let lastProblem = "";
+  const retryReasons: string[] = [];
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const reply = await chatCompletion(conversation, { ...options, maxTokens });
+    if (attempt > 1) retryReasons.push(lastProblem);
+    const reply = await chatCompletion(conversation, { ...callOptions, maxTokens });
 
     if (reply.finishReason === "length") {
-      lastProblem = `the reply was cut off at ${maxTokens} tokens`;
+      lastProblem = `the reply was cut off at ${maxTokens} tokens (${reply.reasoningTokens ?? "?"} spent reasoning)`;
       maxTokens = Math.max(maxTokens * 2, 8192);
       continue;
     }
@@ -99,6 +111,7 @@ export async function chatJson<T>(
     let parsed: unknown;
     try {
       parsed = extractJson(reply.content);
+      if (repair) parsed = repair(parsed);
     } catch (error) {
       lastProblem = (error as Error).message;
       conversation = [
@@ -110,7 +123,7 @@ export async function chatJson<T>(
     }
 
     const result = schema.safeParse(parsed);
-    if (result.success) return { data: result.data, attempts: attempt };
+    if (result.success) return { data: result.data, attempts: attempt, retryReasons };
 
     lastProblem = `the JSON did not match the required format:\n${describeIssues(result.error)}`;
     conversation = [
