@@ -28,6 +28,7 @@ interface Mocks {
   kitRequests: Record<string, unknown>[];
   speakRequests: Record<string, unknown>[];
   transcribeRequests: { language: string; audioBytes: number }[];
+  checkRequests: { retelling: string; events: { id: string }[] }[];
 }
 
 /** Opens the app and waits until React has hydrated, so taps are not lost. */
@@ -37,7 +38,7 @@ async function open(page: Page) {
 }
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
-  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -58,6 +59,13 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
     const language = /name="language"\r\n\r\n([^\r]+)/.exec(body.toString("latin1"))?.[1] ?? "";
     mocks.transcribeRequests.push({ language, audioBytes: body.length });
     return route.fulfill({ json: { text: RETELLING, trace: [step("Saaras", "/speech-to-text", 400)] } });
+  });
+  await page.route("**/api/check-retelling", async (route: Route) => {
+    const body = route.request().postDataJSON();
+    mocks.checkRequests.push(body);
+    const told = new Set(["e1", "e3"]);
+    const events = body.events.map((e: { id: string }) => ({ id: e.id, probability: told.has(e.id) ? 0.9 : 0.1, told: told.has(e.id) }));
+    return route.fulfill({ json: { check: { onTopic: true, onTopicProbability: 0.9, events, told: 2, total: events.length }, trace: [step("Sarvam Prism", "/v2/systemone", 230)] } });
   });
   await page.route("**/api/speak", async (route: Route) => {
     mocks.speakRequests.push(route.request().postDataJSON());
@@ -183,7 +191,13 @@ test("the child tells the story back by voice and sees what Saaras heard", async
   expect(mocks.transcribeRequests).toHaveLength(1);
   expect(mocks.transcribeRequests[0].language).toBe("hi-IN");
   expect(mocks.transcribeRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
-  await expect(page.getByTestId("behind-the-scenes")).toContainText("5 Sarvam calls");
+  // Prism's check: told parts get a tick, missed parts become questions for the grown-up.
+  await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");
+  await expect(page.getByTestId("ask-back")).toHaveCount(2);
+  expect(mocks.checkRequests[0].retelling).toBe(RETELLING);
+  expect(mocks.checkRequests[0].events.map((e) => e.id)).toEqual(["e1", "e2", "e3", "e4"]);
+  await expect(page.getByTestId("behind-the-scenes")).toContainText("6 Sarvam calls");
+  await expect(page.getByTestId("behind-the-scenes")).toContainText("Sarvam Prism");
 });
 
 test("a child without a mic can type the retelling instead", async ({ page }) => {
@@ -196,4 +210,6 @@ test("a child without a mic can type the retelling instead", async ({ page }) =>
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByTestId("retelling")).toHaveText("कौआ प्यासा था और उसने कंकड़ डाले।");
   expect(mocks.transcribeRequests).toHaveLength(0);
+  await expect(page.getByTestId("told-count")).toContainText("2 of 4");
+  expect(mocks.checkRequests[0].retelling).toBe("कौआ प्यासा था और उसने कंकड़ डाले।");
 });

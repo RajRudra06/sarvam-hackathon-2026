@@ -52,6 +52,8 @@ body {
 .listen[data-state="playing"] { box-shadow: 0 0 0 3px var(--accent-soft); }
 .listen[data-state="error"] { border-color: var(--berry); color: var(--berry); }
 
+.told { padding: 0.35rem 0.6rem; border-radius: 0.75rem; background: color-mix(in oklab, var(--leaf) 12%, transparent); }
+.hint { padding: 0.6rem 0.8rem; border-radius: 0.9rem; background: color-mix(in oklab, #f0a92e 16%, transparent); border: 1px solid color-mix(in oklab, #f0a92e 45%, transparent); }
 .rec-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: var(--berry); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
 

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TraceEntry } from "@/lib/sarvam/client";
-import { ApiError, transcribePieces } from "@/lib/client/api";
+import { ApiError, checkRetellingRemote, transcribePieces } from "@/lib/client/api";
+import type { StoryEvent } from "@/lib/pagekit/schema";
+import type { RetellingCheck } from "@/lib/teachback/check";
 import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
 
 type State =
@@ -10,13 +12,14 @@ type State =
   | { name: "recording"; seconds: number }
   | { name: "writing" }
   | { name: "typing" }
-  | { name: "done"; text: string; spoken: boolean };
+  | { name: "done"; text: string; spoken: boolean; check: RetellingCheck | "checking" | "failed" };
 
 const MAX_SECONDS = 75;
 
 /** The core moment: the child teaches the story back in their own words, by voice (Saaras) or typing. */
-export function TeachBack({ hostEmoji, language, lang, onTrace, onRetelling }: {
+export function TeachBack({ hostEmoji, events, language, lang, onTrace, onRetelling }: {
   hostEmoji: string;
+  events: StoryEvent[];
   language: string;
   lang: string;
   onTrace: (trace: TraceEntry[]) => void;
@@ -35,9 +38,21 @@ export function TeachBack({ hostEmoji, language, lang, onTrace, onRetelling }: {
     return () => clearInterval(timer);
   }, [state.name]);
 
+  const check = async (text: string, spoken: boolean) => {
+    setState({ name: "done", text, spoken, check: "checking" });
+    try {
+      const result = await checkRetellingRemote(text, events);
+      onTrace(result.trace);
+      setState({ name: "done", text, spoken, check: result.check });
+    } catch (err) {
+      if (err instanceof ApiError) onTrace(err.trace);
+      setState({ name: "done", text, spoken, check: "failed" });
+    }
+  };
+
   const finish = (text: string, spoken: boolean) => {
-    setState({ name: "done", text, spoken });
     onRetelling?.(text);
+    void check(text, spoken);
   };
 
   const stopAndWrite = async () => {
@@ -117,9 +132,51 @@ export function TeachBack({ hostEmoji, language, lang, onTrace, onRetelling }: {
         <div className="space-y-2">
           <p className="text-sm opacity-60">{state.spoken ? "Here's what you said:" : "Here's what you wrote:"}</p>
           <p className="bubble text-lg" lang={lang} data-testid="retelling">{state.text}</p>
+          {state.check === "checking" && (
+            <p className="busy" role="status"><span className="spinner" aria-hidden /> Checking which parts you taught…</p>
+          )}
+          {state.check === "failed" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="alert flex-1" role="alert">I couldn&apos;t check your story just now.</p>
+              <button className="btn btn-quiet" onClick={() => void check(state.text, state.spoken)}>Check again</button>
+            </div>
+          )}
+          {typeof state.check === "object" && <TaughtParts check={state.check} events={events} hostEmoji={hostEmoji} lang={lang} />}
           <button className="btn btn-quiet" onClick={() => { setError(null); setTyped(""); setState({ name: "ready" }); }}>🔁 Tell it again</button>
         </div>
       )}
     </section>
+  );
+}
+
+/** What the child taught: told parts with a tick, missed parts as a hint plus a question for the grown-up. Never a red "wrong". */
+function TaughtParts({ check, events, hostEmoji, lang }: { check: RetellingCheck; events: StoryEvent[]; hostEmoji: string; lang: string }) {
+  const told = new Set(check.events.filter((e) => e.told).map((e) => e.id));
+  const missed = events.filter((e) => !told.has(e.id));
+  const headline = !check.onTopic
+    ? "Hmm, that sounds like a different story! Shall we tell the one we just read?"
+    : check.told === check.total
+      ? `Wow! You taught every part of the story!`
+      : check.told === 0
+        ? "Good try! Let's find the parts together."
+        : `You taught ${check.told} of ${check.total} parts!`;
+  return (
+    <div className="space-y-2" data-testid="teach-result">
+      <p className="bubble font-bold" data-testid="told-count"><span aria-hidden>{hostEmoji}</span> {headline}</p>
+      <ul className="space-y-1">
+        {events.filter((e) => told.has(e.id)).map((e) => (
+          <li key={e.id} className="told" lang={lang}><span aria-hidden>✅</span> {e.childText}</li>
+        ))}
+      </ul>
+      {missed.length > 0 && (
+        <div className="hint space-y-1">
+          <p className="text-sm font-bold">Parts to tell next time: <span aria-label={`${missed.length} parts`}>{missed.map((e) => e.emoji).join(" ")}</span></p>
+          <p className="text-sm">Grown-up, ask:</p>
+          <ul className="list-disc pl-5 text-sm">
+            {missed.map((e) => <li key={e.id} data-testid="ask-back">{e.askBack}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

@@ -5,6 +5,7 @@
 import type { PageKit } from "@/lib/pagekit/schema";
 import type { PageKitRequest } from "@/lib/pagekit/prompt";
 import type { ParsedPage } from "@/lib/sarvam/docai";
+import type { RetellingCheck, RetellingEvent } from "@/lib/teachback/check";
 import type { TraceEntry } from "@/lib/sarvam/client";
 
 export class ApiError extends Error {
@@ -149,4 +150,20 @@ export async function transcribePieces(pieces: Blob[], language: string, options
     text: results.map((r) => r.text.trim()).filter(Boolean).join(" "),
     trace: results.flatMap((r) => r.trace ?? []),
   };
+}
+
+/** Asks Prism which story events the child's retelling covered. */
+export async function checkRetellingRemote(
+  retelling: string,
+  events: RetellingEvent[],
+  options: Deps = {},
+): Promise<{ check: RetellingCheck; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch } = options;
+  const response = await fetchImpl("/api/check-retelling", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ retelling, events: events.map(({ id, text, childText }) => ({ id, text, childText })) }),
+  });
+  const body = await readJson<{ check: RetellingCheck }>(response);
+  return { check: body.check, trace: body.trace ?? [] };
 }

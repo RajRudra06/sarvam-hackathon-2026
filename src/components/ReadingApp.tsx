@@ -139,7 +139,7 @@ export function ReadingApp() {
 
       <BehindTheScenes trace={trace} />
 
-      <footer className="pt-4 text-center text-xs opacity-60">Reads pages with Sarvam Document AI, writes the story kit with Sarvam 105B, speaks it with Bulbul and listens with Saaras.</footer>
+      <footer className="pt-4 text-center text-xs opacity-60">Reads pages with Sarvam Document AI, writes the story kit with Sarvam 105B, speaks it with Bulbul, listens with Saaras and checks the retelling with Sarvam Prism.</footer>
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, buildKit, scanPages, transcribePieces, type ScanProgress } from "@/lib/client/api";
+import { ApiError, buildKit, checkRetellingRemote, scanPages, transcribePieces, type ScanProgress } from "@/lib/client/api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const step = (product: string, ms = 10) => ({ product, endpoint: "/x", status: 200, ms, attempt: 1 });
@@ -129,5 +129,20 @@ describe("transcribePieces", () => {
     const fetchImpl = vi.fn(async () => replies.shift()!);
     const result = await transcribePieces([new Blob(["a"]), new Blob(["b"])], "mr-IN", { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(result.text).toBe("हो");
+  });
+});
+
+describe("checkRetellingRemote", () => {
+  it("sends only id, text and childText for each event, and returns the check with its trace", async () => {
+    let sent: Record<string, unknown> | undefined;
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      sent = JSON.parse(String(init?.body));
+      return json({ check: { onTopic: true, onTopicProbability: 0.9, events: [], told: 1, total: 1 }, trace: [step("Sarvam Prism")] });
+    });
+    const events = [{ id: "e1", text: "The crow was thirsty.", childText: "कौआ प्यासा था।", emoji: "🥵", askBack: "Why?" }];
+    const result = await checkRetellingRemote("कौआ प्यासा था", events, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(sent).toEqual({ retelling: "कौआ प्यासा था", events: [{ id: "e1", text: "The crow was thirsty.", childText: "कौआ प्यासा था।" }] });
+    expect(result.check.told).toBe(1);
+    expect(result.trace).toHaveLength(1);
   });
 });

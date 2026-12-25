@@ -84,7 +84,7 @@ export function KitView({ kit, language, lang, onTrace }: { kit: PageKit; langua
 
       <Quiz quiz={kit.quiz} hostName={host.name} hostEmoji={host.emoji} language={language} lang={lang} onTrace={onTrace} />
 
-      <TeachBack hostEmoji={host.emoji} language={language} lang={lang} onTrace={onTrace} />
+      <TeachBack hostEmoji={host.emoji} events={kit.events} language={language} lang={lang} onTrace={onTrace} />
 
       <div className="flex items-start gap-2">
         <p className="bubble flex-1" lang={lang}><span aria-hidden>📖</span> {kit.nextHook}</p>
