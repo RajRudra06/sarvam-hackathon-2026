@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Languages, X } from "lucide-react";
+import { StepStrip } from "@/components/ui/StepStrip";
+import type { ShelfEntry } from "@/lib/client/shelf";
+import type { TraceEntry } from "@/lib/sarvam/client";
+import { SPOKEN_LANGUAGES } from "@/lib/languages";
+import { htmlLang } from "@/lib/client/settings";
+import { MeetStep } from "./MeetStep";
+import { StoryStep } from "./StoryStep";
+import { PlayStep } from "./PlayStep";
+import { QuizStep } from "./QuizStep";
+import { TeachStep } from "./TeachStep";
+import { DoneStep } from "./DoneStep";
+
+const STEPS = ["Meet", "Story", "Play", "Quiz", "Teach"];
+
+/** One story session, one step per screen, with the step strip and the language always at hand. */
+export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextPage, onLanguage }: {
+  entry: ShelfEntry;
+  childName: string;
+  onTrace: (t: TraceEntry[]) => void;
+  onUpdate: (e: ShelfEntry) => void;
+  onExit: () => void;
+  onNextPage: () => void;
+  onLanguage: () => void;
+}) {
+  const [step, setStep] = useState(0);
+  const { kit, language } = entry;
+  const host = kit.characters.find((c) => c.name === kit.host) ?? kit.characters[0];
+  const lang = htmlLang(language);
+  const props = { kit, host, language, lang, childName, onTrace, onNext: () => setStep((s) => s + 1) };
+  const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:min-h-[calc(100dvh)] lg:py-8" data-step={STEPS[step] ?? "Done"}>
+      <header className="flex items-center gap-3">
+        <button className="icon-btn" onClick={onExit} aria-label="Close the story"><X size={22} strokeWidth={2.6} /></button>
+        <StepStrip steps={STEPS} current={Math.min(step, STEPS.length - 1)} />
+        <button className="chip" onClick={onLanguage} aria-label={`Language: ${native}. Change`}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
+      </header>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={step} className="flex flex-1 flex-col" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
+          {step === 0 && <MeetStep {...props} />}
+          {step === 1 && <StoryStep {...props} />}
+          {step === 2 && <PlayStep {...props} />}
+          {step === 3 && <QuizStep {...props} onScore={(score, total) => onUpdate({ ...entry, quiz: { score, total } })} />}
+          {step === 4 && <TeachStep {...props} onResult={(told, total) => onUpdate({ ...entry, taught: { told, total } })} />}
+          {step >= 5 && <DoneStep {...props} onNext={onNextPage} onShelf={onExit} taught={entry.taught} quiz={entry.quiz} />}
+        </motion.div>
+      </AnimatePresence>
+    </main>
+  );
+}

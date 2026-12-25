@@ -61,3 +61,23 @@ describe("shelf", () => {
     expect(upsertInList(list, entry("c", 0)).map((e) => e.id)).toEqual(["b", "a", "c"]);
   });
 });
+
+import { sentenceAt, splitSentences } from "@/lib/client/sentences";
+
+describe("sentence highlighting", () => {
+  it("splits English, Hindi and Marathi sentences", () => {
+    expect(splitSentences("I was thirsty. I found a pot! Was it full?")).toEqual(["I was thirsty.", "I found a pot!", "Was it full?"]);
+    expect(splitSentences("मुझे प्यास लगी। मैंने घड़ा देखा।")).toEqual(["मुझे प्यास लगी।", "मैंने घड़ा देखा।"]);
+    expect(splitSentences("No full stop at the end")).toEqual(["No full stop at the end"]);
+  });
+
+  it("follows the audio by character count", () => {
+    const s = ["aaaa", "bbbb", "cc"]; // 4 + 4 + 2 = 10 characters
+    expect(sentenceAt(s, 0)).toBe(-1);
+    expect(sentenceAt(s, 0.2)).toBe(0);
+    expect(sentenceAt(s, 0.5)).toBe(1);
+    expect(sentenceAt(s, 0.95)).toBe(2);
+    expect(sentenceAt(s, 1)).toBe(2);
+    expect(sentenceAt([], 0.5)).toBe(-1);
+  });
+});

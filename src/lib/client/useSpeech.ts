@@ -18,8 +18,11 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
   const [progress, setProgress] = useState(0);
   const mine = useRef<HTMLAudioElement | null>(null);
   const frame = useRef(0);
+  // Each play() gets a number; a newer one wins, and an older one that gets cut off is not an error.
+  const latest = useRef(0);
 
   const stop = useCallback(() => {
+    latest.current++;
     cancelAnimationFrame(frame.current);
     mine.current?.pause();
     setState((s) => (s === "playing" || s === "loading" ? "idle" : s));
@@ -27,11 +30,13 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
 
   const play = useCallback(
     async (text: string) => {
+      const mineNow = ++latest.current;
       setState("loading");
       setProgress(0);
       try {
         const { url, trace } = await fetchSpeech(text, language);
         if (trace.length) onTrace?.(trace);
+        if (mineNow !== latest.current) return;
         if (current && current.audio !== mine.current) current.stop();
         mine.current?.pause();
         const audio = new Audio(url);
@@ -51,9 +56,12 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
           if (!audio.ended) setState("idle");
         };
         await audio.play();
+        if (mineNow !== latest.current) return;
         setState("playing");
         tick();
-      } catch {
+      } catch (err) {
+        // A newer line, or a pause, interrupted this one: that's expected, not a failure.
+        if (mineNow !== latest.current || (err instanceof DOMException && err.name === "AbortError")) return;
         setState("error");
       }
     },

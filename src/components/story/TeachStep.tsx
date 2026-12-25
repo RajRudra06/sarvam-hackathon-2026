@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Keyboard, Loader2, Mic, RotateCcw, Square } from "lucide-react";
+import { motion } from "motion/react";
+import { ApiError, checkRetellingRemote, transcribePieces } from "@/lib/client/api";
+import type { RetellingCheck } from "@/lib/teachback/check";
+import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
+import { Sticker } from "@/components/ui/Sticker";
+import { HeroLine } from "./HeroLine";
+import type { StepProps } from "./types";
+
+type State =
+  | { name: "ready" }
+  | { name: "recording"; seconds: number }
+  | { name: "writing" }
+  | { name: "typing" }
+  | { name: "done"; text: string; spoken: boolean; check: RetellingCheck | "checking" | "failed" };
+
+const MAX_SECONDS = 75;
+
+/**
+ * The core moment: the child becomes the teacher and tells the story back, by voice (Saaras writes it
+ * down) or typing. Sarvam Prism then checks which parts they taught.
+ */
+export function TeachStep({ kit, host, language, lang, childName, onTrace, onNext, onResult }: StepProps & { onResult: (told: number, total: number) => void }) {
+  const [state, setState] = useState<State>({ name: "ready" });
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const recording = useRef<Recording | null>(null);
+
+  useEffect(() => () => void recording.current?.stop(), []);
+  useEffect(() => {
+    if (state.name !== "recording") return;
+    const timer = setInterval(() => setState((s) => (s.name === "recording" ? { ...s, seconds: s.seconds + 1 } : s)), 1000);
+    return () => clearInterval(timer);
+  }, [state.name]);
+
+  const check = async (text: string, spoken: boolean) => {
+    setState({ name: "done", text, spoken, check: "checking" });
+    try {
+      const result = await checkRetellingRemote(text, kit.events);
+      onTrace(result.trace);
+      setState({ name: "done", text, spoken, check: result.check });
+      onResult(result.check.onTopic ? result.check.told : 0, result.check.total);
+    } catch (err) {
+      if (err instanceof ApiError) onTrace(err.trace);
+      setState({ name: "done", text, spoken, check: "failed" });
+    }
+  };
+
+  const stopAndWrite = async () => {
+    const pieces = (await recording.current?.stop()) ?? [];
+    recording.current = null;
+    if (pieces.length === 0) {
+      setError("I didn't hear anything. Try again, a little louder!");
+      return setState({ name: "ready" });
+    }
+    setState({ name: "writing" });
+    try {
+      const { text, trace } = await transcribePieces(pieces, language);
+      onTrace(trace);
+      if (!text) {
+        setError("I couldn't make out the words. Try again, a little closer to the phone!");
+        return setState({ name: "ready" });
+      }
+      void check(text, true);
+    } catch (err) {
+      if (err instanceof ApiError) onTrace(err.trace);
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setState({ name: "ready" });
+    }
+  };
+
+  const start = async () => {
+    setError(null);
+    try {
+      recording.current = await startRecording({ maxMs: MAX_SECONDS * 1000, onAutoStop: () => void stopAndWrite() });
+      setState({ name: "recording", seconds: 0 });
+    } catch (err) {
+      setError(err instanceof MicrophoneError ? err.message : "The microphone didn't start. Type it instead.");
+    }
+  };
+
+  const again = () => {
+    setError(null);
+    setTyped("");
+    setState({ name: "ready" });
+  };
+
+  return (
+    <section className="flex flex-1 flex-col gap-5" aria-label="Teach it back">
+      <h1 className="text-3xl font-extrabold">Now you teach!</h1>
+      {state.name !== "done" && (
+        <HeroLine emoji={host.emoji} name={host.name} text={`Your turn, ${childName}! Tell your grown-up what happened in the story, in your own words.`} language="en-IN" lang="en" onTrace={onTrace} />
+      )}
+      {error && <p className="alert" role="alert">{error}</p>}
+
+      {(state.name === "ready" || state.name === "recording" || state.name === "writing") && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
+          {state.name === "ready" && (
+            <>
+              <button onClick={start} className="relative grid h-36 w-36 place-items-center rounded-full bg-rose text-night shadow-[0_8px_0_var(--color-rose-edge)] transition-transform active:translate-y-1.5 active:shadow-[0_2px_0_var(--color-rose-edge)]" aria-label="Start telling">
+                <Mic size={60} strokeWidth={2.4} aria-hidden />
+              </button>
+              <p className="text-xl font-bold">Tap and start telling</p>
+              <button className="link inline-flex items-center gap-1.5" onClick={() => { setError(null); setState({ name: "typing" }); }}><Keyboard size={18} aria-hidden /> Type it instead</button>
+            </>
+          )}
+          {state.name === "recording" && (
+            <>
+              <div className="relative grid h-36 w-36 place-items-center">
+                <motion.span className="absolute inset-0 rounded-full bg-rose/30" animate={{ scale: [1, 1.35, 1] }} transition={{ duration: 1.4, repeat: Infinity }} aria-hidden />
+                <span className="relative grid h-28 w-28 place-items-center rounded-full bg-rose text-night"><Mic size={48} strokeWidth={2.4} aria-hidden /></span>
+              </div>
+              <p className="flex items-center gap-2 text-xl font-bold" role="status"><span className="rec-dot" aria-hidden />
+                <span data-testid="rec-time">0:{String(state.seconds).padStart(2, "0")} / 1:{String(MAX_SECONDS - 60).padStart(2, "0")}</span>
+              </p>
+              <button className="btn" onClick={() => void stopAndWrite()}><Square size={20} fill="currentColor" aria-hidden /> I&apos;m done</button>
+            </>
+          )}
+          {state.name === "writing" && (
+            <p className="flex items-center gap-3 text-xl font-bold" role="status"><Loader2 className="spin" aria-hidden /> Writing down what you said…</p>
+          )}
+        </div>
+      )}
+
+      {state.name === "typing" && (
+        <div className="flex flex-1 flex-col gap-3">
+          <textarea className="input story-text flex-1 text-lg" rows={6} lang={lang} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Write what happened in the story…" aria-label="Your retelling" />
+          <div className="flex gap-3">
+            <button className="btn flex-1" disabled={typed.trim().length < 5} onClick={() => void check(typed.trim(), false)}>Done</button>
+            <button className="btn btn-ghost" onClick={() => setState({ name: "ready" })}><Mic size={20} aria-hidden /> Use the mic</button>
+          </div>
+        </div>
+      )}
+
+      {state.name === "done" && (
+        <div className="flex flex-1 flex-col gap-4">
+          <div>
+            <p className="field-label">{state.spoken ? "Here's what you said:" : "Here's what you wrote:"}</p>
+            <p className="panel story-text mt-1 p-4 text-lg" lang={lang} data-testid="retelling">{state.text}</p>
+          </div>
+          {state.check === "checking" && <p className="flex items-center gap-3 text-lg font-bold" role="status"><Loader2 className="spin" aria-hidden /> Checking which parts you taught…</p>}
+          {state.check === "failed" && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="alert flex-1" role="alert">I couldn&apos;t check your story just now.</p>
+              <button className="btn btn-small" onClick={() => void check(state.text, state.spoken)}>Check again</button>
+            </div>
+          )}
+          {typeof state.check === "object" && <Taught check={state.check} kit={kit} emoji={host.emoji} lang={lang} />}
+          <div className="mt-auto flex gap-3">
+            {typeof state.check === "object" && <button className="btn flex-1" onClick={onNext}>Finish</button>}
+            <button className="btn btn-ghost" onClick={again}><RotateCcw size={20} aria-hidden /> Tell it again</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Told parts get a tick; missed parts become questions for the grown-up. Never a red "wrong". */
+function Taught({ check, kit, emoji, lang }: { check: RetellingCheck; kit: StepProps["kit"]; emoji: string; lang: string }) {
+  const told = new Set(check.events.filter((e) => e.told).map((e) => e.id));
+  const missed = kit.events.filter((e) => !told.has(e.id));
+  const headline = !check.onTopic
+    ? "Hmm, that sounds like a different story! Shall we tell the one we just read?"
+    : check.told === check.total
+      ? "Wow! You taught every part of the story!"
+      : check.told === 0
+        ? "Good try! Let's find the parts together."
+        : `You taught ${check.told} of ${check.total} parts!`;
+  return (
+    <div className="space-y-3" data-testid="teach-result">
+      <div className="flex items-center gap-3">
+        <Sticker emoji={emoji} size={72} mood={check.onTopic && check.told > 0 ? "happy" : "thinking"} />
+        <p className="text-2xl font-extrabold" data-testid="told-count">{headline}</p>
+      </div>
+      <ul className="space-y-2">
+        {kit.events.filter((e) => told.has(e.id)).map((e) => (
+          <li key={e.id} className="told story-text flex items-start gap-2" lang={lang}><Check className="mt-1 shrink-0 text-mint" size={20} strokeWidth={3} aria-hidden /> {e.childText}</li>
+        ))}
+      </ul>
+      {missed.length > 0 && (
+        <div className="hint space-y-1">
+          <p className="font-bold">Grown-up, ask about the parts still to tell:</p>
+          <ul className="list-disc space-y-0.5 pl-5">
+            {missed.map((e) => <li key={e.id} data-testid="ask-back">{e.askBack}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

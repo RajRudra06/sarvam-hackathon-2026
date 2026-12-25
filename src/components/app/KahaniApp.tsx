@@ -14,7 +14,7 @@ import { LanguageSheet } from "./LanguageSheet";
 import { Snap } from "./Snap";
 import { Working } from "./Working";
 import { CheckPage } from "./CheckPage";
-import { KitView } from "../KitView";
+import { StoryFlow } from "../story/StoryFlow";
 
 type Screen =
   | { name: "start" }
@@ -194,9 +194,20 @@ export function KahaniApp() {
         {screen.name === "building" && <Working stage="write" seconds={seconds} />}
 
         {screen.name === "story" && (
-          <main className="mx-auto max-w-2xl px-5 py-8">
-            <KitView kit={screen.entry.kit} language={screen.entry.language} lang={htmlLang(screen.entry.language)} onTrace={addTrace} />
-          </main>
+          <StoryFlow
+            key={`${screen.entry.id}-${screen.entry.language}`}
+            entry={screen.entry}
+            childName={profile.name}
+            onTrace={addTrace}
+            onUpdate={(entry) => {
+              setShelf((list) => upsertInList(list, entry));
+              setScreen({ name: "story", entry });
+              void saveEntry(entry);
+            }}
+            onExit={() => setScreen({ name: "home" })}
+            onNextPage={() => setScreen({ name: "snap" })}
+            onLanguage={() => setSheet("language")}
+          />
         )}
       </Shell>
 
