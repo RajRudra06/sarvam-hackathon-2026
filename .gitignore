@@ -23,3 +23,6 @@ build/
 # Next.js build artefacts
 next-env.d.ts
 *.tsbuildinfo
+
+# Local test output (live timings)
+test-results/
