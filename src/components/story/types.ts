@@ -10,6 +10,9 @@ export interface StepProps {
   language: string;
   lang: string;
   childName: string;
+  /** The book's own text, page by page, and the language it is printed in. */
+  pages: string[];
+  bookLanguage: string;
   onTrace: (trace: TraceEntry[]) => void;
   onNext: () => void;
 }

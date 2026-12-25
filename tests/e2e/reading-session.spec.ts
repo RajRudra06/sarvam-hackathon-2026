@@ -11,6 +11,7 @@ const kit: PageKit = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pageki
 const PAGE_PHOTO = "tests/fixtures/pages/thirsty-crow-en.png";
 const PAGE_TEXT = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty.";
 const RETELLING = "कौआ प्यासा था। उसने घड़े में कंकड़ डाले।";
+const TRANSLATED = "प्यासा कौआ\n\nगर्मी का दिन था। एक कौआ बहुत देर से उड़ रहा था, और उसे बहुत प्यास लगी थी।";
 const step = (product: string, endpoint: string, ms: number) => ({ product, endpoint, status: 200, ms, attempt: 1 });
 const ASHA = { id: "asha", name: "Asha", avatar: "🦊", language: "hi-IN", age: 8 };
 
@@ -31,6 +32,7 @@ interface Mocks {
   speakRequests: Record<string, unknown>[];
   transcribeRequests: { language: string; audioBytes: number }[];
   checkRequests: { retelling: string; events: { id: string }[] }[];
+  translateRequests: Record<string, unknown>[];
 }
 
 /** Children already set up on this phone (skips the first-visit questions). */
@@ -48,7 +50,7 @@ async function open(page: Page) {
 }
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
-  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -76,6 +78,10 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
     const told = new Set(["e1", "e3"]);
     const events = body.events.map((e: { id: string }) => ({ id: e.id, probability: told.has(e.id) ? 0.9 : 0.1, told: told.has(e.id) }));
     return route.fulfill({ json: { check: { onTopic: true, onTopicProbability: 0.9, events, told: 2, total: events.length }, trace: [step("Sarvam Prism", "/v2/systemone", 230)] } });
+  });
+  await page.route("**/api/translate", async (route: Route) => {
+    mocks.translateRequests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { text: TRANSLATED, trace: [step("Mayura", "/translate", 900)] } });
   });
   await page.route("**/api/speak", async (route: Route) => {
     mocks.speakRequests.push(route.request().postDataJSON());
@@ -162,6 +168,35 @@ test("snap → check → the hero tells the story in the child's language → mi
 
   await throughPlayAndQuiz(page);
   await expect(page.getByRole("heading", { name: "Now you teach!" })).toBeVisible();
+});
+
+test("word for word: the book page itself in the child's language, read aloud, with the original for grown-ups", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await expect(page.getByRole("radio", { name: /tells it/ })).toHaveAttribute("aria-checked", "true");
+
+  await page.getByRole("radio", { name: "Word for word" }).click();
+  const exact = page.getByTestId("exact-text");
+  await expect(exact).toContainText("गर्मी का दिन था।");
+  await expect(exact).toHaveAttribute("lang", "hi");
+  expect(mocks.translateRequests).toEqual([{ text: PAGE_TEXT, source: "en-IN", target: "hi-IN" }]);
+
+  await page.getByRole("button", { name: "Show the book's words" }).click();
+  await expect(page.getByTestId("book-text")).toContainText("It was a hot summer day.");
+  await expect(page.getByTestId("book-text")).toHaveAttribute("lang", "en");
+
+  // Switching back and forth translates only once.
+  await page.getByRole("radio", { name: /tells it/ }).click();
+  await page.getByRole("radio", { name: "Word for word" }).click();
+  await expect(exact).toBeVisible();
+  expect(mocks.translateRequests).toHaveLength(1);
+
+  // Bulbul reads the translated page.
+  await page.getByRole("button", { name: "Listen to the page" }).click();
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === TRANSLATED && r.language === "hi-IN")).toBe(true);
 });
 
 test("a wrong quiz answer gets an amber hint and a second try, then the answer is shown", async ({ page }) => {

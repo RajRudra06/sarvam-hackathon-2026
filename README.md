@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
-  Built on 5 Sarvam AI products
+  Built on 6 Sarvam AI products
   &nbsp;·&nbsp;
   11 languages
   &nbsp;·&nbsp;
@@ -43,11 +43,12 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 | 2. Check | "Is this the page?" A parent can fix a misread word | | |
 | 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what happened, new words, a mix-up and an easy/tricky quiz | **Sarvam 105B** | 3–7 s |
 | 4. Listen | The hero reads it all aloud in a storytelling voice | **Bulbul** v4 | ~1 s |
+| 4b. Word for word | On a switch: the book page itself, translated faithfully into the child's language and read aloud, with the original underneath for the parent | **Sarvam Translate** (Mayura when the script is unknown) | ~2 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
 | 6. Teach it back | The child retells the story by voice | **Saaras** v4 | ~0.4 s |
 | 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call | **Sarvam Prism** | ~0.2 s |
 
-The times are from the live app. A full session (scan to checked retelling) makes 9 Sarvam calls.
+The times are from the live app. A full session (scan to checked retelling) makes 9 Sarvam calls, plus one translation if the child asks for the page word for word.
 
 ### Languages
 
@@ -62,6 +63,7 @@ The book and the child don't need to match. Tested live: English page → Marath
 - **Checking the model's language.** Without reasoning, the model sometimes slips into the page's language. Every kit is checked against a schema, and each field's script is checked against the child's language (Tamil fields must be in Tamil script). Problems go back to the model once, as a precise list.
 - **Asking Prism the right question.** We tuned the wording on six hand-labelled retellings: full, half, wrong ending, unrelated, and Marathi and English retellings of a Hindi page. Asking about each event's *main point* got 22 of 24 right. Stricter wordings failed a child for skipping small details; looser ones credited events never told. One extra question, "is this even this story?", scores an unrelated answer 0.02 against 0.98 for a real retelling.
 - **A real-browser bug the mocks missed.** Chrome labels recordings `audio/webm;codecs=opus`, and Saaras rejects any type with parameters. The app now sends the bare type, and an end-to-end test speaks a real Marathi recording into Chrome's microphone to keep it fixed.
+- **Picking the translator by reading the output.** On the crow page, Mayura turned the crow into a pigeon (कबुतरा) in the last line, every time, and ran the paragraphs together; its colloquial mode left English words in. Sarvam-Translate, given the whole page at once, kept the crow and the paragraphs (though it made the crow a "she" in Marathi). So the app uses Sarvam-Translate, and Mayura only when the book's script is unknown, since only Mayura detects it. A live test checks for the pigeon.
 - **Nothing stored on a server.** Pages and stories stay in the browser. The server only passes requests to Sarvam with the API key, which never reaches the browser.
 
 ## Tests

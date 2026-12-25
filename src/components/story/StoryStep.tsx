@@ -1,28 +1,58 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BookText, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { SpeakButton } from "@/components/ui/SpeakButton";
 import { useSpeech } from "@/lib/client/useSpeech";
-import { sentenceAt, splitSentences } from "@/lib/client/sentences";
+import { translatePage } from "@/lib/client/api";
+import { htmlLang } from "@/lib/client/settings";
+import { SPOKEN_LANGUAGES } from "@/lib/languages";
+/** Bulbul says at most this much in one request (MAX_TTS_CHARACTERS in src/lib/sarvam/tts.ts). */
+const MAX_TTS_CHARACTERS = 2500;
+import { ReadAlong } from "./ReadAlong";
 import type { StepProps } from "./types";
 
 /**
  * The story, in three short parts: the hero tells it (each sentence lights up as it is read), then
- * what happened, one card at a time, then the new words.
+ * what happened, one card at a time, then the new words. While the hero tells it, a switch shows the
+ * book's own words instead, translated word for word (Mayura / Sarvam Translate) and read aloud.
  */
-export function StoryStep({ kit, host, language, lang, onTrace, onNext }: StepProps) {
+export function StoryStep({ kit, host, language, lang, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const [part, setPart] = useState<"tell" | "events" | "words">("tell");
   const [card, setCard] = useState(0);
   const [english, setEnglish] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const telling = useSpeech(language, onTrace);
   const line = useSpeech(language, onTrace);
-  const sentences = useMemo(() => splitSentences(kit.explanation), [kit.explanation]);
-  const reading = telling.state === "playing" ? sentenceAt(sentences, telling.progress) : -1;
   const event = kit.events[card];
+
+  // "Word for word": the page itself, in the child's language.
+  const [mode, setMode] = useState<"hero" | "exact">("hero");
+  const [exact, setExact] = useState<{ state: "idle" | "loading" | "error"; text?: string }>({ state: "idle" });
+  const [showBook, setShowBook] = useState(false);
+  const exactVoice = useSpeech(language, onTrace);
+  const pageText = pages.join("\n\n");
+  const samePage = bookLanguage === language;
+  const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
+  const loadExact = async () => {
+    if (samePage) return setExact({ state: "idle", text: pageText });
+    setExact({ state: "loading" });
+    try {
+      setExact({ state: "idle", text: await translatePage(pageText, bookLanguage, language, onTrace) });
+    } catch {
+      setExact({ state: "error" });
+    }
+  };
+  const pick = (next: "hero" | "exact") => {
+    telling.stop();
+    exactVoice.stop();
+    setMode(next);
+    if (next === "exact" && exact.text === undefined && exact.state !== "loading") void loadExact();
+  };
+  const voice = mode === "hero" ? telling : exactVoice;
+  const spoken = mode === "hero" ? kit.explanation : exact.text;
 
   const afterEvents = () => (kit.hardWords.length ? setPart("words") : onNext());
 
@@ -32,16 +62,53 @@ export function StoryStep({ kit, host, language, lang, onTrace, onNext }: StepPr
         {part === "tell" && (
           <motion.section key="tell" className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} aria-label="The story">
             <div className="flex items-center gap-3">
-              <Sticker emoji={host.emoji} size={76} mood={telling.state === "playing" ? "happy" : "idle"} label={host.name} />
+              <Sticker emoji={host.emoji} size={76} mood={voice.state === "playing" ? "happy" : "idle"} label={host.name} />
               <h1 className="flex-1 text-2xl font-extrabold" lang={lang}>{host.name}</h1>
-              <SpeakButton state={telling.state} onClick={() => telling.toggle(kit.explanation)} label={`Listen to ${host.name}`} />
+              {spoken && spoken.length <= MAX_TTS_CHARACTERS && (
+                <SpeakButton state={voice.state} onClick={() => voice.toggle(spoken)} label={mode === "hero" ? `Listen to ${host.name}` : "Listen to the page"} />
+              )}
             </div>
-            <div className="panel story-text p-5 text-xl sm:p-6" lang={lang}>
-              {sentences.map((s, i) => (
-                <span key={i} className={`rounded-lg transition-colors duration-200 ${reading === i ? "bg-lamp/25 text-ink" : reading >= 0 ? "text-muted" : ""}`}>{s} </span>
+            <div role="radiogroup" aria-label="How to read it" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-night-deep/60 p-1">
+              {([["hero", <span key="h" lang={lang}>{host.name}</span>, " tells it"], ["exact", "Word for word", ""]] as const).map(([value, label, rest]) => (
+                <button key={value} role="radio" aria-checked={mode === value} onClick={() => pick(value)}
+                  className={`min-h-11 rounded-full px-3 text-base font-bold transition-colors ${mode === value ? "bg-lamp text-night" : "text-muted hover:text-ink"}`}>
+                  {label}{rest}
+                </button>
               ))}
             </div>
-            <button className="btn btn-wide mt-auto" onClick={() => { telling.stop(); setPart("events"); }}>What happened?</button>
+
+            {mode === "hero" && <ReadAlong text={kit.explanation} lang={lang} playing={telling.state === "playing"} progress={telling.progress} />}
+
+            {mode === "exact" && (
+              <div className="space-y-3">
+                {exact.state === "loading" && (
+                  <p className="panel flex items-center gap-3 p-5 text-lg font-bold" role="status"><Loader2 className="spin" aria-hidden /> Translating the page, word for word…</p>
+                )}
+                {exact.state === "error" && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="alert flex-1" role="alert">I couldn&apos;t translate the page just now.</p>
+                    <button className="btn btn-small" onClick={() => void loadExact()}>Try again</button>
+                  </div>
+                )}
+                {exact.text !== undefined && (
+                  <>
+                    <ReadAlong text={exact.text} lang={lang} playing={exactVoice.state === "playing"} progress={exactVoice.progress} testId="exact-text" />
+                    <p className="flex items-start gap-2 text-sm text-muted">
+                      <BookText size={18} className="mt-0.5 shrink-0" aria-hidden />
+                      <span>{samePage ? "The page exactly as it is printed." : <>What the book says, word for word, in <span lang={lang}>{native}</span>.</>}
+                        {!samePage && <> <button className="link" onClick={() => setShowBook(!showBook)} aria-expanded={showBook}>{showBook ? "Hide the book's words" : "Show the book's words"}</button></>}
+                      </span>
+                    </p>
+                    {showBook && !samePage && (
+                      <div className="panel story-text space-y-2 p-4 text-base text-muted" lang={bookLanguage === "indic" ? undefined : htmlLang(bookLanguage)} data-testid="book-text">
+                        {pageText.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            <button className="btn btn-wide mt-auto" onClick={() => { voice.stop(); setPart("events"); }}>What happened?</button>
           </motion.section>
         )}
 

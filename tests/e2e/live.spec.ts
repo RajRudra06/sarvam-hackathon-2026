@@ -49,6 +49,15 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
 
   // Through the story, the mix-up and an easy quiz (whatever this kit's length is).
   await clickFirst(page, ["Tell me the story"]);
+
+  // Word for word: the English page itself, translated into Marathi by Sarvam Translate.
+  await page.getByRole("radio", { name: "Word for word" }).click();
+  const exact = page.getByTestId("exact-text");
+  await expect(exact).toBeVisible({ timeout: 30_000 });
+  await expect(exact).toHaveText(/काव/); // the crow
+  await expect(exact).not.toHaveText(/कबुतर/); // not a pigeon
+  await expect(exact).toHaveAttribute("lang", "mr");
+
   await clickFirst(page, ["What happened?"]);
   while ((await clickFirst(page, ["Next", "New words", "Let's play"])) !== "Let's play") {
     /* next event card, then the words */

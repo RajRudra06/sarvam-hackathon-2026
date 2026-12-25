@@ -135,6 +135,32 @@ export function fetchSpeech(text: string, language: string, options: Deps = {}):
   return request;
 }
 
+const translated = new Map<string, Promise<string>>();
+
+/**
+ * The book page, word for word, in the child's language (Mayura / Sarvam Translate). Asked once per
+ * page and language; a failed request can be tried again.
+ */
+export function translatePage(text: string, source: string, target: string, onTrace?: (t: TraceEntry[]) => void, options: Deps = {}): Promise<string> {
+  const key = `${source}\n${target}\n${text}`;
+  const cached = translated.get(key);
+  if (cached) return cached;
+  const { fetchImpl = fetch } = options;
+  const request = (async () => {
+    const response = await fetchImpl("/api/translate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, source, target }),
+    });
+    const body = await readJson<{ text: string }>(response);
+    if (body.trace?.length) onTrace?.(body.trace);
+    return body.text;
+  })();
+  translated.set(key, request);
+  request.catch(() => translated.delete(key));
+  return request;
+}
+
 /** Writes down the child's retelling: each recorded piece goes to Saaras (in parallel), joined in order. */
 export async function transcribePieces(pieces: Blob[], language: string, options: Deps = {}): Promise<{ text: string; trace: TraceEntry[] }> {
   const { fetchImpl = fetch } = options;

@@ -31,7 +31,7 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   const { kit, language } = entry;
   const host = kit.characters.find((c) => c.name === kit.host) ?? kit.characters[0];
   const lang = htmlLang(language);
-  const props = { kit, host, language, lang, childName, onTrace, onNext: () => setStep((s) => s + 1) };
+  const props = { kit, host, language, lang, childName, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => setStep((s) => s + 1) };
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
 
   return (
