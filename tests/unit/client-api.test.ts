@@ -69,6 +69,15 @@ describe("scanPages", () => {
     expect(error.trace).toHaveLength(1);
   });
 
+  it("refuses uploads too big for Vercel's 4.5 MB limit without sending anything", async () => {
+    const fetchImpl = vi.fn();
+    const big = { name: "big.jpg", data: new Blob([new Uint8Array(2_100_000)], { type: "image/jpeg" }) };
+    const error = await scanPages([big, big], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch }).catch((e) => e);
+    expect(error.status).toBe(413);
+    expect(error.message).toMatch(/too big to send together/);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("copes with a reply that is not JSON", async () => {
     const fetchImpl = vi.fn(async () => new Response("<html>504 Gateway Timeout</html>", { status: 504 }));
     const error = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch }).catch((e) => e);

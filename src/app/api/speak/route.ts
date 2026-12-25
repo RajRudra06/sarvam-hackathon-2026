@@ -3,6 +3,7 @@ import { z } from "zod";
 import { HOST_VOICES, MAX_TTS_CHARACTERS, speak } from "@/lib/sarvam/tts";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { errorResponse, InputError } from "@/lib/api/responses";
+import { checkRate, clientIp } from "@/lib/api/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   try {
     const parsed = Body.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new InputError("Send text and language.");
+    checkRate("speak", clientIp(request));
     const { text, language } = parsed.data;
     if (!HOST_VOICES[language]) throw new InputError(`There is no voice for ${language}.`);
     if (!text.trim()) throw new InputError("There is nothing to say.");

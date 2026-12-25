@@ -1,3 +1,4 @@
+import { resetRateLimits } from "@/lib/api/rate-limit";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const buildPageKit = vi.fn();
@@ -12,6 +13,7 @@ const post = (body: unknown) => POST(new Request("http://localhost/api/page-kit"
 
 describe("POST /api/page-kit", () => {
   beforeEach(() => {
+    resetRateLimits();
     buildPageKit.mockReset();
   });
 
@@ -35,5 +37,16 @@ describe("POST /api/page-kit", () => {
     const response = await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 40, bookLanguage: "en-IN" });
     expect(response.status).toBe(400);
     expect((await response.json()).error).toMatch(/age/);
+  });
+
+  it("refuses a visitor's 21st kit in an hour with a friendly 429, before calling 105B", async () => {
+    buildPageKit.mockResolvedValue({ kit: { title: "T" }, attempts: 1 });
+    const body = { pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN" };
+    const send = () => POST(new Request("http://localhost/api/page-kit", { method: "POST", headers: { "x-forwarded-for": "203.0.113.9" }, body: JSON.stringify(body) }));
+    for (let i = 0; i < 20; i++) expect((await send()).status).toBe(200);
+    const blocked = await send();
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).error).toMatch(/a lot of stories/);
+    expect(buildPageKit).toHaveBeenCalledTimes(20);
   });
 });

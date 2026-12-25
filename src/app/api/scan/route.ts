@@ -3,6 +3,7 @@ import { MAX_PAGES_PER_SCAN, startParseJob } from "@/lib/sarvam/docai";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { BOOK_LANGUAGE_CODES } from "@/lib/languages";
 import { errorResponse, InputError } from "@/lib/api/responses";
+import { checkRate, clientIp } from "@/lib/api/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,6 +19,7 @@ export const MAX_BYTES_PER_PAGE = 2_000_000;
 export async function POST(request: Request) {
   const trace: TraceEntry[] = [];
   try {
+    checkRate("scan", clientIp(request));
     const form = await request.formData().catch(() => {
       throw new InputError("Send the pages as a form upload.");
     });

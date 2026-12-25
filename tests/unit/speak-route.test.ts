@@ -1,3 +1,4 @@
+import { resetRateLimits } from "@/lib/api/rate-limit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SarvamError } from "@/lib/sarvam/client";
 
@@ -12,6 +13,7 @@ const post = (body: unknown) => POST(new Request("http://localhost/api/speak", {
 
 describe("POST /api/speak", () => {
   beforeEach(() => {
+    resetRateLimits();
     speak.mockReset();
   });
 

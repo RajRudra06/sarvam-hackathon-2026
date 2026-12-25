@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SarvamError, type TraceEntry } from "@/lib/sarvam/client";
+import { RateLimitError } from "./rate-limit";
 
 /** A problem with what the browser sent: reported as 400 before any credits are spent. */
 export class InputError extends Error {
@@ -15,6 +16,9 @@ export class InputError extends Error {
  * The trace is returned either way so "Behind the scenes" still shows what was tried.
  */
 export function errorResponse(error: unknown, trace: TraceEntry[] = []): NextResponse {
+  if (error instanceof RateLimitError) {
+    return NextResponse.json({ error: error.message, trace }, { status: 429 });
+  }
   if (error instanceof InputError) {
     return NextResponse.json({ error: error.message, trace }, { status: 400 });
   }

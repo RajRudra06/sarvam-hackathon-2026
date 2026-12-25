@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildPageKit, PageKitRequestError } from "@/lib/pagekit/build";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { errorResponse, InputError } from "@/lib/api/responses";
+import { checkRate, clientIp } from "@/lib/api/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   try {
     const parsed = Body.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new InputError("Send pages, childLanguage, childAge and bookLanguage.");
+    checkRate("page-kit", clientIp(request));
     const { kit, attempts } = await buildPageKit(parsed.data, { trace });
     return NextResponse.json({ kit, attempts, trace });
   } catch (error) {

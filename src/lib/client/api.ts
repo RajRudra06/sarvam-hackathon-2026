@@ -32,6 +32,9 @@ async function readJson<T>(response: Response): Promise<T & { trace?: TraceEntry
   return body as T & { trace?: TraceEntry[] };
 }
 
+/** Vercel refuses request bodies over 4.5 MB before the app sees them, so check in the browser first. */
+export const MAX_UPLOAD_BYTES = 4_000_000;
+
 export type ScanProgress = { stage: "uploading" } | { stage: "reading"; status: string; seconds: number };
 
 /** Sends 1–4 page images to Document AI and waits for the text. */
@@ -42,6 +45,8 @@ export async function scanPages(
 ): Promise<{ pages: ParsedPage[]; trace: TraceEntry[] }> {
   const { fetchImpl = fetch, sleep = realSleep, now = Date.now, onProgress, pollMs = 1500, maxWaitMs = 120_000 } = options;
   const trace: TraceEntry[] = [];
+  const total = pages.reduce((sum, p) => sum + p.data.size, 0);
+  if (total > MAX_UPLOAD_BYTES) throw new ApiError("Those pages are too big to send together. Try fewer pages, or smaller photos.", 413);
 
   onProgress?.({ stage: "uploading" });
   const form = new FormData();

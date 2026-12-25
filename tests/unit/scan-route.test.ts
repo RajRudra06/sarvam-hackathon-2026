@@ -1,3 +1,4 @@
+import { resetRateLimits } from "@/lib/api/rate-limit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SarvamError } from "@/lib/sarvam/client";
 
@@ -25,6 +26,7 @@ function scanRequest(files: File[], language?: string) {
 
 describe("POST /api/scan", () => {
   beforeEach(() => {
+    resetRateLimits();
     startParseJob.mockReset();
   });
 
