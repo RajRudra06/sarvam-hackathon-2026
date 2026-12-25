@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 /**
@@ -24,6 +25,19 @@ export default defineConfig({
   webServer: { command: "npm run build && npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 180_000 },
   projects: [
     { name: "offline", grepInvert: /@live/ },
-    { name: "live", grep: /@live/ },
+    {
+      name: "live",
+      grep: /@live/,
+      use: {
+        // The fake microphone "speaks" a Marathi retelling (a Bulbul voice), so real Saaras hears real audio.
+        launchOptions: {
+          args: [
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+            `--use-file-for-fake-audio-capture=${path.resolve("tests/fixtures/retelling-mr.wav")}%noloop`,
+          ],
+        },
+      },
+    },
   ],
 });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Live: the real Sarvam chain from the browser, as a judge would use the live link.
- * Costs credits (one Document AI job, one or two 105B calls, one Bulbul line, one Prism check), so it runs once before a push.
+ * Costs credits (one Document AI job, one or two 105B calls, one Bulbul line, one Saaras piece, one Prism check), so it runs once before a push.
  */
 test("@live crow sample → real scan → Marathi story kit, read aloud, retelling checked", async ({ page }) => {
   await page.goto("/");
@@ -24,10 +24,14 @@ test("@live crow sample → real scan → Marathi story kit, read aloud, retelli
   await expect(listen).not.toHaveAttribute("data-state", "loading", { timeout: 30_000 });
   await expect(listen).not.toHaveAttribute("data-state", "error");
 
-  // The child teaches it back (typed, so the test needs no microphone) and real Prism checks it.
-  await page.getByRole("button", { name: "Type it instead" }).click();
-  await page.getByLabel("Your retelling").fill("कावळ्याला खूप तहान लागली होती. त्याला एक माठ दिसला, त्यात थोडं पाणी होतं. त्याने खडे टाकले, पाणी वर आलं आणि तो प्यायला.");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  // The child teaches it back out loud: Chrome's fake microphone plays a 10 s Marathi retelling
+  // (tests/fixtures/retelling-mr.wav: thirsty, found a pot, dropped pebbles), real Saaras writes it down
+  // and real Prism checks it. This is the path that broke when Saaras refused "audio/webm;codecs=opus".
+  await page.getByRole("button", { name: /Start telling/ }).click();
+  await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(12_000);
+  await page.getByRole("button", { name: /I'm done/ }).click();
+  await expect(page.getByTestId("retelling")).toHaveText(/कावळ/, { timeout: 30_000 });
   await expect(page.getByTestId("told-count")).toContainText(/every part|You taught [1-9]/, { timeout: 30_000 });
 
   const scenes = page.getByTestId("behind-the-scenes");

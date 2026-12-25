@@ -28,8 +28,11 @@ export async function transcribe(
   language: string,
   options: Pick<SarvamRequestOptions, "fetchImpl" | "sleepImpl"> & { trace?: TraceEntry[] } = {},
 ): Promise<string> {
+  // Browsers label recordings like "audio/webm;codecs=opus"; Saaras refuses any type with parameters (400),
+  // so send the bare type ("audio/webm"), which it accepts.
+  const type = audio.type.split(";")[0].trim() || "audio/webm";
   const form = new FormData();
-  form.append("file", audio, audioFileName(audio.type));
+  form.append("file", new Blob([audio], { type }), audioFileName(type));
   form.append("model", STT_MODEL);
   form.append("mode", "transcribe");
   form.append("language_code", language);

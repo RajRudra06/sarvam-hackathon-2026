@@ -32,6 +32,8 @@ describe("Saaras transcribe()", () => {
     expect(sent?.get("mode")).toBe("transcribe");
     expect(sent?.get("language_code")).toBe("mr-IN");
     expect((sent?.get("file") as File).name).toBe("retelling.webm");
+    // Saaras refuses "audio/webm;codecs=opus" (found live on 25 Dec); only the bare type is sent.
+    expect((sent?.get("file") as File).type).toBe("audio/webm");
   });
 
   it("treats a reply without a transcript as an error", async () => {

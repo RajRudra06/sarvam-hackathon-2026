@@ -20,3 +20,12 @@ describe("Saaras writes down a spoken retelling (live)", () => {
     expect(heard.length).toBeGreaterThan(text.length * 0.6);
   });
 });
+
+describe("Saaras accepts what browsers record (live)", () => {
+  it("a recording labelled audio/webm;codecs=opus, as Chrome labels it", async () => {
+    // Before the fix Saaras answered 400 "Invalid file type: audio/webm;codecs=opus" to every real recording.
+    const wav = Buffer.from(await speak("कावळ्याला खूप तहान लागली होती.", "mr-IN"), "base64");
+    const heard = await transcribe(new Blob([wav], { type: "audio/webm;codecs=opus" }), "mr-IN");
+    expect(heard).toMatch(/कावळ/);
+  });
+});
