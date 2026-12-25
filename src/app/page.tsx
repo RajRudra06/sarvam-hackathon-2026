@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { BookOpen, Camera, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpen, Camera, GraduationCap, PlayCircle, Sparkles } from "lucide-react";
 import { GreetingCycle } from "@/components/landing/GreetingCycle";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
+
+/** The 80-second demo: the live app with real Sarvam calls, recorded 25 Dec. */
+const DEMO_URL = "https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing";
 
 const STEPS = [
   { icon: Camera, title: "Snap the page", text: "Any page of any book, in English or an Indian language." },
@@ -36,7 +39,10 @@ export default function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/read" className="btn">Start reading</Link>
-            <a href="#how" className="btn btn-ghost">See how it works</a>
+            <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              <PlayCircle size={22} strokeWidth={2.4} aria-hidden /> Watch the demo
+            </a>
+            <a href="#how" className="link font-bold">How it works</a>
           </div>
           <p className="mt-5 text-sm font-semibold text-faint">Free · no sign-up · stories stay on your phone</p>
         </div>
@@ -91,6 +97,7 @@ export default function Landing() {
 
       <footer className="border-t border-line py-8 text-center text-sm text-faint">
         Built on Sarvam AI for the Sarvam AI Year-End Hackathon 2026 ·{" "}
+        <a className="underline" href={DEMO_URL} target="_blank" rel="noopener noreferrer">Demo video</a> ·{" "}
         <a className="underline" href="https://github.com/RajRudra06/sarvam-hackathon-2026">Code on GitHub</a>
       </footer>
     </div>

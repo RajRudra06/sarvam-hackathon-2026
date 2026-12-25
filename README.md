@@ -5,6 +5,8 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
+  <a href="https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing"><b>🎬 Watch the demo (1:22)</b></a>
+  &nbsp;·&nbsp;
   Built on 6 Sarvam AI products
   &nbsp;·&nbsp;
   11 languages
@@ -20,7 +22,7 @@ A parent snaps the page. The story's own hero (here, the crow) explains it to th
 
 ## See it work
 
-Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old.
+Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old. The [demo video](https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing) (1:22, with sound) shows the same session end to end, recorded on the live app with real Sarvam calls.
 
 <table>
   <tr>

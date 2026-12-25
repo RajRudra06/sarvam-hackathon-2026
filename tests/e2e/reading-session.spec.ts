@@ -332,3 +332,13 @@ test("two children on one phone: pick who is reading", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Kabir!" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Language: தமிழ்/ })).toBeVisible();
 });
+
+test("the landing page leads into the app and to the demo video", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.getByRole("link", { name: "Watch the demo" });
+  await expect(demo).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ\//);
+  await expect(demo).toHaveAttribute("target", "_blank");
+  await page.getByRole("link", { name: "Start reading" }).first().click();
+  await expect(page).toHaveURL(/\/read$/);
+  await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
+});
