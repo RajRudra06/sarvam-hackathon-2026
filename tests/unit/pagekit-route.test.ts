@@ -1,0 +1,39 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+const buildPageKit = vi.fn();
+vi.mock("@/lib/pagekit/build", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/pagekit/build")>();
+  return { ...real, buildPageKit: (...args: unknown[]) => buildPageKit(...args) };
+});
+const { POST } = await import("@/app/api/page-kit/route");
+const { PageKitRequestError } = await import("@/lib/pagekit/build");
+
+const post = (body: unknown) => POST(new Request("http://localhost/api/page-kit", { method: "POST", body: JSON.stringify(body) }));
+
+describe("POST /api/page-kit", () => {
+  beforeEach(() => {
+    buildPageKit.mockReset();
+  });
+
+  it("returns the kit and how many attempts it took", async () => {
+    buildPageKit.mockResolvedValue({ kit: { title: "T" }, attempts: 1 });
+    const response = await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ kit: { title: "T" }, attempts: 1 });
+  });
+
+  it("refuses a body with missing fields as 400", async () => {
+    const response = await post({ pages: ["p"] });
+    expect(response.status).toBe(400);
+    expect(buildPageKit).not.toHaveBeenCalled();
+  });
+
+  it("turns a request problem into a 400 with its message", async () => {
+    buildPageKit.mockImplementation(async () => {
+      throw new PageKitRequestError("Child's age should be between 4 and 16.");
+    });
+    const response = await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 40, bookLanguage: "en-IN" });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/age/);
+  });
+});

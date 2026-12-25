@@ -58,14 +58,18 @@ describe("POST /api/scan", () => {
   });
 
   it("reports running out of credits as 402 with a friendly message", async () => {
-    startParseJob.mockRejectedValue(new SarvamError("402", 402, "Document AI", "/doc-ai/v1/job/parse"));
+    startParseJob.mockImplementation(async () => {
+      throw new SarvamError("402", 402, "Document AI", "/doc-ai/v1/job/parse");
+    });
     const response = await POST(scanRequest([photo()], "en-IN"));
     expect(response.status).toBe(402);
     expect((await response.json()).error).toMatch(/credits/);
   });
 
   it("reports other Sarvam failures as 502, naming the product", async () => {
-    startParseJob.mockRejectedValue(new SarvamError("boom", 500, "Document AI", "/doc-ai/v1/job/parse"));
+    startParseJob.mockImplementation(async () => {
+      throw new SarvamError("boom", 500, "Document AI", "/doc-ai/v1/job/parse");
+    });
     const response = await POST(scanRequest([photo()], "en-IN"));
     expect(response.status).toBe(502);
     expect(await response.json()).toMatchObject({ product: "Document AI" });
