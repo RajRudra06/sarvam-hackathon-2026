@@ -12,7 +12,15 @@ export default defineConfig({
   reporter: [["list"]],
   // Its own folder: Playwright empties outputDir on every run, and test-results/ also holds the live timings.
   outputDir: "test-results/playwright",
-  use: { baseURL: "http://localhost:3100", channel: "chrome", headless: true, viewport: { width: 420, height: 900 } },
+  use: {
+    baseURL: "http://localhost:3100",
+    channel: "chrome",
+    headless: true,
+    viewport: { width: 420, height: 900 },
+    // Chrome's fake microphone gives a real audio stream, so the actual recorder runs in tests.
+    permissions: ["microphone"],
+    launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+  },
   webServer: { command: "npm run build && npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 180_000 },
   projects: [
     { name: "offline", grepInvert: /@live/ },

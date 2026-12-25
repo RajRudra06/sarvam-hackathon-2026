@@ -9,6 +9,7 @@ import type { PageKit } from "@/lib/pagekit/schema";
  */
 const kit: PageKit = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8"));
 const PAGE_TEXT = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty.";
+const RETELLING = "कौआ प्यासा था। उसने घड़े में कंकड़ डाले।";
 const step = (product: string, endpoint: string, ms: number) => ({ product, endpoint, status: 200, ms, attempt: 1 });
 
 /** A real 0.1 s silent WAV (8 kHz, 16-bit mono), so the browser can actually play the mocked voice. */
@@ -26,6 +27,7 @@ interface Mocks {
   scanCalls: number;
   kitRequests: Record<string, unknown>[];
   speakRequests: Record<string, unknown>[];
+  transcribeRequests: { language: string; audioBytes: number }[];
 }
 
 /** Opens the app and waits until React has hydrated, so taps are not lost. */
@@ -35,7 +37,7 @@ async function open(page: Page) {
 }
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
-  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -50,6 +52,12 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   await page.route("**/api/page-kit", async (route: Route) => {
     mocks.kitRequests.push(route.request().postDataJSON());
     return route.fulfill({ json: { kit, attempts: 1, trace: [step("Sarvam 105B", "/v2/chat/completions", 2600)] } });
+  });
+  await page.route("**/api/transcribe", async (route: Route) => {
+    const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
+    const language = /name="language"\r\n\r\n([^\r]+)/.exec(body.toString("latin1"))?.[1] ?? "";
+    mocks.transcribeRequests.push({ language, audioBytes: body.length });
+    return route.fulfill({ json: { text: RETELLING, trace: [step("Saaras", "/speech-to-text", 400)] } });
   });
   await page.route("**/api/speak", async (route: Route) => {
     mocks.speakRequests.push(route.request().postDataJSON());
@@ -156,4 +164,36 @@ test("the host reads the page aloud in the child's language, and a second tap co
   await listen.click();
   await expect(listen).not.toHaveAttribute("data-state", "error");
   expect(mocks.speakRequests).toHaveLength(1);
+});
+
+test("the child tells the story back by voice and sees what Saaras heard", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await open(page);
+  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
+  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+
+  await page.getByRole("button", { name: /Start telling/ }).click();
+  // The fake mic can take a few seconds to start the first time; then the real recorder's timer must count.
+  await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/);
+  await page.getByRole("button", { name: /I'm done/ }).click();
+
+  await expect(page.getByTestId("retelling")).toHaveText(RETELLING);
+  await expect(page.getByTestId("retelling")).toHaveAttribute("lang", "hi");
+  expect(mocks.transcribeRequests).toHaveLength(1);
+  expect(mocks.transcribeRequests[0].language).toBe("hi-IN");
+  expect(mocks.transcribeRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
+  await expect(page.getByTestId("behind-the-scenes")).toContainText("5 Sarvam calls");
+});
+
+test("a child without a mic can type the retelling instead", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await open(page);
+  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
+  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await page.getByRole("button", { name: "Type it instead" }).click();
+  await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByTestId("retelling")).toHaveText("कौआ प्यासा था और उसने कंकड़ डाले।");
+  expect(mocks.transcribeRequests).toHaveLength(0);
 });

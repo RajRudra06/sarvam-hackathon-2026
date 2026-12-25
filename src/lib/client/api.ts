@@ -133,3 +133,20 @@ export function fetchSpeech(text: string, language: string, options: Deps = {}):
   request.catch(() => spoken.delete(key)); // a failed line can be tried again
   return request;
 }
+
+/** Writes down the child's retelling: each recorded piece goes to Saaras (in parallel), joined in order. */
+export async function transcribePieces(pieces: Blob[], language: string, options: Deps = {}): Promise<{ text: string; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch } = options;
+  const results = await Promise.all(
+    pieces.map(async (piece, i) => {
+      const form = new FormData();
+      form.append("audio", piece, `piece-${i + 1}`);
+      form.append("language", language);
+      return readJson<{ text: string }>(await fetchImpl("/api/transcribe", { method: "POST", body: form }));
+    }),
+  );
+  return {
+    text: results.map((r) => r.text.trim()).filter(Boolean).join(" "),
+    trace: results.flatMap((r) => r.trace ?? []),
+  };
+}

@@ -52,4 +52,7 @@ body {
 .listen[data-state="playing"] { box-shadow: 0 0 0 3px var(--accent-soft); }
 .listen[data-state="error"] { border-color: var(--berry); color: var(--berry); }
 
+.rec-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: var(--berry); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
+
 table th, table td { padding: 0.3rem 0.25rem; }

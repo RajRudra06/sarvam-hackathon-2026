@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, buildKit, scanPages, type ScanProgress } from "@/lib/client/api";
+import { ApiError, buildKit, scanPages, transcribePieces, type ScanProgress } from "@/lib/client/api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const step = (product: string, ms = 10) => ({ product, endpoint: "/x", status: 200, ms, attempt: 1 });
@@ -104,5 +104,30 @@ describe("buildKit", () => {
   it("turns a refused request into an ApiError with the server's message", async () => {
     const fetchImpl = vi.fn(async () => json({ error: "Child's age should be between 4 and 16." }, 400));
     await expect(buildKit(request, { fetchImpl: fetchImpl as unknown as typeof fetch })).rejects.toThrow(/between 4 and 16/);
+  });
+});
+
+describe("transcribePieces", () => {
+  it("writes down every piece and joins them in recording order, even when a later piece answers first", async () => {
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const name = ((init?.body as FormData).get("audio") as File).name;
+      if (name === "piece-1") {
+        await new Promise((r) => setTimeout(r, 20)); // the first piece is slower
+        return json({ text: "कावळ्याला तहान लागली.", trace: [step("Saaras")] });
+      }
+      return json({ text: " त्याने खडे टाकले. ", trace: [step("Saaras")] });
+    });
+    const pieces = [new Blob(["a"], { type: "audio/webm" }), new Blob(["b"], { type: "audio/webm" })];
+    const result = await transcribePieces(pieces, "mr-IN", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.text).toBe("कावळ्याला तहान लागली. त्याने खडे टाकले.");
+    expect(result.trace).toHaveLength(2);
+    expect(((fetchImpl.mock.calls[0][1] as RequestInit).body as FormData).get("language")).toBe("mr-IN");
+  });
+
+  it("skips pieces where nothing was heard", async () => {
+    const replies = [json({ text: "हो" }), json({ text: "   " })];
+    const fetchImpl = vi.fn(async () => replies.shift()!);
+    const result = await transcribePieces([new Blob(["a"]), new Blob(["b"])], "mr-IN", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.text).toBe("हो");
   });
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { PageKit } from "@/lib/pagekit/schema";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { ListenButton } from "./ListenButton";
+import { TeachBack } from "./TeachBack";
 import { Quiz } from "./Quiz";
 
 /** Everything the page kit gives one reading session, in the order a child meets it. */
@@ -82,6 +83,8 @@ export function KitView({ kit, language, lang, onTrace }: { kit: PageKit; langua
       </section>
 
       <Quiz quiz={kit.quiz} hostName={host.name} hostEmoji={host.emoji} language={language} lang={lang} onTrace={onTrace} />
+
+      <TeachBack hostEmoji={host.emoji} language={language} lang={lang} onTrace={onTrace} />
 
       <div className="flex items-start gap-2">
         <p className="bubble flex-1" lang={lang}><span aria-hidden>📖</span> {kit.nextHook}</p>
