@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fbf6ec;
+  --ink: #2b2118;
+  --accent: #e0702a;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
