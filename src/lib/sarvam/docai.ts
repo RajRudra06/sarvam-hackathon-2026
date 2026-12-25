@@ -23,8 +23,12 @@ export type JobStatus = "pending" | "running" | "completed" | "partially_complet
 
 const TERMINAL = new Set(["completed", "partially_completed", "failed", "rejected"]);
 
-/** Block types that are page furniture, not story text. */
-const FURNITURE_TAGS = new Set(["header", "footer", "page-header", "page-footer", "page-number", "pagenumber"]);
+/**
+ * Block types that are page furniture, not story text.
+ * Plain "header" is kept on purpose: on a children's book page it is usually the story title
+ * (Document AI tagged the Hindi title of our sample page as "header", the English one as "section-title").
+ */
+const FURNITURE_TAGS = new Set(["footer", "page-header", "page-footer", "page-number", "pagenumber"]);
 
 interface ResultBlock {
   text?: string;

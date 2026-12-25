@@ -18,7 +18,7 @@ const twoPageResults: ParseResults = {
             { text: "# The Thirsty Crow", layout_tag: "section-title", reading_order: 1 },
             { text: "It was a hot summer day.", layout_tag: "paragraph", reading_order: 2 },
             { text: "12", layout_tag: "paragraph", reading_order: 4 },
-            { text: "Chapter 3 – Fables", layout_tag: "header", reading_order: 0 },
+            { text: "Chapter 3 – Fables", layout_tag: "page-header", reading_order: 0 },
           ],
         },
       ],
@@ -29,6 +29,7 @@ const twoPageResults: ParseResults = {
         {
           page_num: 1,
           blocks: [
+            { text: "चतुर खरगोश", layout_tag: "header", reading_order: 0 },
             { text: "एक घने जंगल में एक शेर रहता था।", layout_tag: "paragraph", reading_order: 1 },
             { text: "७", layout_tag: "page-number", reading_order: 2 },
             { text: "७", layout_tag: "paragraph", reading_order: 3 },
@@ -40,7 +41,7 @@ const twoPageResults: ParseResults = {
 };
 
 describe("extractPages", () => {
-  it("orders blocks by reading order and drops headers and bare page numbers in any script", () => {
+  it("orders blocks by reading order, keeps a title tagged as header, and drops running headers and page numbers in any script", () => {
     const pages = extractPages(twoPageResults);
     expect(pages).toHaveLength(2);
     expect(pages[0]).toEqual({
@@ -49,7 +50,7 @@ describe("extractPages", () => {
       text: "The Thirsty Crow\n\nIt was a hot summer day.\n\nSlowly, the water rose.",
     });
     expect(pages[1].pageNum).toBe(2);
-    expect(pages[1].text).toBe("एक घने जंगल में एक शेर रहता था।");
+    expect(pages[1].text).toBe("चतुर खरगोश\n\nएक घने जंगल में एक शेर रहता था।");
   });
 
   it("returns an empty list for results with no documents", () => {
