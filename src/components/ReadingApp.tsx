@@ -135,11 +135,11 @@ export function ReadingApp() {
         </section>
       )}
 
-      {phase.name === "kit" && <KitView kit={phase.kit} lang={htmlLang(settings.childLanguage)} />}
+      {phase.name === "kit" && <KitView kit={phase.kit} language={settings.childLanguage} lang={htmlLang(settings.childLanguage)} onTrace={(t) => setTrace((all) => [...all, ...t])} />}
 
       <BehindTheScenes trace={trace} />
 
-      <footer className="pt-4 text-center text-xs opacity-60">Reads pages with Sarvam Document AI and writes the story kit with Sarvam 105B.</footer>
+      <footer className="pt-4 text-center text-xs opacity-60">Reads pages with Sarvam Document AI, writes the story kit with Sarvam 105B and speaks it with Bulbul.</footer>
     </main>
   );
 }

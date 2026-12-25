@@ -3,8 +3,10 @@
 import { useState } from "react";
 import type { QuizQuestion } from "@/lib/pagekit/schema";
 import { questionsFor, type QuizLevel } from "@/lib/quiz";
+import type { TraceEntry } from "@/lib/sarvam/client";
+import { ListenButton } from "./ListenButton";
 
-export function Quiz({ quiz, hostName, hostEmoji, lang }: { quiz: QuizQuestion[]; hostName: string; hostEmoji: string; lang: string }) {
+export function Quiz({ quiz, hostName, hostEmoji, language, lang, onTrace }: { quiz: QuizQuestion[]; hostName: string; hostEmoji: string; language: string; lang: string; onTrace: (trace: TraceEntry[]) => void }) {
   const [level, setLevel] = useState<QuizLevel | null>(null);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -38,7 +40,10 @@ export function Quiz({ quiz, hostName, hostEmoji, lang }: { quiz: QuizQuestion[]
   return (
     <section className="card space-y-3" aria-label="Quiz">
       <p className="text-sm opacity-60">Question {index + 1} of {questions.length}</p>
-      <p className="text-lg font-semibold" lang={lang}>{question.question}</p>
+      <div className="flex items-start gap-2">
+        <p className="flex-1 text-lg font-semibold" lang={lang}>{question.question}</p>
+        <ListenButton text={question.question} language={language} onTrace={onTrace} />
+      </div>
       <div className="grid gap-2">
         {question.options.map((option, i) => {
           const state = !answered ? "" : i === question.answer ? "option-right" : i === picked ? "option-wrong" : "opacity-50";

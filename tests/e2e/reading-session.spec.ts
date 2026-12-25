@@ -11,9 +11,21 @@ const kit: PageKit = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pageki
 const PAGE_TEXT = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty.";
 const step = (product: string, endpoint: string, ms: number) => ({ product, endpoint, status: 200, ms, attempt: 1 });
 
+/** A real 0.1 s silent WAV (8 kHz, 16-bit mono), so the browser can actually play the mocked voice. */
+function silentWav(): string {
+  const samples = 800;
+  const b = Buffer.alloc(44 + samples * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + samples * 2, 4); b.write("WAVE", 8);
+  b.write("fmt ", 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write("data", 36); b.writeUInt32LE(samples * 2, 40);
+  return b.toString("base64");
+}
+
 interface Mocks {
   scanCalls: number;
   kitRequests: Record<string, unknown>[];
+  speakRequests: Record<string, unknown>[];
 }
 
 /** Opens the app and waits until React has hydrated, so taps are not lost. */
@@ -23,7 +35,7 @@ async function open(page: Page) {
 }
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
-  const mocks: Mocks = { scanCalls: 0, kitRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -38,6 +50,10 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   await page.route("**/api/page-kit", async (route: Route) => {
     mocks.kitRequests.push(route.request().postDataJSON());
     return route.fulfill({ json: { kit, attempts: 1, trace: [step("Sarvam 105B", "/v2/chat/completions", 2600)] } });
+  });
+  await page.route("**/api/speak", async (route: Route) => {
+    mocks.speakRequests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { audio: silentWav(), trace: [step("Bulbul", "/text-to-speech", 500)] } });
   });
   return mocks;
 }
@@ -121,4 +137,23 @@ test("the family's settings are remembered after a reload", async ({ page }) => 
   await expect(page.locator("main[data-ready]")).toBeAttached();
   await expect(page.getByLabel("Talk to my child in")).toHaveValue("ta-IN");
   await expect(page.getByLabel("Child's age")).toHaveValue("10");
+});
+
+test("the host reads the page aloud in the child's language, and a second tap costs nothing", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await open(page);
+  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
+  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+
+  const listen = page.getByRole("button", { name: `Listen to ${kit.host}` });
+  await listen.click();
+  await expect.poll(() => mocks.speakRequests.length).toBe(1);
+  expect(mocks.speakRequests[0]).toEqual({ text: `${kit.greeting} ${kit.explanation}`, language: "hi-IN" });
+  await expect(page.getByTestId("behind-the-scenes")).toContainText("5 Sarvam calls");
+
+  // The 0.1 s clip ends, the button is ready again, and replaying uses the saved audio.
+  await expect(listen).toHaveAttribute("data-state", "idle");
+  await listen.click();
+  await expect(listen).not.toHaveAttribute("data-state", "error");
+  expect(mocks.speakRequests).toHaveLength(1);
 });

@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import type { PageKit } from "@/lib/pagekit/schema";
+import type { TraceEntry } from "@/lib/sarvam/client";
+import { ListenButton } from "./ListenButton";
 import { Quiz } from "./Quiz";
 
 /** Everything the page kit gives one reading session, in the order a child meets it. */
-export function KitView({ kit, lang }: { kit: PageKit; lang: string }) {
+/** `language` is the child's language code (for the voice); `lang` its HTML form (for fonts). */
+export function KitView({ kit, language, lang, onTrace }: { kit: PageKit; language: string; lang: string; onTrace: (trace: TraceEntry[]) => void }) {
   const host = kit.characters.find((c) => c.name === kit.host) ?? kit.characters[0];
   const [showEnglish, setShowEnglish] = useState(false);
   const [openWord, setOpenWord] = useState<number | null>(null);
@@ -23,6 +26,7 @@ export function KitView({ kit, lang }: { kit: PageKit; lang: string }) {
         </div>
         <p className="bubble text-lg" lang={lang} data-testid="greeting">{kit.greeting}</p>
         <p className="leading-relaxed" lang={lang}>{kit.explanation}</p>
+        <ListenButton text={`${kit.greeting} ${kit.explanation}`} language={language} label={`Listen to ${host.name}`} onTrace={onTrace} />
       </section>
 
       <section className="card space-y-3" aria-label="What happened">
@@ -34,10 +38,11 @@ export function KitView({ kit, lang }: { kit: PageKit; lang: string }) {
           {kit.events.map((e) => (
             <li key={e.id} className="flex gap-3 rounded-xl bg-white/70 p-3">
               <span className="text-2xl" aria-hidden>{e.emoji}</span>
-              <div>
+              <div className="flex-1">
                 <p lang={lang}>{e.childText}</p>
                 {showEnglish && <p className="mt-1 text-sm opacity-60">{e.text}</p>}
               </div>
+              <ListenButton text={e.childText} language={language} onTrace={onTrace} />
             </li>
           ))}
         </ol>
@@ -59,7 +64,10 @@ export function KitView({ kit, lang }: { kit: PageKit; lang: string }) {
 
       <section className="card space-y-3" aria-label="Spot the mix-up">
         <h3 className="text-lg font-bold">Spot the mix-up</h3>
-        <p className="bubble" lang={lang}><span aria-hidden>{host.emoji}</span> {kit.mixUp.line}</p>
+        <div className="flex items-start gap-2">
+          <p className="bubble flex-1" lang={lang}><span aria-hidden>{host.emoji}</span> {kit.mixUp.line}</p>
+          <ListenButton text={kit.mixUp.line} language={language} onTrace={onTrace} />
+        </div>
         {mixUpAnswer === null ? (
           <div className="flex gap-2">
             <button className="btn btn-quiet" onClick={() => setMixUpAnswer("agree")}>👍 That&apos;s right</button>
@@ -73,9 +81,12 @@ export function KitView({ kit, lang }: { kit: PageKit; lang: string }) {
         )}
       </section>
 
-      <Quiz quiz={kit.quiz} hostName={host.name} hostEmoji={host.emoji} lang={lang} />
+      <Quiz quiz={kit.quiz} hostName={host.name} hostEmoji={host.emoji} language={language} lang={lang} onTrace={onTrace} />
 
-      <p className="bubble" lang={lang}><span aria-hidden>📖</span> {kit.nextHook}</p>
+      <div className="flex items-start gap-2">
+        <p className="bubble flex-1" lang={lang}><span aria-hidden>📖</span> {kit.nextHook}</p>
+        <ListenButton text={kit.nextHook} language={language} onTrace={onTrace} />
+      </div>
     </div>
   );
 }
