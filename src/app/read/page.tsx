@@ -1,5 +1,5 @@
-import { ReadingApp } from "@/components/ReadingApp";
+import { KahaniApp } from "@/components/app/KahaniApp";
 
 export default function ReadPage() {
-  return <ReadingApp />;
+  return <KahaniApp />;
 }
