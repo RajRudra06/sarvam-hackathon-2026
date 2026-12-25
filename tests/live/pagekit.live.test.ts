@@ -10,7 +10,7 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 const TAMIL = /[\u0B80-\u0BFF]/;
 
 function samplePage(file: string) {
-  return { name: file, data: new Blob([readFileSync(`samples/pages/${file}`)], { type: "image/png" }) };
+  return { name: file, data: new Blob([readFileSync(`public/samples/${file}`)], { type: "image/png" }) };
 }
 
 /** Scan the sample page with Document AI, then build the page kit with Sarvam 105B: the real backend chain. */

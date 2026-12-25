@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from "vitest";
+import { ApiError, buildKit, scanPages, type ScanProgress } from "@/lib/client/api";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const step = (product: string, ms = 10) => ({ product, endpoint: "/x", status: 200, ms, attempt: 1 });
+const page = { name: "p1.jpg", data: new Blob(["img"], { type: "image/jpeg" }) };
+
+/** A fake clock: sleep() moves time forward instead of waiting. */
+function fakeClock() {
+  let t = 0;
+  return { now: () => t, sleep: vi.fn(async (ms: number) => void (t += ms)) };
+}
+
+describe("scanPages", () => {
+  it("uploads the pages with the language, polls until done, and returns text plus every Sarvam step", async () => {
+    const clock = fakeClock();
+    const progress: ScanProgress[] = [];
+    let sentForm: FormData | undefined;
+    const replies = [
+      json({ jobId: "job_1", trace: [step("Document AI")] }),
+      json({ done: false, status: "running", trace: [step("Document AI")] }),
+      json({ done: true, status: "completed", pages: [{ pageNum: 1, text: "A crow was thirsty." }], trace: [step("Document AI"), step("Document AI")] }),
+    ];
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      urls.push(String(url));
+      if (init?.body instanceof FormData) sentForm = init.body;
+      return replies.shift()!;
+    });
+
+    const result = await scanPages([page], "hi-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...clock, onProgress: (p) => progress.push(p) });
+
+    expect(urls).toEqual(["/api/scan", "/api/scan/job_1", "/api/scan/job_1"]);
+    expect(sentForm?.get("language")).toBe("hi-IN");
+    expect(sentForm?.getAll("pages")).toHaveLength(1);
+    expect(result.pages[0].text).toBe("A crow was thirsty.");
+    expect(result.trace).toHaveLength(4);
+    expect(progress[0]).toEqual({ stage: "uploading" });
+    expect(progress[1]).toMatchObject({ stage: "reading", status: "running" });
+    expect(clock.sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up with a clear message when Document AI takes too long", async () => {
+    const clock = fakeClock();
+    const fetchImpl = vi.fn(async (url: string | URL | Request) =>
+      String(url) === "/api/scan" ? json({ jobId: "job_2" }) : json({ done: false, status: "pending" }),
+    );
+    const error = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...clock, pollMs: 1000, maxWaitMs: 5000 }).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(504);
+    expect(error.message).toMatch(/taking too long/);
+    expect(fetchImpl.mock.calls.length).toBeLessThan(10);
+  });
+
+  it("passes the server's own message through, e.g. out of credits", async () => {
+    const fetchImpl = vi.fn(async () => json({ error: "The Sarvam credits for this demo have run out. Please try a sample page.", trace: [step("Document AI")] }, 402));
+    const error = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch }).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(402);
+    expect(error.message).toMatch(/credits/);
+    expect(error.trace).toHaveLength(1);
+  });
+
+  it("keeps the steps already taken when a later poll fails", async () => {
+    const replies = [json({ jobId: "job_3", trace: [step("Document AI")] }), json({ error: "Document AI had a problem: failed", trace: [step("Document AI")] }, 502)];
+    const fetchImpl = vi.fn(async () => replies.shift()!);
+    const error = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...fakeClock() }).catch((e) => e);
+    expect(error.message).toMatch(/Document AI had a problem/);
+    expect(error.trace).toHaveLength(1);
+  });
+
+  it("copes with a reply that is not JSON", async () => {
+    const fetchImpl = vi.fn(async () => new Response("<html>504 Gateway Timeout</html>", { status: 504 }));
+    const error = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch }).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.message).toBe("The request failed (504).");
+  });
+});
+
+describe("buildKit", () => {
+  const request = { pages: ["A crow was thirsty."], childLanguage: "mr-IN", childAge: 8, bookLanguage: "en-IN" };
+
+  it("posts the request as JSON and returns the kit with its trace", async () => {
+    let sent: unknown;
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      sent = JSON.parse(init?.body as string);
+      return json({ kit: { title: "T" }, attempts: 1, trace: [step("Sarvam 105B")] });
+    });
+    const result = await buildKit(request, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(sent).toEqual(request);
+    expect(result.kit.title).toBe("T");
+    expect(result.trace).toHaveLength(1);
+  });
+
+  it("turns a refused request into an ApiError with the server's message", async () => {
+    const fetchImpl = vi.fn(async () => json({ error: "Child's age should be between 4 and 16." }, 400));
+    await expect(buildKit(request, { fetchImpl: fetchImpl as unknown as typeof fetch })).rejects.toThrow(/between 4 and 16/);
+  });
+});

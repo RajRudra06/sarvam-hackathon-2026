@@ -1,0 +1,106 @@
+/**
+ * Browser-side calls to the app's own API routes. Kept apart from the components so the scan
+ * flow (submit, then poll until Document AI is done) can be unit tested with a fake fetch and clock.
+ */
+import type { PageKit } from "@/lib/pagekit/schema";
+import type { PageKitRequest } from "@/lib/pagekit/prompt";
+import type { ParsedPage } from "@/lib/sarvam/docai";
+import type { TraceEntry } from "@/lib/sarvam/client";
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly trace: TraceEntry[] = []) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+interface Deps {
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Reads a JSON reply; a non-2xx reply becomes an ApiError carrying the server's own message. */
+async function readJson<T>(response: Response): Promise<T & { trace?: TraceEntry[] }> {
+  const body = await response.json().catch(() => ({}) as Record<string, unknown>);
+  if (!response.ok) {
+    const message = typeof body.error === "string" ? body.error : `The request failed (${response.status}).`;
+    throw new ApiError(message, response.status, Array.isArray(body.trace) ? body.trace : []);
+  }
+  return body as T & { trace?: TraceEntry[] };
+}
+
+export type ScanProgress = { stage: "uploading" } | { stage: "reading"; status: string; seconds: number };
+
+/** Sends 1–4 page images to Document AI and waits for the text. */
+export async function scanPages(
+  pages: { name: string; data: Blob }[],
+  language: string,
+  options: Deps & { onProgress?: (progress: ScanProgress) => void; pollMs?: number; maxWaitMs?: number } = {},
+): Promise<{ pages: ParsedPage[]; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch, sleep = realSleep, now = Date.now, onProgress, pollMs = 1500, maxWaitMs = 120_000 } = options;
+  const trace: TraceEntry[] = [];
+
+  onProgress?.({ stage: "uploading" });
+  const form = new FormData();
+  for (const page of pages) form.append("pages", page.data, page.name);
+  form.append("language", language);
+  const started = await readJson<{ jobId: string }>(await fetchImpl("/api/scan", { method: "POST", body: form }));
+  trace.push(...(started.trace ?? []));
+
+  const startedAt = now();
+  for (;;) {
+    const check = await readJson<{ done: boolean; status: string; pages?: ParsedPage[] }>(
+      await fetchImpl(`/api/scan/${encodeURIComponent(started.jobId)}`),
+    ).catch((error: unknown) => {
+      if (error instanceof ApiError) trace.push(...error.trace);
+      throw error;
+    });
+    trace.push(...(check.trace ?? []));
+    if (check.done) return { pages: check.pages ?? [], trace };
+
+    const waited = now() - startedAt;
+    if (waited > maxWaitMs) throw new ApiError("Reading the page is taking too long. Please try again.", 504, trace);
+    onProgress?.({ stage: "reading", status: check.status, seconds: Math.round(waited / 1000) });
+    await sleep(pollMs);
+  }
+}
+
+/** Asks Sarvam 105B (via /api/page-kit) for the page kit. */
+export async function buildKit(request: PageKitRequest, options: Deps = {}): Promise<{ kit: PageKit; attempts: number; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch } = options;
+  const response = await fetchImpl("/api/page-kit", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const body = await readJson<{ kit: PageKit; attempts: number }>(response);
+  return { kit: body.kit, attempts: body.attempts, trace: body.trace ?? [] };
+}
+
+/**
+ * Shrinks a phone photo before upload: longest side at most `maxSide` px, re-encoded as JPEG.
+ * A 12 MP photo (~4 MB) becomes ~300 KB, which uploads fast and stays under the 2 MB limit.
+ * PDFs and already-small images are sent as they are.
+ */
+export async function shrinkImage(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
+  if (file.type === "application/pdf") return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size < 1_500_000) {
+    bitmap.close();
+    return file;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser cannot resize photos.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not shrink the photo."))), "image/jpeg", quality),
+  );
+}

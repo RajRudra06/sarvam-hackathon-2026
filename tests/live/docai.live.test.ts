@@ -5,7 +5,7 @@ import type { TraceEntry } from "@/lib/sarvam/client";
 import { recordTiming } from "./timings";
 
 function samplePage(file: string) {
-  return { name: file, data: new Blob([readFileSync(`samples/pages/${file}`)], { type: "image/png" }) };
+  return { name: file, data: new Blob([readFileSync(`public/samples/${file}`)], { type: "image/png" }) };
 }
 
 describe("Document AI on real sample pages (live)", () => {
