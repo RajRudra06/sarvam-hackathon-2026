@@ -1,0 +1,71 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchSpeech } from "./api";
+import type { TraceEntry } from "@/lib/sarvam/client";
+
+export type SpeechState = "idle" | "loading" | "playing" | "error";
+
+/** Only one voice plays at a time, like a parent reading aloud. */
+let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
+
+/**
+ * Plays one line in the hero's Bulbul voice. `progress` (0–1) follows the audio, so a screen can
+ * highlight the sentence being read.
+ */
+export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => void) {
+  const [state, setState] = useState<SpeechState>("idle");
+  const [progress, setProgress] = useState(0);
+  const mine = useRef<HTMLAudioElement | null>(null);
+  const frame = useRef(0);
+
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    mine.current?.pause();
+    setState((s) => (s === "playing" || s === "loading" ? "idle" : s));
+  }, []);
+
+  const play = useCallback(
+    async (text: string) => {
+      setState("loading");
+      setProgress(0);
+      try {
+        const { url, trace } = await fetchSpeech(text, language);
+        if (trace.length) onTrace?.(trace);
+        if (current && current.audio !== mine.current) current.stop();
+        mine.current?.pause();
+        const audio = new Audio(url);
+        mine.current = audio;
+        current = { audio, stop };
+        const tick = () => {
+          if (audio.duration) setProgress(audio.currentTime / audio.duration);
+          frame.current = requestAnimationFrame(tick);
+        };
+        audio.onended = () => {
+          cancelAnimationFrame(frame.current);
+          setProgress(1);
+          setState("idle");
+        };
+        audio.onpause = () => {
+          cancelAnimationFrame(frame.current);
+          if (!audio.ended) setState("idle");
+        };
+        await audio.play();
+        setState("playing");
+        tick();
+      } catch {
+        setState("error");
+      }
+    },
+    [language, onTrace, stop],
+  );
+
+  const toggle = useCallback((text: string) => (state === "playing" ? stop() : play(text)), [state, play, stop]);
+
+  useEffect(() => () => {
+    cancelAnimationFrame(frame.current);
+    mine.current?.pause();
+  }, []);
+
+  return { state, progress, play, stop, toggle };
+}

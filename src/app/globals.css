@@ -1,60 +1,167 @@
 @import "tailwindcss";
 
-:root {
-  --paper: #fbf6ec;
-  --ink: #2b2118;
-  --accent: #e0702a;
-  --accent-soft: #fde4cf;
-  --leaf: #2f855a;
-  --berry: #c0392b;
+/*
+ * Kahani Saathi design tokens: "bedtime sky". Story time happens in the evening, at home.
+ * Night indigo background, warm lamp-yellow for the one main action on a screen, rose and mint as
+ * supporting colours, amber for gentle hints (never red). Every component uses these names, so
+ * changing one value here changes the whole app.
+ */
+@theme {
+  --color-night: #1c2050;
+  --color-night-deep: #141739;
+  --color-dusk: #2b2468;
+  --color-surface: #262c68;
+  --color-surface-2: #313884;
+  --color-surface-3: #3c4499;
+  --color-ink: #f6f0df;
+  --color-muted: #b9bbe0;
+  --color-faint: #8b8fc4;
+  --color-lamp: #ffc94a;
+  --color-lamp-edge: #c9921b;
+  --color-rose: #ff8fa3;
+  --color-rose-edge: #c9566d;
+  --color-mint: #7fe0b5;
+  --color-amber: #ffb547;
+  --color-line: rgb(255 255 255 / 0.13);
+
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+
+  --radius-card: 1.5rem;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html {
+  background: var(--color-night-deep);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  line-height: 1.6;
 }
 
-.card { background: #fffdf8; border: 1px solid rgb(0 0 0 / 0.07); border-radius: 1.25rem; padding: 1.1rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
-.field { display: grid; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; }
-.field select, .input { width: 100%; border: 1px solid rgb(0 0 0 / 0.15); border-radius: 0.75rem; padding: 0.6rem 0.75rem; background: white; font-size: 1rem; font-weight: 400; }
-.input { line-height: 1.6; }
+/* The night sky sits on a fixed layer, so it covers long pages and works on phones that ignore
+   background-attachment: fixed. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(rgb(255 255 255 / 0.32) 1px, transparent 1.4px) 0 0 / 41px 43px,
+    radial-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1.4px) 17px 23px / 59px 53px,
+    radial-gradient(ellipse at 50% -10%, #3a3290 0%, transparent 60%),
+    linear-gradient(180deg, var(--color-night) 0%, var(--color-dusk) 100%);
+}
 
-.btn { border-radius: 999px; padding: 0.6rem 1.1rem; font-weight: 700; background: var(--accent); color: white; transition: transform 0.1s, opacity 0.1s; }
-.btn:active { transform: scale(0.97); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-quiet { background: var(--accent-soft); color: var(--ink); }
-.btn-big { width: 100%; padding: 0.85rem 1.2rem; font-size: 1.1rem; }
-.link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* Each Indian script gets its own Baloo. Indic text needs room for matras above and below: never < 1.6. */
+:lang(hi), :lang(mr) { font-family: var(--font-baloo), sans-serif; }
+:lang(bn) { font-family: var(--font-bn), var(--font-baloo), sans-serif; }
+:lang(ta) { font-family: var(--font-ta), var(--font-baloo), sans-serif; }
+:lang(te) { font-family: var(--font-te), var(--font-baloo), sans-serif; }
+:lang(kn) { font-family: var(--font-kn), var(--font-baloo), sans-serif; }
+:lang(ml) { font-family: var(--font-ml), var(--font-baloo), sans-serif; }
+:lang(gu) { font-family: var(--font-gu), var(--font-baloo), sans-serif; }
+:lang(pa) { font-family: var(--font-pa), var(--font-baloo), sans-serif; }
+:lang(or) { font-family: var(--font-or), var(--font-baloo), sans-serif; }
+.story-text { line-height: 1.75; }
+.story-text:lang(ta), .story-text:lang(te), .story-text:lang(kn), .story-text:lang(ml) { line-height: 1.85; }
 
-.tabs { display: flex; gap: 0.25rem; background: var(--accent-soft); padding: 0.25rem; border-radius: 999px; width: fit-content; }
-.tabs button { padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 600; }
-.tabs button[aria-selected="true"] { background: white; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+:focus-visible { outline: 3px solid var(--color-lamp); outline-offset: 3px; border-radius: 0.75rem; }
 
-.sample { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.9rem; border-radius: 1rem; background: var(--accent-soft); }
-.sample:active { transform: scale(0.98); }
+@layer components {
+  /* The one main action on a screen: a chunky "3D" lamp button that presses down. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    min-height: 3.75rem; padding: 0 1.6rem; border-radius: 1.25rem;
+    background: var(--color-lamp); color: var(--color-night);
+    font-weight: 800; font-size: 1.25rem; line-height: 1.2;
+    box-shadow: 0 5px 0 var(--color-lamp-edge);
+    transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-lamp-edge); }
+  .btn:disabled { background: var(--color-surface-2); color: var(--color-faint); box-shadow: 0 5px 0 var(--color-night-deep); cursor: not-allowed; }
+  .btn-wide { width: 100%; }
+  .btn-rose { background: var(--color-rose); box-shadow: 0 5px 0 var(--color-rose-edge); }
+  .btn-rose:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-rose-edge); }
+  .btn-ghost {
+    background: var(--color-surface-2); color: var(--color-ink);
+    box-shadow: 0 5px 0 var(--color-night-deep);
+  }
+  .btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-night-deep); }
+  .btn-small { min-height: 2.75rem; padding: 0 1.1rem; font-size: 1rem; border-radius: 1rem; box-shadow: 0 4px 0 var(--color-lamp-edge); }
+  .btn-small.btn-ghost { box-shadow: 0 4px 0 var(--color-night-deep); }
 
-.bubble { background: var(--accent-soft); border-radius: 1rem 1rem 1rem 0.25rem; padding: 0.75rem 1rem; line-height: 1.6; }
-.chip { border-radius: 0.9rem; padding: 0.45rem 0.8rem; background: white; border: 1px solid rgb(0 0 0 / 0.12); font-weight: 700; text-align: left; }
-.chip-open { border-color: var(--accent); background: var(--accent-soft); }
+  .link { color: var(--color-lamp); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
-.option { text-align: left; border-radius: 0.9rem; padding: 0.75rem 1rem; background: white; border: 2px solid rgb(0 0 0 / 0.1); font-size: 1.05rem; }
-.option-right { border-color: var(--leaf); background: #e6f4ea; }
-.option-wrong { border-color: var(--berry); background: #fbe9e7; }
+  /* A round icon button (back, close, speaker). At least 44 px. */
+  .icon-btn {
+    display: inline-grid; place-items: center; flex-shrink: 0;
+    width: 2.9rem; height: 2.9rem; border-radius: 1rem;
+    background: var(--color-surface-2); color: var(--color-ink); border: 1.5px solid var(--color-line);
+    transition: transform 0.08s;
+  }
+  .icon-btn:active { transform: scale(0.94); }
 
-.alert { border-radius: 1rem; padding: 0.75rem 1rem; background: #fbe9e7; color: var(--berry); font-weight: 600; }
-.busy { display: flex; align-items: center; gap: 0.75rem; font-size: 1.1rem; font-weight: 600; }
-.spinner { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+  .panel { background: var(--color-surface); border: 1.5px solid var(--color-line); border-radius: var(--radius-card); }
+
+  /* The hero's speech bubble, with a folded page corner in lamp yellow. */
+  .bubble {
+    position: relative; background: var(--color-surface-2); color: var(--color-ink);
+    border: 1.5px solid var(--color-line); border-radius: 1.4rem; padding: 1rem 1.25rem; font-size: 1.2rem; font-weight: 600;
+  }
+  .bubble::after {
+    content: ""; position: absolute; top: -1.5px; right: -1.5px; width: 1.6rem; height: 1.6rem;
+    background: linear-gradient(225deg, var(--color-night) 50%, var(--color-lamp) 50%);
+    border-radius: 0 1.4rem 0 0.5rem;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.95rem;
+    border-radius: 999px; background: var(--color-surface-2); border: 1.5px solid var(--color-line);
+    color: var(--color-ink); font-weight: 600; transition: transform 0.08s, background 0.15s;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-lamp); color: var(--color-night); border-color: var(--color-lamp); }
+
+  /* A big answer card for quizzes: at least 76 px tall, easy for small fingers. */
+  .answer {
+    display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 4.75rem; padding: 0.8rem 1.1rem;
+    text-align: left; border-radius: 1.25rem; background: var(--color-surface-2); border: 2px solid var(--color-line);
+    font-size: 1.2rem; font-weight: 600; box-shadow: 0 4px 0 var(--color-night-deep); transition: transform 0.08s, background 0.15s;
+  }
+  .answer:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-night-deep); }
+  .answer[data-state="right"] { background: color-mix(in oklab, var(--color-mint) 22%, var(--color-surface-2)); border-color: var(--color-mint); }
+  .answer[data-state="try"] { background: color-mix(in oklab, var(--color-amber) 18%, var(--color-surface-2)); border-color: var(--color-amber); }
+  .answer[data-state="dim"] { opacity: 0.45; }
+
+  /* Gentle hint, never red. */
+  .hint { border-radius: 1.25rem; padding: 0.9rem 1.1rem; background: color-mix(in oklab, var(--color-amber) 16%, var(--color-surface)); border: 1.5px solid color-mix(in oklab, var(--color-amber) 55%, transparent); }
+  .told { border-radius: 1rem; padding: 0.55rem 0.85rem; background: color-mix(in oklab, var(--color-mint) 14%, var(--color-surface)); border: 1.5px solid color-mix(in oklab, var(--color-mint) 40%, transparent); }
+
+  .field-label { font-size: 0.95rem; font-weight: 700; color: var(--color-muted); }
+  .input {
+    width: 100%; border-radius: 1.1rem; padding: 0.85rem 1rem; background: var(--color-night-deep); color: var(--color-ink);
+    border: 1.5px solid var(--color-line); font-size: 1.1rem; line-height: 1.7;
+  }
+  .input::placeholder { color: var(--color-faint); }
+  .input:focus { outline: none; border-color: var(--color-lamp); }
+
+  .alert { border-radius: 1.25rem; padding: 0.9rem 1.1rem; background: color-mix(in oklab, var(--color-rose) 16%, var(--color-surface)); border: 1.5px solid color-mix(in oklab, var(--color-rose) 50%, transparent); font-weight: 600; }
+
+  .rec-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: var(--color-rose); animation: pulse 1s ease-in-out infinite; }
+}
+
+/* The hero sticker breathes gently while idle; nothing else loops. */
+.breathe { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translateY(-4px) scale(1.015); } }
+@keyframes pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
 
-.listen { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 2.5rem; height: 2.5rem; border-radius: 999px; background: white; border: 1px solid rgb(0 0 0 / 0.12); font-size: 1.1rem; }
-.listen-labelled { padding: 0 1rem; background: var(--accent); color: white; border: none; font-weight: 700; font-size: 1rem; }
-.listen[data-state="playing"] { box-shadow: 0 0 0 3px var(--accent-soft); }
-.listen[data-state="error"] { border-color: var(--berry); color: var(--berry); }
-
-.told { padding: 0.35rem 0.6rem; border-radius: 0.75rem; background: color-mix(in oklab, var(--leaf) 12%, transparent); }
-.hint { padding: 0.6rem 0.8rem; border-radius: 0.9rem; background: color-mix(in oklab, #f0a92e 16%, transparent); border: 1px solid color-mix(in oklab, #f0a92e 45%, transparent); }
-.rec-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: var(--berry); animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
-
-table th, table td { padding: 0.3rem 0.25rem; }
+@media (prefers-reduced-motion: reduce) {
+  .breathe, .rec-dot, .spin { animation: none; }
+}

@@ -34,5 +34,5 @@ export function saveSettings(settings: Settings): void {
   window.localStorage.setItem(KEY, JSON.stringify(settings));
 }
 
-/** "ta-IN" → "ta", for the lang attribute on the child's text (picks the right font and shaping). */
-export const htmlLang = (code: string) => code.split("-")[0];
+/** "ta-IN" → "ta" for the lang attribute on the child's text (picks the right font and shaping). Odia is "or" in HTML. */
+export const htmlLang = (code: string) => (code === "od-IN" ? "or" : code.split("-")[0]);
