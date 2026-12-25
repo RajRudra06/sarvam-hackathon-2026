@@ -26,3 +26,5 @@ next-env.d.ts
 
 # Local test output (live timings)
 test-results/
+playwright-report/
+blob-report/

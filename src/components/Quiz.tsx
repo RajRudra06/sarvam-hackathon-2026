@@ -2,17 +2,10 @@
 
 import { useState } from "react";
 import type { QuizQuestion } from "@/lib/pagekit/schema";
-
-type Level = "easy" | "tricky";
-
-/** Questions for the chosen level; if the kit has too few at that level, the rest fill in. */
-export function questionsFor(quiz: QuizQuestion[], level: Level): QuizQuestion[] {
-  const chosen = quiz.filter((q) => q.level === level);
-  return chosen.length >= 3 ? chosen : [...chosen, ...quiz.filter((q) => q.level !== level)].slice(0, Math.max(3, chosen.length));
-}
+import { questionsFor, type QuizLevel } from "@/lib/quiz";
 
 export function Quiz({ quiz, hostName, hostEmoji, lang }: { quiz: QuizQuestion[]; hostName: string; hostEmoji: string; lang: string }) {
-  const [level, setLevel] = useState<Level | null>(null);
+  const [level, setLevel] = useState<QuizLevel | null>(null);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);

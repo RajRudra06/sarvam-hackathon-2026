@@ -26,8 +26,14 @@ export function ReadingApp() {
   const [trace, setTrace] = useState<TraceEntry[]>([]);
   const [seconds, setSeconds] = useState(0);
 
+  const [ready, setReady] = useState(false);
+
   // Saved settings are read after the first render, so the server and browser render the same page.
-  useEffect(() => setSettings(loadSettings()), []);
+  // `ready` marks the page as interactive (end-to-end tests wait for it before tapping).
+  useEffect(() => {
+    setSettings(loadSettings());
+    setReady(true);
+  }, []);
 
   const busy = phase.name === "scanning" || phase.name === "building";
   useEffect(() => {
@@ -98,7 +104,7 @@ export function ReadingApp() {
   };
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6" data-ready={ready || undefined}>
       <header className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Kahani Saathi</h1>
