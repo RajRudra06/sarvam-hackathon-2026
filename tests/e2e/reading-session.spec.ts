@@ -4,13 +4,15 @@ import { questionsFor } from "@/lib/quiz";
 import type { PageKit } from "@/lib/pagekit/schema";
 
 /**
- * Offline: the app's own API routes are replaced with recorded replies, so these check the screen's
- * logic (flow, errors, settings) without spending Sarvam credits.
+ * Offline: the app's own API routes are replaced with recorded replies, so these check the screens'
+ * logic (flow, errors, profiles, language) without spending Sarvam credits.
  */
 const kit: PageKit = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8"));
+const PAGE_PHOTO = "tests/fixtures/pages/thirsty-crow-en.png";
 const PAGE_TEXT = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty.";
 const RETELLING = "कौआ प्यासा था। उसने घड़े में कंकड़ डाले।";
 const step = (product: string, endpoint: string, ms: number) => ({ product, endpoint, status: 200, ms, attempt: 1 });
+const ASHA = { id: "asha", name: "Asha", avatar: "🦊", language: "hi-IN", age: 8 };
 
 /** A real 0.1 s silent WAV (8 kHz, 16-bit mono), so the browser can actually play the mocked voice. */
 function silentWav(): string {
@@ -31,10 +33,18 @@ interface Mocks {
   checkRequests: { retelling: string; events: { id: string }[] }[];
 }
 
+/** Children already set up on this phone (skips the first-visit questions). */
+async function seed(page: Page, profiles = [ASHA], active: string | null = profiles[0]?.id ?? null) {
+  await page.addInitScript(({ profiles, active }) => {
+    localStorage.setItem("kahani-saathi:profiles", JSON.stringify(profiles));
+    if (active) localStorage.setItem("kahani-saathi:active-profile", active);
+  }, { profiles, active });
+}
+
 /** Opens the app and waits until React has hydrated, so taps are not lost. */
 async function open(page: Page) {
-  await page.goto("/");
-  await expect(page.locator("main[data-ready]")).toBeAttached();
+  await page.goto("/read");
+  await expect(page.locator("[data-ready]")).toBeAttached();
 }
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
@@ -74,113 +84,173 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   return mocks;
 }
 
-test("sample page → check the text → story kit, mix-up and a full quiz", async ({ page }) => {
-  const mocks = await mockApi(page);
-  await open(page);
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
-
-  await expect(page.getByRole("heading", { name: "Is this your page?" })).toBeVisible();
+/** From home: snap the crow page with the gallery button, then confirm the text. Ends on "Meet". */
+async function snapAndConfirm(page: Page, name = "Asha") {
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
   await expect(page.getByLabel("Text of page 1")).toHaveValue(PAGE_TEXT);
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
-
+  await page.getByRole("button", { name: `Yes, tell ${name} the story` }).click();
   await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
-  expect(mocks.kitRequests[0]).toEqual({ pages: [PAGE_TEXT], childLanguage: "hi-IN", childAge: 8, bookLanguage: "en-IN" });
-  await expect(page.getByTestId("greeting")).toHaveAttribute("lang", "hi");
+}
 
-  // Parents can see the English events.
-  await page.getByRole("button", { name: "Show English (for parents)" }).click();
-  await expect(page.getByText(kit.events[0].text)).toBeVisible();
+/** Meet → the telling → every event card → new words → the mix-up. */
+async function throughStory(page: Page) {
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await page.getByRole("button", { name: "What happened?" }).click();
+  for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "New words" }).click();
+  await page.getByRole("button", { name: "Let's play" }).click();
+}
 
-  // Spot the mix-up.
+/** The mix-up, then an easy quiz answered right every time. Ends on "Teach". */
+async function throughPlayAndQuiz(page: Page) {
   await page.getByRole("button", { name: /That's wrong!/ }).click();
-  await expect(page.getByText(/You caught me!/)).toBeVisible();
-
-  // Easy quiz, answered right every time.
-  await page.getByRole("button", { name: /Easy/ }).click();
+  await expect(page.getByText("You caught me!")).toBeVisible();
+  await page.getByRole("button", { name: "Quiz time" }).click();
+  await page.getByRole("button", { name: "Easy", exact: true }).click();
   const questions = questionsFor(kit.quiz, "easy");
   for (const question of questions) {
     await expect(page.getByText(question.question)).toBeVisible();
     await page.getByRole("button", { name: question.options[question.answer], exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Yes!" })).toBeVisible();
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
   }
   await expect(page.getByTestId("quiz-score")).toHaveText(`${questions.length} / ${questions.length}`);
+  await page.getByRole("button", { name: "Now you teach" }).click();
+}
 
-  // Behind the scenes lists every Sarvam call: parse, status, results, 105B.
-  await expect(page.getByTestId("behind-the-scenes")).toContainText("4 Sarvam calls");
-});
-
-test("a wrong quiz answer shows the right one", async ({ page }) => {
-  await mockApi(page);
+test("first visit: three questions set up a child, and the app remembers them", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
-  await page.getByRole("button", { name: /Easy/ }).click();
-  const first = questionsFor(kit.quiz, "easy")[0];
-  const wrong = first.options.findIndex((_, i) => i !== first.answer);
-  await page.getByRole("button", { name: first.options[wrong], exact: true }).click();
-  await expect(page.getByText("Almost! The green one is right.")).toBeVisible();
-  await expect(page.getByRole("button", { name: first.options[first.answer], exact: true })).toHaveClass(/option-right/);
+  await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
+  await page.getByPlaceholder("Aarav").fill("Meera");
+  await page.getByRole("radio", { name: "Animal 🐼" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("radio", { name: "मराठी" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("radio", { name: "7", exact: true }).click();
+  await page.getByRole("button", { name: "Start reading" }).click();
+
+  await expect(page.getByRole("heading", { name: "Meera!" })).toBeVisible();
+  await expect(page.getByText("No stories yet.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Meera!" })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kahani-saathi:profiles") ?? "[]"));
+  expect(saved).toEqual([expect.objectContaining({ name: "Meera", avatar: "🐼", language: "mr-IN", age: 7 })]);
 });
 
-test("a typed page skips the scan, and fixes to scanned text reach 105B", async ({ page }) => {
+test("snap → check → the hero tells the story in the child's language → mix-up → full quiz", async ({ page }) => {
   const mocks = await mockApi(page);
+  await seed(page);
   await open(page);
-  await page.getByRole("tab", { name: /Type it/ }).click();
+  await snapAndConfirm(page);
+
+  expect(mocks.kitRequests[0]).toEqual({ pages: [PAGE_TEXT], childLanguage: "hi-IN", childAge: 8, bookLanguage: "en-IN" });
+  await expect(page.getByTestId("greeting")).toHaveAttribute("lang", "hi");
+  await expect(page.getByRole("heading", { name: kit.host })).toBeVisible();
+
+  // Grown-ups can see each event in English.
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await page.getByRole("button", { name: "What happened?" }).click();
+  await page.getByRole("button", { name: "English for grown-ups" }).click();
+  await expect(page.getByText(kit.events[0].text)).toBeVisible();
+  for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "New words" }).click();
+  await page.getByRole("button", { name: kit.hardWords[0].word }).click();
+  await expect(page.getByText(kit.hardWords[0].meaning)).toBeVisible();
+  await page.getByRole("button", { name: "Let's play" }).click();
+
+  await throughPlayAndQuiz(page);
+  await expect(page.getByRole("heading", { name: "Now you teach!" })).toBeVisible();
+});
+
+test("a wrong quiz answer gets an amber hint and a second try, then the answer is shown", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await page.getByRole("button", { name: /That's right/ }).click();
+  await expect(page.getByText("Got you! I mixed it up.")).toBeVisible();
+  await page.getByRole("button", { name: "Quiz time" }).click();
+  await page.getByRole("button", { name: "Easy", exact: true }).click();
+
+  const first = questionsFor(kit.quiz, "easy")[0];
+  const wrong = first.options.map((_, i) => i).filter((i) => i !== first.answer);
+  await page.getByRole("button", { name: first.options[wrong[0]], exact: true }).click();
+  await expect(page.getByRole("button", { name: first.options[wrong[0]], exact: true })).toHaveAttribute("data-state", "try");
+  await expect(page.getByText("Almost! Think about the story, then try once more.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+
+  await page.getByRole("button", { name: first.options[wrong[1]], exact: true }).click();
+  await expect(page.getByRole("button", { name: first.options[first.answer], exact: true })).toHaveAttribute("data-state", "right");
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+});
+
+test("a typed page skips the scan, and a grown-up's fixes reach 105B", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await page.getByRole("button", { name: "Type it" }).click();
   await page.getByLabel("Page text").fill("Once upon a time a thirsty crow found a pitcher with very little water in it.");
   await page.getByRole("button", { name: "Use this text" }).click();
   await page.getByLabel("Text of page 1").fill("Once upon a time a thirsty crow found a pitcher. (fixed by a parent)");
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
   await expect(page.getByTestId("greeting")).toBeVisible();
   expect(mocks.scanCalls).toBe(0);
   expect(mocks.kitRequests[0].pages).toEqual(["Once upon a time a thirsty crow found a pitcher. (fixed by a parent)"]);
 });
 
-test("running out of credits shows a clear message and goes back to the page picker", async ({ page }) => {
-  await mockApi(page, { scanError: { status: 402, error: "The Sarvam credits for this demo have run out. Please try a sample page." } });
+test("running out of credits shows a clear message and goes back to the camera", async ({ page }) => {
+  await mockApi(page, { scanError: { status: 402, error: "The Sarvam credits for this demo have run out. Please try again later." } });
+  await seed(page);
   await open(page);
-  await page.getByRole("button", { name: /चतुर खरगोश/ }).click();
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
   // Next.js has its own (empty) alert region for route changes, so match ours by its text.
   await expect(page.getByRole("alert").filter({ hasText: /credits for this demo have run out/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Which page did you read today?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Snap the page" })).toBeVisible();
 });
 
-test("the family's settings are remembered after a reload", async ({ page }) => {
-  await open(page);
-  await page.getByLabel("Talk to my child in").selectOption("ta-IN");
-  await page.getByLabel("Child's age").selectOption("10");
-  await page.reload();
-  await expect(page.locator("main[data-ready]")).toBeAttached();
-  await expect(page.getByLabel("Talk to my child in")).toHaveValue("ta-IN");
-  await expect(page.getByLabel("Child's age")).toHaveValue("10");
-});
-
-test("the host reads the page aloud in the child's language, and a second tap costs nothing", async ({ page }) => {
+test("the hero says hello by itself, and hearing it again costs nothing", async ({ page }) => {
   const mocks = await mockApi(page);
+  await seed(page);
   await open(page);
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await snapAndConfirm(page);
 
-  const listen = page.getByRole("button", { name: `Listen to ${kit.host}` });
-  await listen.click();
   await expect.poll(() => mocks.speakRequests.length).toBe(1);
-  expect(mocks.speakRequests[0]).toEqual({ text: `${kit.greeting} ${kit.explanation}`, language: "hi-IN" });
-  await expect(page.getByTestId("behind-the-scenes")).toContainText("5 Sarvam calls");
+  expect(mocks.speakRequests[0]).toEqual({ text: kit.greeting, language: "hi-IN" });
 
   // The 0.1 s clip ends, the button is ready again, and replaying uses the saved audio.
+  const listen = page.getByRole("button", { name: `Listen to ${kit.host}` });
   await expect(listen).toHaveAttribute("data-state", "idle");
   await listen.click();
   await expect(listen).not.toHaveAttribute("data-state", "error");
   expect(mocks.speakRequests).toHaveLength(1);
 });
 
-test("the child tells the story back by voice and sees what Saaras heard", async ({ page }) => {
+test("changing the language mid-story retells it in the new language", async ({ page }) => {
   const mocks = await mockApi(page);
+  await seed(page);
   await open(page);
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: /^Language: / }).click();
+  await page.getByRole("radio", { name: /தமிழ்/ }).click();
+  await expect(page.getByTestId("greeting")).toHaveAttribute("lang", "ta");
+  expect(mocks.kitRequests).toHaveLength(2);
+  expect(mocks.kitRequests[1]).toEqual({ pages: [PAGE_TEXT], childLanguage: "ta-IN", childAge: 8, bookLanguage: "en-IN" });
+});
 
-  await page.getByRole("button", { name: /Start telling/ }).click();
+test("the child teaches the story back by voice, then it lands on their shelf", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+
+  await page.getByRole("button", { name: "Start telling" }).click();
   // The fake mic can take a few seconds to start the first time; then the real recorder's timer must count.
   await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/);
@@ -196,20 +266,34 @@ test("the child tells the story back by voice and sees what Saaras heard", async
   await expect(page.getByTestId("ask-back")).toHaveCount(2);
   expect(mocks.checkRequests[0].retelling).toBe(RETELLING);
   expect(mocks.checkRequests[0].events.map((e) => e.id)).toEqual(["e1", "e2", "e3", "e4"]);
-  await expect(page.getByTestId("behind-the-scenes")).toContainText("6 Sarvam calls");
-  await expect(page.getByTestId("behind-the-scenes")).toContainText("Sarvam Prism");
+
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("heading", { name: "Story star, Asha!" })).toBeVisible();
+  await expect(page.getByText("Taught 2 of 4 parts")).toBeVisible();
+  await page.getByRole("button", { name: "Back to the shelf" }).click();
+  await expect(page.getByRole("button", { name: `Open ${kit.title}` })).toContainText("Taught 2/4");
 });
 
 test("a child without a mic can type the retelling instead", async ({ page }) => {
   const mocks = await mockApi(page);
+  await seed(page);
   await open(page);
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
   await page.getByRole("button", { name: "Type it instead" }).click();
   await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByTestId("retelling")).toHaveText("कौआ प्यासा था और उसने कंकड़ डाले।");
   expect(mocks.transcribeRequests).toHaveLength(0);
   await expect(page.getByTestId("told-count")).toContainText("2 of 4");
-  expect(mocks.checkRequests[0].retelling).toBe("कौआ प्यासा था और उसने कंकड़ डाले।");
+});
+
+test("two children on one phone: pick who is reading", async ({ page }) => {
+  await seed(page, [ASHA, { id: "kabir", name: "Kabir", avatar: "🦁", language: "ta-IN", age: 6 }], null);
+  await open(page);
+  await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
+  await page.getByRole("button", { name: /Kabir/ }).click();
+  await expect(page.getByRole("heading", { name: "Kabir!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Language: தமிழ்/ })).toBeVisible();
 });

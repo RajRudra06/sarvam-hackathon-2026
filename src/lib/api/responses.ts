@@ -13,7 +13,7 @@ export class InputError extends Error {
 /**
  * Turns any error into a JSON response the app can show.
  * Sarvam failures become 502 (or 402 when out of credits); unknown errors become 500 without internals.
- * The trace is returned either way so "Behind the scenes" still shows what was tried.
+ * The trace is returned either way so a later "How it works" page can still show what was tried.
  */
 export function errorResponse(error: unknown, trace: TraceEntry[] = []): NextResponse {
   if (error instanceof RateLimitError) {

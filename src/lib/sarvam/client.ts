@@ -3,7 +3,7 @@
  *
  * - Reads the key from SARVAM_API_KEY (server side only) and never puts it in errors or traces.
  * - Times out every request, and retries only on errors worth retrying (429, 5xx, timeouts, network).
- * - Records each attempt in an optional trace, which the app shows in "Behind the scenes".
+ * - Records each attempt in an optional trace, kept for a later "How it works" page for judges.
  */
 
 export const SARVAM_BASE_URL = "https://api.sarvam.ai";

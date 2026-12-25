@@ -14,7 +14,7 @@ export default defineConfig({
   // Its own folder: Playwright empties outputDir on every run, and test-results/ also holds the live timings.
   outputDir: "test-results/playwright",
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: process.env.BASE_URL ?? "http://localhost:3100",
     channel: "chrome",
     headless: true,
     viewport: { width: 420, height: 900 },
@@ -22,7 +22,8 @@ export default defineConfig({
     permissions: ["microphone"],
     launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
   },
-  webServer: { command: "npm run build && npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 180_000 },
+  // With BASE_URL (a deployment), no local server is started.
+  webServer: process.env.BASE_URL ? undefined : { command: "npm run build && npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 180_000 },
   projects: [
     { name: "offline", grepInvert: /@live/ },
     {

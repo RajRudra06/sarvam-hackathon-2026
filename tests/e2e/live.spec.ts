@@ -1,44 +1,77 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Live: the real Sarvam chain from the browser, as a judge would use the live link.
- * Costs credits (one Document AI job, one or two 105B calls, one Bulbul line, one Saaras piece, one Prism check), so it runs once before a push.
+ * Costs credits (one Document AI job, one or two 105B calls, a few Bulbul lines, one Saaras piece,
+ * one Prism check), so it runs once before a push. Set BASE_URL to run it against a deployment.
  */
-test("@live crow sample → real scan → Marathi story kit, read aloud, retelling checked", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("main[data-ready]")).toBeAttached();
-  await page.getByLabel("Talk to my child in").selectOption("mr-IN");
-  await page.getByRole("button", { name: /The Thirsty Crow/ }).click();
+const MEERA = { id: "meera", name: "Meera", avatar: "🐼", language: "mr-IN", age: 8 };
 
+/** Clicks the first enabled button among `names`; returns which one, or null if none showed up. */
+async function clickFirst(page: Page, names: (string | RegExp)[], timeout = 5_000): Promise<string | RegExp | null> {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    for (const name of names) {
+      const button = page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
+      if ((await button.count()) && (await button.first().isEnabled())) {
+        await button.first().click();
+        await page.waitForTimeout(450); // let the screen change settle
+        return name;
+      }
+    }
+    await page.waitForTimeout(150);
+  }
+  return null;
+}
+
+test("@live photo of the crow page → real scan → Marathi story → spoken retelling checked", async ({ page }) => {
+  await page.addInitScript((profile) => {
+    localStorage.setItem("kahani-saathi:profiles", JSON.stringify([profile]));
+    localStorage.setItem("kahani-saathi:active-profile", profile.id);
+  }, MEERA);
+  await page.goto("/read");
+  await expect(page.locator("[data-ready]")).toBeAttached();
+
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles("tests/fixtures/pages/thirsty-crow-en.png");
+  await page.getByRole("button", { name: "Read this page" }).click();
   await expect(page.getByLabel("Text of page 1")).toHaveValue(/thirsty/i, { timeout: 60_000 });
-  await page.getByRole("button", { name: "Yes, this is my page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Meera the story" }).click();
 
+  // The hero greets Meera in Marathi, and Bulbul speaks it by itself.
   const greeting = page.getByTestId("greeting");
   await expect(greeting).toBeVisible({ timeout: 60_000 });
   await expect(greeting).toHaveText(/[\u0900-\u097F]/);
   await expect(greeting).toHaveAttribute("lang", "mr");
-
-  // The host reads it aloud with Bulbul.
-  const listen = page.getByRole("button", { name: /^Listen to / });
-  await listen.click();
+  const listen = page.getByRole("button", { name: /^Listen to / }).first();
   await expect(listen).not.toHaveAttribute("data-state", "loading", { timeout: 30_000 });
   await expect(listen).not.toHaveAttribute("data-state", "error");
+
+  // Through the story, the mix-up and an easy quiz (whatever this kit's length is).
+  await clickFirst(page, ["Tell me the story"]);
+  await clickFirst(page, ["What happened?"]);
+  while ((await clickFirst(page, ["Next", "New words", "Let's play"])) !== "Let's play") {
+    /* next event card, then the words */
+  }
+  await clickFirst(page, [/That's wrong!/]);
+  await clickFirst(page, ["Quiz time"]);
+  await clickFirst(page, ["Easy"]);
+  for (let guard = 0; guard < 20 && !(await page.getByTestId("quiz-score").count()); guard++) {
+    if (await page.getByRole("button", { name: "Next", exact: true }).isEnabled()) await clickFirst(page, ["Next"]);
+    else await page.locator("button.answer:enabled").first().click();
+  }
+  await clickFirst(page, ["Now you teach"]);
 
   // The child teaches it back out loud: Chrome's fake microphone plays a 10 s Marathi retelling
   // (tests/fixtures/retelling-mr.wav: thirsty, found a pot, dropped pebbles), real Saaras writes it down
   // and real Prism checks it. This is the path that broke when Saaras refused "audio/webm;codecs=opus".
-  await page.getByRole("button", { name: /Start telling/ }).click();
+  await page.getByRole("button", { name: "Start telling" }).click();
   await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(12_000);
   await page.getByRole("button", { name: /I'm done/ }).click();
   await expect(page.getByTestId("retelling")).toHaveText(/कावळ/, { timeout: 30_000 });
   await expect(page.getByTestId("told-count")).toContainText(/every part|You taught [1-9]/, { timeout: 30_000 });
 
-  const scenes = page.getByTestId("behind-the-scenes");
-  await expect(scenes).toContainText("Sarvam call");
-  await scenes.click();
-  await expect(scenes).toContainText("Document AI");
-  await expect(scenes).toContainText("Sarvam 105B");
-  await expect(scenes).toContainText("Bulbul");
-  await expect(scenes).toContainText("Sarvam Prism");
+  await clickFirst(page, ["Finish"]);
+  await expect(page.getByRole("heading", { name: "Story star, Meera!" })).toBeVisible();
 });
