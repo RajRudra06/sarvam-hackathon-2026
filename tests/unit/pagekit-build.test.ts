@@ -43,15 +43,56 @@ describe("buildPageKit", () => {
     delete process.env.SARVAM_API_KEY;
   });
 
-  it("returns a validated kit from one 105B call with room for reasoning", async () => {
+  const replyWith = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }), { status: 200 });
+
+  it("returns a validated kit from one 105B call with reasoning off", async () => {
     const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-      expect(JSON.parse(init?.body as string).max_tokens).toBe(6144);
-      return new Response(JSON.stringify({ choices: [{ message: { content: crowKit }, finish_reason: "stop" }] }), { status: 200 });
+      const body = JSON.parse(init?.body as string);
+      expect(body.reasoning_effort).toBe("none");
+      expect(body.max_tokens).toBe(8192);
+      return replyWith(crowKit);
     });
     const { kit, attempts } = await buildPageKit(base, { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(attempts).toBe(1);
-    expect(kit.host).toBe("Crow");
+    expect(kit.host).toBe("कौआ");
     expect(kit.events).toHaveLength(4);
+  });
+
+  it("repairs a host written as a sentence without paying for a second call", async () => {
+    const raw = JSON.parse(crowKit);
+    raw.host = "मैं एक प्यासा कौआ हूँ और आज बहुत गर्मी थी"; // a sentence, as 105B wrote in a live run with reasoning off
+    const fetchImpl = vi.fn(async () => replyWith(JSON.stringify(raw)));
+    const { kit, attempts } = await buildPageKit(base, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(attempts).toBe(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(kit.host).toBe("कौआ");
+  });
+
+  it("spreads the right answers across positions and keeps each right answer's text", async () => {
+    const raw = JSON.parse(crowKit);
+    for (const q of raw.quiz) if (q.kind !== "truefalse") q.answer = 0; // every answer in slot 0, as models tend to do
+    const rightTexts = raw.quiz.map((q: { options: string[]; answer: number }) => q.options[q.answer]);
+    const fetchImpl = vi.fn(async () => replyWith(JSON.stringify(raw)));
+    const { kit } = await buildPageKit(base, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(kit.quiz.map((q) => q.options[q.answer])).toEqual(rightTexts);
+    const positions = kit.quiz.filter((q) => q.kind !== "truefalse").map((q) => q.answer);
+    expect(new Set(positions).size).toBeGreaterThan(1);
+  });
+
+  it("sends wrong-language fields back as precise problems, then accepts the corrected kit", async () => {
+    const drifted = JSON.parse(crowKit);
+    drifted.events[0].text = "कौआ बहुत प्यासा था।"; // English field written in Hindi
+    let secondPrompt = "";
+    const replies = [replyWith(JSON.stringify(drifted)), replyWith(crowKit)];
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const messages = JSON.parse(init?.body as string).messages as { content: string }[];
+      secondPrompt = messages[messages.length - 1].content;
+      return replies.shift()!;
+    });
+    const { attempts, retryReasons } = await buildPageKit({ ...base, childLanguage: "hi-IN" }, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(attempts).toBe(2);
+    expect(secondPrompt).toMatch(/events\[\]\.text: must be written in English; 1 of 4 are not/);
+    expect(retryReasons[0]).toMatch(/events\[\]\.text/);
   });
 
   it("does not call Sarvam for an invalid request", async () => {

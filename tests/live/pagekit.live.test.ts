@@ -1,0 +1,51 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parsePages } from "@/lib/sarvam/docai";
+import { buildPageKit } from "@/lib/pagekit/build";
+import type { PageKit } from "@/lib/pagekit/schema";
+import type { TraceEntry } from "@/lib/sarvam/client";
+import { recordTiming } from "./timings";
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+const TAMIL = /[\u0B80-\u0BFF]/;
+
+function samplePage(file: string) {
+  return { name: file, data: new Blob([readFileSync(`samples/pages/${file}`)], { type: "image/png" }) };
+}
+
+/** Scan the sample page with Document AI, then build the page kit with Sarvam 105B: the real backend chain. */
+async function scanAndBuild(file: string, bookLanguage: string, childLanguage: string): Promise<PageKit> {
+  const { pages } = await parsePages([samplePage(file)], bookLanguage);
+  const trace: TraceEntry[] = [];
+  const started = Date.now();
+  const { kit, attempts, retryReasons } = await buildPageKit({ pages: pages.map((p) => p.text), childLanguage, childAge: 9, bookLanguage }, { trace });
+  recordTiming(`Sarvam 105B: page kit (${file} → ${childLanguage})`, Date.now() - started, { attempts, retryReasons, apiCalls: trace.length });
+  mkdirSync("test-results", { recursive: true });
+  writeFileSync(`test-results/pagekit-${file.replace(".png", "")}-${childLanguage}.json`, JSON.stringify(kit, null, 2));
+  return kit;
+}
+
+const englishFields = (kit: PageKit) => kit.events.map((e) => `${e.text} ${e.askBack}`).join(" ").toLowerCase();
+const childFields = (kit: PageKit) => [kit.greeting, kit.explanation, kit.nextHook, kit.mixUp.line, ...kit.events.map((e) => e.childText), ...kit.quiz.map((q) => q.question)].join(" ");
+
+describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)", () => {
+  it("English crow page → kit in Marathi", async () => {
+    const kit = await scanAndBuild("thirsty-crow-en.png", "en-IN", "mr-IN");
+    expect(kit.events.length).toBeGreaterThanOrEqual(3);
+    expect(kit.events.length).toBeLessThanOrEqual(6);
+    expect(englishFields(kit)).toMatch(/pebble|stone/);
+    expect(englishFields(kit)).toMatch(/water/);
+    expect(JSON.stringify(kit).toLowerCase()).not.toMatch(/\bfox\b/); // nothing invented
+    expect(childFields(kit)).toMatch(DEVANAGARI);
+    expect(childFields(kit)).toMatch(/आहे|होतो|होता|होती|मी|आणि|मला|मध्ये/); // Marathi, not Hindi
+    expect(kit.quiz.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("Hindi rabbit page → kit in Tamil", async () => {
+    const kit = await scanAndBuild("clever-rabbit-hi.png", "hi-IN", "ta-IN");
+    expect(englishFields(kit)).toMatch(/lion/);
+    expect(englishFields(kit)).toMatch(/well|reflection/);
+    expect(childFields(kit)).toMatch(TAMIL);
+    expect(kit.events.length).toBeGreaterThanOrEqual(3);
+  });
+});

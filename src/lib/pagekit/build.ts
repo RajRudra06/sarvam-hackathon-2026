@@ -1,8 +1,10 @@
 import { chatJson } from "@/lib/sarvam/chat";
 import type { SarvamRequestOptions, TraceEntry } from "@/lib/sarvam/client";
 import { BOOK_LANGUAGE_CODES, SPOKEN_LANGUAGE_CODES } from "@/lib/languages";
-import { PageKitSchema, type PageKit } from "./schema";
+import type { PageKit } from "./schema";
+import { pageKitSchemaFor } from "./language-check";
 import { buildPageKitMessages, type PageKitRequest } from "./prompt";
+import { arrangeQuiz, repairPageKit } from "./repair";
 
 export const MAX_PAGES = 4;
 export const MAX_TOTAL_CHARACTERS = 12_000;
@@ -28,16 +30,22 @@ export function validatePageKitRequest(request: PageKitRequest): void {
   }
 }
 
-/** One Sarvam 105B call (two at most) that turns page text into a validated page kit. */
+/**
+ * One Sarvam 105B call (two at most) that turns page text into a validated page kit.
+ * Reasoning is off: measured on the crow page, the kit came back in 2.6 s instead of 16.7 s with
+ * equally good child-facing text; the structural slips it makes are fixed in code (repair.ts).
+ */
 export async function buildPageKit(
   request: PageKitRequest,
   options: Pick<SarvamRequestOptions, "fetchImpl" | "sleepImpl"> & { trace?: TraceEntry[] } = {},
-): Promise<{ kit: PageKit; attempts: number }> {
+): Promise<{ kit: PageKit; attempts: number; retryReasons: string[] }> {
   validatePageKitRequest(request);
-  const { data, attempts } = await chatJson(buildPageKitMessages(request), PageKitSchema, {
-    maxTokens: 6144,
+  const { data, attempts, retryReasons } = await chatJson(buildPageKitMessages(request), pageKitSchemaFor(request.childLanguage), {
+    maxTokens: 8192,
     timeoutMs: 120_000,
+    reasoningEffort: "none",
+    repair: repairPageKit,
     ...options,
   });
-  return { kit: data, attempts };
+  return { kit: arrangeQuiz(data), attempts, retryReasons };
 }
