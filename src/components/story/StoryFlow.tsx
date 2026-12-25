@@ -35,7 +35,9 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:min-h-[calc(100dvh)] lg:py-8" data-step={STEPS[step] ?? "Done"}>
+    // Phones: the step fills the screen. Large screens: a storybook card, centred on the sky.
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"}>
+      <div className="flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onExit} aria-label="Close the story"><X size={22} strokeWidth={2.6} /></button>
         <StepStrip steps={STEPS} current={Math.min(step, STEPS.length - 1)} />
@@ -52,6 +54,7 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
           {step >= 5 && <DoneStep {...props} onNext={onNextPage} onShelf={onExit} taught={entry.taught} quiz={entry.quiz} />}
         </motion.div>
       </AnimatePresence>
+      </div>
     </main>
   );
 }

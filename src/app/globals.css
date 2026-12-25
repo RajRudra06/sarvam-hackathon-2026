@@ -15,7 +15,7 @@
   --color-surface-3: #3c4499;
   --color-ink: #f6f0df;
   --color-muted: #b9bbe0;
-  --color-faint: #8b8fc4;
+  --color-faint: #a3a7da; /* ≥ 4.5:1 on night, surface and surface-2 */
   --color-lamp: #ffc94a;
   --color-lamp-edge: #c9921b;
   --color-rose: #ff8fa3;

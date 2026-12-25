@@ -24,12 +24,12 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/images/1-home.png" width="240"><br><b>1. Pick the page</b><br>Choose the home language, then snap the book</td>
-    <td align="center" width="33%"><img src="docs/images/3-hero.png" width="240"><br><b>2. The crow tells it</b><br>In Marathi, in the first person, read aloud by Bulbul</td>
-    <td align="center" width="33%"><img src="docs/images/4-story.png" width="240"><br><b>3. What happened</b><br>Each event with a picture and a voice; English for parents</td>
+    <td align="center" width="33%"><img src="docs/images/1-home.png" width="240"><br><b>1. Snap the page</b><br>Each child has a shelf; a new page starts with the camera</td>
+    <td align="center" width="33%"><img src="docs/images/3-hero.png" width="240"><br><b>2. The hero appears</b><br>The crow says hello in Marathi, out loud, by itself</td>
+    <td align="center" width="33%"><img src="docs/images/4-story.png" width="240"><br><b>3. The crow tells it</b><br>Each sentence lights up as Bulbul reads it</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/5-play.png" width="240"><br><b>4. Play</b><br>Spot the crow's mix-up, then an easy or tricky quiz</td>
+    <td align="center"><img src="docs/images/5-play.png" width="240"><br><b>4. Play</b><br>Spot the mix-up, then a quiz with a second try, never a red cross</td>
     <td align="center"><img src="docs/images/6-recording.png" width="240"><br><b>5. The child teaches</b><br>They tell the story out loud, in their own words</td>
     <td align="center"><img src="docs/images/7-taught.png" width="240"><br><b>6. What they taught</b><br>Ticks for told parts, questions for Aai for the rest</td>
   </tr>
@@ -40,7 +40,7 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 | Step | What happens | Sarvam product | Time |
 |---|---|---|---|
 | 1. Scan | The photo of the page becomes text, in reading order | **Document AI** | ~2 s |
-| 2. Check | "Is this your page?" A parent can fix a misread word | | |
+| 2. Check | "Is this the page?" A parent can fix a misread word | | |
 | 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what happened, new words, a mix-up and an easy/tricky quiz | **Sarvam 105B** | 3–7 s |
 | 4. Listen | The hero reads it all aloud in a storytelling voice | **Bulbul** v4 | ~1 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
