@@ -1,0 +1,25 @@
+{
+  "title": "The Thirsty Crow",
+  "characters": [{ "name": "Crow", "emoji": "🐦‍⬛", "role": "A thirsty crow who does not give up" }],
+  "host": "Crow",
+  "events": [
+    { "id": "e1", "text": "The crow was very thirsty and looked for water.", "childText": "कौआ बहुत प्यासा था और पानी ढूँढ रहा था।", "emoji": "🥵", "askBack": "Why was the crow flying here and there?" },
+    { "id": "e2", "text": "He found a pitcher with a little water at the bottom.", "childText": "उसे एक घड़ा मिला, जिसमें नीचे थोड़ा सा पानी था।", "emoji": "🏺", "askBack": "What did the crow find in the garden?" },
+    { "id": "e3", "text": "He dropped pebbles into the pitcher one by one.", "childText": "उसने एक-एक करके घड़े में कंकड़ डाले।", "emoji": "🪨", "askBack": "What did the crow put into the pitcher?" },
+    { "id": "e4", "text": "The water rose, and the crow drank it and flew away.", "childText": "पानी ऊपर आ गया, कौए ने पानी पिया और उड़ गया।", "emoji": "💧", "askBack": "What happened when the water came up?" }
+  ],
+  "hardWords": [
+    { "word": "pitcher", "meaning": "घड़ा, पानी रखने का बर्तन" },
+    { "word": "pebbles", "meaning": "छोटे-छोटे पत्थर, कंकड़" }
+  ],
+  "greeting": "काँव काँव! नमस्ते! मैं वही प्यासा कौआ हूँ जिसकी कहानी तुमने अभी पढ़ी।",
+  "explanation": "उस दिन बहुत गर्मी थी और मुझे बहुत प्यास लगी थी। मुझे एक घड़ा मिला, पर पानी बहुत नीचे था। मैंने हार नहीं मानी और उसमें कंकड़ डाले, तो पानी ऊपर आ गया!",
+  "mixUp": { "line": "तो मैंने कंकड़ एक शेर पर फेंके थे, है ना?", "wrongDetail": "कंकड़ शेर पर फेंके", "correctDetail": "कंकड़ घड़े में डाले" },
+  "quiz": [
+    { "id": "q1", "kind": "what", "level": "easy", "question": "कौए को बगीचे में क्या मिला?", "options": ["एक घड़ा", "एक पेड़", "एक नदी"], "answer": 0 },
+    { "id": "q2", "kind": "why", "level": "tricky", "question": "पानी ऊपर क्यों आया?", "options": ["बारिश हुई", "कंकड़ डालने से", "कौए ने घड़ा हिलाया"], "answer": 1 },
+    { "id": "q3", "kind": "truefalse", "level": "easy", "question": "कौए ने हार मान ली थी। सही या गलत?", "options": ["सही", "गलत"], "answer": 1 },
+    { "id": "q4", "kind": "word", "level": "tricky", "question": "'pebbles' का क्या मतलब है?", "options": ["पत्ते", "कंकड़", "पंख"], "answer": 1 }
+  ],
+  "nextHook": "क्या तुम्हें पता है, अगले दिन मेरे साथ क्या हुआ? अगला पन्ना पढ़ो और मुझे दिखाओ!"
+}

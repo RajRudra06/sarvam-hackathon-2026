@@ -1,0 +1,83 @@
+/**
+ * The page kit: everything one reading session needs, made once per page set by Sarvam 105B.
+ *
+ * Language rule: `events[].text` and `events[].askBack` are short English (used for checking answers and
+ * translated for the parent later); everything the child sees or hears is in the child's language.
+ */
+import { z } from "zod";
+
+export const CharacterSchema = z.object({
+  name: z.string().min(1),
+  emoji: z.string().min(1).max(16),
+  /** One short line: who they are in the story. */
+  role: z.string().min(1),
+});
+
+export const EventSchema = z.object({
+  id: z.string().min(1),
+  /** Short English sentence, e.g. "The crow dropped pebbles into the pitcher." */
+  text: z.string().min(3),
+  /** The same event in the child's language, for display. */
+  childText: z.string().min(1),
+  emoji: z.string().min(1).max(16),
+  /** English question the parent can ask about this event, e.g. "What did the crow put in the pot?" */
+  askBack: z.string().min(3),
+});
+
+export const HardWordSchema = z.object({
+  word: z.string().min(1),
+  /** Simple meaning in the child's language. */
+  meaning: z.string().min(1),
+});
+
+export const QuizQuestionSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["what", "who", "why", "order", "truefalse", "word"]),
+  level: z.enum(["easy", "tricky"]),
+  /** In the child's language. */
+  question: z.string().min(3),
+  options: z.array(z.string().min(1)).min(2).max(4),
+  /** Index of the right option. */
+  answer: z.number().int().min(0),
+});
+
+export const PageKitSchema = z
+  .object({
+    title: z.string().min(1),
+    characters: z.array(CharacterSchema).min(1).max(6),
+    /** Name of the character who hosts the session; must be one of `characters`. */
+    host: z.string().min(1),
+    events: z.array(EventSchema).min(2).max(8),
+    hardWords: z.array(HardWordSchema).max(10),
+    /** The host greets the child, in character, in the child's language. */
+    greeting: z.string().min(3),
+    /** The host explains the page simply, in the first person, in the child's language. */
+    explanation: z.string().min(10),
+    /** The host retells one detail wrongly on purpose, for "spot the mix-up". */
+    mixUp: z.object({
+      line: z.string().min(3),
+      wrongDetail: z.string().min(1),
+      correctDetail: z.string().min(1),
+    }),
+    quiz: z.array(QuizQuestionSchema).min(3).max(8),
+    /** A teaser that makes the child want to read the next page, in the child's language. */
+    nextHook: z.string().min(3),
+  })
+  .superRefine((kit, ctx) => {
+    if (!kit.characters.some((c) => c.name === kit.host)) {
+      ctx.addIssue({ code: "custom", path: ["host"], message: `host "${kit.host}" must be one of the characters' names` });
+    }
+    const ids = kit.events.map((e) => e.id);
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: "custom", path: ["events"], message: "event ids must be unique" });
+    }
+    kit.quiz.forEach((q, i) => {
+      if (q.answer >= q.options.length) {
+        ctx.addIssue({ code: "custom", path: ["quiz", i, "answer"], message: `answer ${q.answer} points past the ${q.options.length} options` });
+      }
+    });
+  });
+
+export type PageKit = z.infer<typeof PageKitSchema>;
+export type StoryEvent = z.infer<typeof EventSchema>;
+export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
