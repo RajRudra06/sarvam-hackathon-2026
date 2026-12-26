@@ -457,7 +457,7 @@ test("two children on one phone: pick who is reading", async ({ page }) => {
 test("the landing page leads into the app and to the demo video", async ({ page }) => {
   await page.goto("/");
   const demo = page.getByRole("link", { name: "Watch the demo" });
-  await expect(demo).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ\//);
+  await expect(demo).toHaveAttribute("href", /^https:\/\/drive\.google\.com\/file\/d\/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD\//);
   await expect(demo).toHaveAttribute("target", "_blank");
   await page.getByRole("link", { name: "Start reading" }).first().click();
   await expect(page).toHaveURL(/\/read$/);
