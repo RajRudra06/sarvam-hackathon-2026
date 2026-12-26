@@ -5,6 +5,7 @@ import { SpeakButton } from "@/components/ui/SpeakButton";
 import { useSpeech } from "@/lib/client/useSpeech";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { useEffect } from "react";
+import { useT } from "@/lib/i18n";
 
 /** The hero, small, saying one line in a bubble, with a button to hear it. */
 export function HeroLine({ emoji, name, text, language, lang, voice = "female", mood = "idle", autoPlay = false, onTrace, testId }: {
@@ -19,6 +20,7 @@ export function HeroLine({ emoji, name, text, language, lang, voice = "female", 
   onTrace: (t: TraceEntry[]) => void;
   testId?: string;
 }) {
+  const t = useT();
   const speech = useSpeech(language, onTrace, voice);
   useEffect(() => {
     if (autoPlay) void speech.play(text);
@@ -31,7 +33,7 @@ export function HeroLine({ emoji, name, text, language, lang, voice = "female", 
       <div className="relative min-w-0 flex-1">
         <p className="bubble story-text pb-6" lang={lang} data-testid={testId}>{text}</p>
         <div className="absolute -bottom-3 right-3">
-          <SpeakButton state={speech.state} onClick={() => speech.toggle(text)} label={`Listen to ${name}`} size="small" />
+          <SpeakButton state={speech.state} onClick={() => speech.toggle(text)} label={t("common.listenTo", { name })} size="small" />
         </div>
       </div>
     </div>

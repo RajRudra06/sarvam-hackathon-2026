@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, BookOpen, ChevronRight, FileText, Plus } from "lucide-react";
 import type { Book } from "@/lib/client/books";
+import { useT } from "@/lib/i18n";
 
 export interface BookChoice {
   /** An existing book's id, or a new book's title. */
@@ -25,6 +26,7 @@ export function BookPicker({ books, pageCounts, suggestedTitle, nextPage, childN
   onChoose: (choice: BookChoice | null) => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState<{ book?: Book; isNew?: boolean } | null>(null);
   const [title, setTitle] = useState(suggestedTitle);
   const [page, setPage] = useState("");
@@ -39,38 +41,38 @@ export function BookPicker({ books, pageCounts, suggestedTitle, nextPage, childN
 
   if (picked) {
     return (
-      <main className="mx-auto max-w-xl space-y-6 px-5 py-6 lg:py-10" aria-label="Which page is it?">
+      <main className="mx-auto max-w-xl space-y-6 px-5 py-6 lg:py-10" aria-label={t("picker.whichPage")}>
         <header className="flex items-center gap-3">
-          <button className="icon-btn" onClick={() => setPicked(null)} aria-label="Back"><ArrowLeft size={22} strokeWidth={2.6} /></button>
-          <h1 className="text-3xl font-extrabold">{picked.isNew ? "A new book" : picked.book!.title}</h1>
+          <button className="icon-btn" onClick={() => setPicked(null)} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
+          <h1 className="text-3xl font-extrabold">{picked.isNew ? t("picker.newBook") : picked.book!.title}</h1>
         </header>
         <div className="panel space-y-5 p-5">
           {picked.isNew && (
             <label className="flex flex-col gap-2">
-              <span className="field-label">The book&apos;s name</span>
-              <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Panchatantra" autoFocus />
+              <span className="field-label">{t("picker.bookName")}</span>
+              <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={t("picker.example")} autoFocus />
             </label>
           )}
           <label className="flex flex-col items-start gap-2">
-            <span className="field-label">Page number <span className="font-normal text-faint">(if you like)</span></span>
-            <input className="input w-36" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Page number" />
+            <span className="field-label">{t("picker.pageNumber")} <span className="font-normal text-faint">{t("picker.ifYouLike")}</span></span>
+            <input className="input w-36" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label={t("picker.pageNumber")} />
           </label>
         </div>
         <button className="btn btn-wide" disabled={!ready}
           onClick={() => onChoose(picked.book ? { bookId: picked.book.id, pageNumber } : { newTitle: title.trim(), pageNumber })}>
-          Tell {childName} the story
+          {t("picker.tell", { name: childName })}
         </button>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 px-5 py-6 lg:py-10" aria-label="Is this from a book?">
+    <main className="mx-auto max-w-xl space-y-6 px-5 py-6 lg:py-10" aria-label={t("picker.title")}>
       <header className="flex items-center gap-3">
-        <button className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={22} strokeWidth={2.6} /></button>
+        <button className="icon-btn" onClick={onBack} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
         <div>
-          <h1 className="text-3xl font-extrabold">Is this from a book?</h1>
-          <p className="text-muted">Pages from one book stay together, and the hero remembers what came before.</p>
+          <h1 className="text-3xl font-extrabold">{t("picker.title")}</h1>
+          <p className="text-muted">{t("picker.note")}</p>
         </div>
       </header>
       {books.length > 0 && (
@@ -81,7 +83,7 @@ export function BookPicker({ books, pageCounts, suggestedTitle, nextPage, childN
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lamp/15 text-2xl" aria-hidden>{b.hero?.emoji ?? "📖"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-lg font-extrabold">{b.title}</span>
-                  <span className="text-sm text-muted">{pageCounts[b.id] ?? 0} {pageCounts[b.id] === 1 ? "page" : "pages"} so far</span>
+                  <span className="text-sm text-muted">{t.n("picker.soFar", pageCounts[b.id] ?? 0)}</span>
                 </span>
                 <ChevronRight className="text-muted" aria-hidden />
               </button>
@@ -90,10 +92,10 @@ export function BookPicker({ books, pageCounts, suggestedTitle, nextPage, childN
         </ul>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <button className="btn" onClick={() => choose({ isNew: true })}><Plus size={22} strokeWidth={2.6} aria-hidden /> A new book</button>
-        <button className="btn btn-ghost" onClick={() => onChoose(null)}><FileText size={20} aria-hidden /> Just this page</button>
+        <button className="btn" onClick={() => choose({ isNew: true })}><Plus size={22} strokeWidth={2.6} aria-hidden /> {t("picker.newBook")}</button>
+        <button className="btn btn-ghost" onClick={() => onChoose(null)}><FileText size={20} aria-hidden /> {t("picker.justThis")}</button>
       </div>
-      <p className="flex items-center gap-2 text-sm text-faint"><BookOpen size={16} aria-hidden /> Only on this phone, like everything else.</p>
+      <p className="flex items-center gap-2 text-sm text-faint"><BookOpen size={16} aria-hidden /> {t("picker.onlyHere")}</p>
     </main>
   );
 }

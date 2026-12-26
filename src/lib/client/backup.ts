@@ -54,7 +54,11 @@ const isBook = (b: unknown, profileIds: Set<string>): b is Book => {
   );
 };
 
-export class BackupError extends Error {}
+export class BackupError extends Error {
+  constructor(message: string, readonly kind: "not-backup" | "newer" = "not-backup") {
+    super(message);
+  }
+}
 
 /** Reads a backup file's text. Throws BackupError with a message a parent can act on. */
 export function parseBackup(text: string): Backup {
@@ -66,7 +70,7 @@ export function parseBackup(text: string): Backup {
   }
   const b = raw as Partial<Backup>;
   if (!b || b.app !== BACKUP_APP || typeof b.version !== "number") throw new BackupError("That file isn't a Kahani Saathi backup.");
-  if (b.version > BACKUP_VERSION) throw new BackupError("This backup is from a newer version of Kahani Saathi. Reload the app and try again.");
+  if (b.version > BACKUP_VERSION) throw new BackupError("This backup is from a newer version of Kahani Saathi. Reload the app and try again.", "newer");
   const profiles = parseProfiles(JSON.stringify(b.profiles ?? []));
   const ids = new Set(profiles.map((p) => p.id));
   const books = Array.isArray(b.books) ? b.books.filter((x) => isBook(x, ids)) : [];

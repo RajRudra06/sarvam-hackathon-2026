@@ -2,13 +2,15 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 /**
  * The waits, made visible. Reading: the photo with a lamp-yellow scan line sweeping over it.
  * Writing: a mystery hero behind a "?", who appears on the next screen.
  */
 export function Working({ stage, photo, seconds }: { stage: "read" | "write"; photo?: string; seconds: number }) {
-  const lines = stage === "read" ? ["Reading your page…", "Finding every word…", "Almost there…"] : ["Finding the hero of your story…", "The hero is getting ready…", "Writing your story…"];
+  const t = useT();
+  const lines = (stage === "read" ? (["working.read1", "working.read2", "working.read3"] as const) : (["working.write1", "working.write2", "working.write3"] as const)).map((k) => t(k));
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((n) => Math.min(n + 1, lines.length - 1)), 2400);
@@ -20,7 +22,7 @@ export function Working({ stage, photo, seconds }: { stage: "read" | "write"; ph
       {stage === "read" && photo ? (
         <div className="relative h-80 w-60 overflow-hidden rounded-3xl border-2 border-line bg-night-deep shadow-[0_20px_60px_rgb(0_0_0/0.4)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo} alt="Your page" className="h-full w-full object-cover opacity-80" />
+          <img src={photo} alt={t("working.yourPage")} className="h-full w-full object-cover opacity-80" />
           <motion.span
             className="absolute inset-x-0 h-16 bg-gradient-to-b from-transparent via-lamp/50 to-transparent"
             animate={{ top: ["-15%", "95%", "-15%"] }}

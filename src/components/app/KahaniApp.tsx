@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { ApiError, buildKit, scanPages, shrinkImage, type ScanProgress } from "@/lib/client/api";
 import { loadSettings, saveSettings, htmlLang } from "@/lib/client/settings";
@@ -20,6 +20,7 @@ import { CheckPage } from "./CheckPage";
 import { BookPicker, type BookChoice } from "./BookPicker";
 import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
+import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 
 type Screen =
   | { name: "start" }
@@ -36,6 +37,18 @@ type Screen =
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
   | { name: "story"; entry: ShelfEntry };
 
+/** An error as the family should read it, in the app language where it is one the app knows. */
+function errorText(err: unknown, t: Translate): string {
+  if (err instanceof ApiError) {
+    if (err.status === 402) return t("error.credits");
+    if (err.status === 429) return t("error.busy");
+    if (err.status === 500) return t("common.somethingWrong");
+    if (/found no text/i.test(err.message)) return t("error.noText");
+    return err.message;
+  }
+  return err instanceof Error && err.message ? err.message : t("common.somethingWrong");
+}
+
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
 
 /** The whole reading app on one client page: who is reading, their shelf, snapping a page, and the story. */
@@ -49,11 +62,15 @@ export function KahaniApp() {
   const [nextBook, setNextBook] = useState<{ bookId: string; pageNumber?: number } | null>(null);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "language" | "book">(null);
+  const [sheet, setSheet] = useState<null | "language" | "book" | "app">(null);
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [storyCounts, setStoryCounts] = useState<Record<string, number>>({});
+  // The app's own words: English until a grown-up picks another app language.
+  const [appLanguage, setAppLanguage] = useState("en-IN");
+  const [messages, setMessages] = useState<Messages>({});
+  const t = useMemo(() => translator(messages), [messages]);
   // Every Sarvam call of this visit, kept for the "How it works" page.
   const trace = useRef<TraceEntry[]>([]);
   const addTrace = useCallback((t: TraceEntry[]) => void trace.current.push(...t), []);
@@ -61,14 +78,28 @@ export function KahaniApp() {
   const profile = profiles.find((p) => p.id === activeId) ?? null;
 
   // Saved data is read after the first render, so the server and the browser render the same page.
+  // The app language's words are loaded before the first screen, so it never flashes in English.
   useEffect(() => {
     const list = loadProfiles();
     const active = list.find((p) => p.id === loadActiveId()) ?? (list.length === 1 ? list[0] : null);
-    setProfiles(list);
-    setActiveId(active?.id ?? null);
-    setBookLanguage(loadSettings().bookLanguage);
-    setScreen(list.length === 0 ? { name: "onboard" } : active ? { name: "home" } : { name: "who" });
+    const settings = loadSettings();
+    const code = settings.appLanguage ?? "en-IN";
+    void loadMessages(code).then((m) => {
+      setAppLanguage(code);
+      setMessages(m);
+      setProfiles(list);
+      setActiveId(active?.id ?? null);
+      setBookLanguage(settings.bookLanguage);
+      setScreen(list.length === 0 ? { name: "onboard" } : active ? { name: "home" } : { name: "who" });
+    });
   }, []);
+
+  const chooseAppLanguage = async (code: string) => {
+    saveSettings({ ...loadSettings(), appLanguage: code });
+    const m = await loadMessages(code);
+    setAppLanguage(code);
+    setMessages(m);
+  };
 
   // The book's language is remembered between visits.
   const chooseBookLanguage = (code: string) => {
@@ -157,15 +188,16 @@ export function KahaniApp() {
         listBooks(profile.id).then(setBooks);
       }
       await openParent();
-      return `Restored ${added.length} ${added.length === 1 ? "child" : "children"} and ${stories} ${stories === 1 ? "story" : "stories"}.`;
+      return t("parent.restored", { children: t.n("parent.children", added.length), stories: t.n("parent.stories", stories) });
     } catch (err) {
-      return err instanceof BackupError ? err.message : "That backup couldn't be read.";
+      if (err instanceof BackupError) return t(err.kind === "newer" ? "parent.newerBackup" : "parent.notBackup");
+      return t("parent.cantRead");
     }
   };
 
   const fail = (err: unknown, back: Screen) => {
     if (err instanceof ApiError) addTrace(err.trace);
-    setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    setError(errorText(err, t));
     setScreen(back);
   };
 
@@ -266,9 +298,15 @@ export function KahaniApp() {
     if (screen.name === "story") void build(screen.entry.pages, screen.entry.bookLanguage, code, screen.entry.id);
   };
 
+  const wrap = (node: ReactNode) => (
+    <I18nProvider code={appLanguage} messages={messages}>
+      <div lang={htmlLang(appLanguage)} className="contents">{node}</div>
+    </I18nProvider>
+  );
+
   if (screen.name === "start") return <main className="min-h-dvh" />;
   if (screen.name === "parent")
-    return (
+    return wrap(
       <div data-ready>
         <ParentArea
           profiles={profiles}
@@ -281,11 +319,16 @@ export function KahaniApp() {
           onDelete={removeProfile}
           onBackup={saveBackup}
           onRestore={restoreBackup}
+          appLanguage={appLanguage}
+          onAppLanguage={() => setSheet("app")}
         />
+        {sheet === "app" && (
+          <LanguageSheet title={t("sheet.appLanguage")} value={appLanguage} onChoose={(code) => { setSheet(null); void chooseAppLanguage(code); }} onClose={() => setSheet(null)} />
+        )}
       </div>
     );
   if (screen.name === "edit")
-    return (
+    return wrap(
       <div data-ready>
         <Onboarding
           initial={{ name: screen.profile.name, avatar: screen.profile.avatar, language: screen.profile.language, age: screen.profile.age }}
@@ -295,18 +338,18 @@ export function KahaniApp() {
       </div>
     );
   if (screen.name === "onboard" || !profile)
-    return (
+    return wrap(
       <div data-ready>
         {screen.name === "who" && profiles.length > 0 ? (
           <WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} onGrownUps={openParent} />
         ) : (
-          <Onboarding onDone={addProfile} onCancel={profiles.length ? () => setScreen(profile ? { name: "home" } : { name: "who" }) : undefined} />
+          <Onboarding onDone={addProfile} onCancel={profiles.length ? () => setScreen(profile ? { name: "home" } : { name: "who" }) : undefined} onAppLanguage={profiles.length === 0 ? (code) => void chooseAppLanguage(code) : undefined} />
         )}
       </div>
     );
-  if (screen.name === "who") return <div data-ready><WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} onGrownUps={openParent} /></div>;
+  if (screen.name === "who") return wrap(<div data-ready><WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} onGrownUps={openParent} /></div>);
 
-  return (
+  return wrap(
     <div data-ready>
       <Shell
         profile={profile}
@@ -340,7 +383,7 @@ export function KahaniApp() {
 
         {screen.name === "snap" && nextBook && bookFor(nextBook.bookId) && (
           <p className="mx-5 mt-5 text-center text-muted" data-testid="next-book-page">
-            {nextBook.pageNumber ? `Page ${nextBook.pageNumber} of ` : "The next page of "}<b className="text-ink">{bookFor(nextBook.bookId)!.title}</b>
+            {t.rich(nextBook.pageNumber ? "snap.pageOfBook" : "snap.nextOfBook", { n: nextBook.pageNumber ?? "", title: <b className="text-ink">{bookFor(nextBook.bookId)!.title}</b> })}
           </p>
         )}
         {screen.name === "snap" && (
@@ -393,10 +436,10 @@ export function KahaniApp() {
       </Shell>
 
       {sheet === "book" && (
-        <LanguageSheet kind="book" title="The book is in…" note="So the page is read in the right script." value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />
+        <LanguageSheet kind="book" title={t("sheet.bookIn")} note={t("sheet.bookNote")} value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />
       )}
       {sheet === "language" && (
-        <LanguageSheet title="The hero speaks…" note={`Pick the language ${profile.name} hears at home.`} value={profile.language} onChoose={changeLanguage} onClose={() => setSheet(null)} />
+        <LanguageSheet title={t("sheet.heroSpeaks")} note={t("sheet.heroNote", { name: profile.name })} value={profile.language} onChoose={changeLanguage} onClose={() => setSheet(null)} />
       )}
     </div>
   );

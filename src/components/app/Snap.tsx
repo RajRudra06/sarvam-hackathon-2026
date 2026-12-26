@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Camera, ImagePlus, Keyboard, X } from "lucide-react";
 import { BOOK_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
+import { useT } from "@/lib/i18n";
 
 const MAX_PAGES = 4;
 type Photo = { file: File; url: string };
@@ -21,6 +22,7 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
   onTyped: (text: string) => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<"camera" | "type">(startTyping ? "type" : "camera");
   const [camera, setCamera] = useState<"starting" | "live" | "off">("starting");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -91,22 +93,22 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-5 lg:min-h-0 lg:py-10">
       <header className="flex items-center gap-3">
-        <button className="icon-btn" onClick={onBack} aria-label="Back"><ArrowLeft size={22} strokeWidth={2.6} /></button>
-        <h1 className="flex-1 text-xl font-extrabold sm:text-2xl">{mode === "camera" ? "Snap the page" : "Type the page"}</h1>
-        <button className="chip" onClick={onBookLanguage} aria-label={`The book is in ${book?.name ?? "another language"}. Change`}>
-          <span className="text-muted">Book:</span> <span lang={htmlLang(bookLanguage)}>{book?.native ?? "Indian"}</span>
+        <button className="icon-btn" onClick={onBack} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
+        <h1 className="flex-1 text-xl font-extrabold sm:text-2xl">{mode === "camera" ? t("snap.snapTitle") : t("snap.typeTitle")}</h1>
+        <button className="chip" onClick={onBookLanguage} aria-label={t("snap.bookIs", { language: book?.native ?? t("snap.anotherLanguage") })}>
+          <span className="text-muted">{t("snap.book")}</span> <span lang={htmlLang(bookLanguage)}>{book?.native ?? t("snap.indian")}</span>
         </button>
       </header>
 
       {mode === "camera" ? (
         <>
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[1.75rem] border-2 border-line bg-night-deep">
-            <video ref={video} playsInline muted className={`h-full w-full object-cover ${camera === "live" ? "" : "hidden"}`} aria-label="Camera" />
+            <video ref={video} playsInline muted className={`h-full w-full object-cover ${camera === "live" ? "" : "hidden"}`} aria-label={t("snap.camera")} />
             {camera !== "live" && (
               <button onClick={() => pick.current?.click()} disabled={full} className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center text-muted">
                 <ImagePlus size={56} strokeWidth={1.8} aria-hidden />
-                <span className="text-xl font-bold text-ink">{camera === "starting" ? "Opening the camera…" : "Choose a photo of the page"}</span>
-                {camera === "off" && <span>No camera here, or it isn&apos;t allowed. Pick a photo instead.</span>}
+                <span className="text-xl font-bold text-ink">{camera === "starting" ? t("snap.opening") : t("snap.choosePhoto")}</span>
+                {camera === "off" && <span>{t("snap.noCamera")}</span>}
               </button>
             )}
             {/* Corner guides: line the page up inside them. */}
@@ -120,18 +122,18 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
 
           <div className="grid grid-cols-3 items-center">
             <button className="flex flex-col items-center gap-1 font-bold text-muted" onClick={() => pick.current?.click()} disabled={full}>
-              <span className="icon-btn h-14 w-14 rounded-2xl"><ImagePlus size={26} aria-hidden /></span> Gallery
+              <span className="icon-btn h-14 w-14 rounded-2xl"><ImagePlus size={26} aria-hidden /></span> {t("snap.gallery")}
             </button>
             <button
               onClick={() => (camera === "live" ? shoot() : native.current?.click())}
               disabled={full}
-              aria-label="Take a photo"
+              aria-label={t("snap.takePhoto")}
               className="mx-auto grid h-20 w-20 place-items-center rounded-full border-4 border-lamp transition-transform active:scale-90 disabled:opacity-40"
             >
               <span className="grid h-[3.9rem] w-[3.9rem] place-items-center rounded-full bg-lamp text-night"><Camera size={28} strokeWidth={2.6} aria-hidden /></span>
             </button>
             <button className="flex flex-col items-center gap-1 font-bold text-muted" onClick={() => { stopCamera(); setMode("type"); }}>
-              <span className="icon-btn h-14 w-14 rounded-2xl"><Keyboard size={26} aria-hidden /></span> Type it
+              <span className="icon-btn h-14 w-14 rounded-2xl"><Keyboard size={26} aria-hidden /></span> {t("snap.typeIt")}
             </button>
           </div>
           <input ref={pick} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ""; }} data-testid="photo-input" />
@@ -139,28 +141,28 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
 
           {photos.length > 0 && (
             <div className="space-y-3">
-              <ul className="flex gap-3" aria-label="Pages">
+              <ul className="flex gap-3" aria-label={t("snap.pages")}>
                 {photos.map((p, i) => (
                   <li key={p.url} className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {p.file.type === "application/pdf" ? <span className="grid h-24 w-[4.5rem] place-items-center rounded-xl bg-surface-2 font-bold">PDF</span> : <img src={p.url} alt={`Page ${i + 1}`} className="h-24 w-[4.5rem] rounded-xl object-cover ring-2 ring-line" />}
-                    <button className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-rose text-night" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={`Remove page ${i + 1}`}><X size={16} strokeWidth={3} /></button>
+                    {p.file.type === "application/pdf" ? <span className="grid h-24 w-[4.5rem] place-items-center rounded-xl bg-surface-2 font-bold">PDF</span> : <img src={p.url} alt={t("snap.page", { n: i + 1 })} className="h-24 w-[4.5rem] rounded-xl object-cover ring-2 ring-line" />}
+                    <button className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-rose text-night" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={t("snap.removePage", { n: i + 1 })}><X size={16} strokeWidth={3} /></button>
                   </li>
                 ))}
               </ul>
               <button className="btn btn-wide" onClick={() => { stopCamera(); onRead(photos.map((p) => p.file)); }}>
-                Read {photos.length === 1 ? "this page" : `these ${photos.length} pages`}
+                {photos.length === 1 ? t("snap.readOne") : t("snap.readMany", { n: photos.length })}
               </button>
-              <p className="text-center text-sm text-faint">{full ? "That's the most for one story." : `Add up to ${MAX_PAGES - photos.length} more pages, or read it now.`}</p>
+              <p className="text-center text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
             </div>
           )}
-          <p className="mt-auto text-center text-sm text-faint">Photos go to Sarvam AI to be read, and nowhere else.</p>
+          <p className="mt-auto text-center text-sm text-faint">{t("snap.privacy")}</p>
         </>
       ) : (
         <div className="flex flex-1 flex-col gap-4">
-          <textarea value={typed} onChange={(e) => setTyped(e.target.value)} rows={10} placeholder="Type or paste the page here…" className="input min-h-[16rem] flex-1" aria-label="Page text" lang={htmlLang(bookLanguage)} />
-          <button className="btn btn-wide" disabled={typed.trim().length < 20} onClick={() => onTyped(typed.trim())}>Use this text</button>
-          <button className="link self-center" onClick={() => setMode("camera")}>Use the camera instead</button>
+          <textarea value={typed} onChange={(e) => setTyped(e.target.value)} rows={10} placeholder={t("snap.typeHere")} className="input min-h-[16rem] flex-1" aria-label={t("snap.pageText")} lang={htmlLang(bookLanguage)} />
+          <button className="btn btn-wide" disabled={typed.trim().length < 20} onClick={() => onTyped(typed.trim())}>{t("snap.useText")}</button>
+          <button className="link self-center" onClick={() => setMode("camera")}>{t("snap.useCamera")}</button>
         </div>
       )}
     </main>

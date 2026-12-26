@@ -7,18 +7,25 @@ import { Sticker } from "@/components/ui/Sticker";
 import { AGES, AVATARS, type Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
+import { useT } from "@/lib/i18n";
 
 type Draft = Omit<Profile, "id">;
 
 /**
  * Three short questions, one per screen, for a grown-up setting up a child: name + animal, home language,
  * age. With `initial`, the same questions change an existing child (from the grown-ups' area).
+ * With `onAppLanguage` (the very first setup), the language question also asks which language the
+ * app's own words should be in, the home language unless the grown-up picks English; the app switches
+ * to it straight away, so the last question is already in it.
  */
-export function Onboarding({ onDone, onCancel, initial }: { onDone: (draft: Draft) => void; onCancel?: () => void; initial?: Draft }) {
+export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDone: (draft: Draft) => void; onCancel?: () => void; initial?: Draft; onAppLanguage?: (code: string) => void }) {
+  const t = useT();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(initial ?? { name: "", avatar: AVATARS[0], language: "hi-IN", age: 8 });
+  const [appInEnglish, setAppInEnglish] = useState(false);
   const editing = !!initial;
-  const name = draft.name.trim() || "your child";
+  const name = draft.name.trim() || t("onboard.yourChild");
+  const homeNative = SPOKEN_LANGUAGES.find((l) => l.code === draft.language)?.native ?? draft.language;
 
   const back = () => (step === 0 ? onCancel?.() : setStep(step - 1));
 
@@ -26,11 +33,11 @@ export function Onboarding({ onDone, onCancel, initial }: { onDone: (draft: Draf
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-5 py-6">
       <header className="flex items-center justify-between gap-4">
         {step > 0 || onCancel ? (
-          <button className="icon-btn" onClick={back} aria-label="Back"><ArrowLeft size={22} strokeWidth={2.6} /></button>
+          <button className="icon-btn" onClick={back} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
         ) : (
           <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp">साथी</span></span>
         )}
-        <ol className="flex gap-2" aria-label={`Question ${step + 1} of 3`}>
+        <ol className="flex gap-2" aria-label={t("onboard.question", { n: step + 1, total: 3 })}>
           {[0, 1, 2].map((i) => <li key={i} className={`h-2.5 rounded-full transition-all ${i === step ? "w-8 bg-lamp" : "w-2.5 bg-line"}`} />)}
         </ol>
         <span className="w-12" />
@@ -38,8 +45,8 @@ export function Onboarding({ onDone, onCancel, initial }: { onDone: (draft: Draf
 
       <div className="grid flex-1 content-start items-center gap-5 py-5 md:content-center md:grid-cols-2 md:gap-8 md:py-8">
         <div className="flex items-center justify-center gap-3 md:flex-col">
-          <div className="md:hidden"><Sticker emoji={draft.avatar} size={96} label={`${name}'s animal`} /></div>
-          <div className="hidden md:block"><Sticker emoji={draft.avatar} size={240} label={`${name}'s animal`} /></div>
+          <div className="md:hidden"><Sticker emoji={draft.avatar} size={96} label={t("onboard.childsAnimal", { name })} /></div>
+          <div className="hidden md:block"><Sticker emoji={draft.avatar} size={240} label={t("onboard.childsAnimal", { name })} /></div>
           <p className="text-2xl font-extrabold md:mt-2">{draft.name.trim() || " "}</p>
         </div>
 
@@ -54,48 +61,57 @@ export function Onboarding({ onDone, onCancel, initial }: { onDone: (draft: Draf
           >
             {step === 0 && (
               <>
-                <h1 className="text-3xl font-extrabold">{editing ? `Change ${initial.name}` : "Who's reading tonight?"}</h1>
+                <h1 className="text-3xl font-extrabold">{editing ? t("onboard.change", { name: initial.name }) : t("onboard.title")}</h1>
                 <label className="block space-y-2">
-                  <span className="field-label">Child&apos;s first name</span>
+                  <span className="field-label">{t("onboard.firstName")}</span>
                   <input className="input text-2xl font-bold" value={draft.name} maxLength={40} autoFocus placeholder="Aarav" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
                 </label>
                 <div className="space-y-2">
-                  <p className="field-label">Pick an animal friend</p>
-                  <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Animal friend">
+                  <p className="field-label">{t("onboard.pickAnimal")}</p>
+                  <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label={t("onboard.animalGroup")}>
                     {AVATARS.map((a) => (
-                      <button key={a} role="radio" aria-checked={draft.avatar === a} aria-label={`Animal ${a}`} onClick={() => setDraft({ ...draft, avatar: a })} className={`grid aspect-square place-items-center rounded-2xl border-2 text-3xl transition-transform active:scale-95 ${draft.avatar === a ? "border-lamp bg-surface-3" : "border-transparent bg-surface-2"}`}>
+                      <button key={a} role="radio" aria-checked={draft.avatar === a} aria-label={t("onboard.animal", { emoji: a })} onClick={() => setDraft({ ...draft, avatar: a })} className={`grid aspect-square place-items-center rounded-2xl border-2 text-3xl transition-transform active:scale-95 ${draft.avatar === a ? "border-lamp bg-surface-3" : "border-transparent bg-surface-2"}`}>
                         {a}
                       </button>
                     ))}
                   </div>
                 </div>
-                <button className="btn btn-wide" disabled={!draft.name.trim()} onClick={() => setStep(1)}>Next</button>
+                <button className="btn btn-wide" disabled={!draft.name.trim()} onClick={() => setStep(1)}>{t("common.next")}</button>
               </>
             )}
             {step === 1 && (
               <>
-                <h1 className="text-3xl font-extrabold">Which language do you speak at home?</h1>
-                <p className="text-muted">The story&apos;s hero will talk to {name} in it. You can change it any time.</p>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Home language">
+                <h1 className="text-3xl font-extrabold">{t("onboard.homeLanguage")}</h1>
+                <p className="text-muted">{t("onboard.homeLanguageNote", { name })}</p>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label={t("onboard.homeLanguageGroup")}>
                   {SPOKEN_LANGUAGES.map((l) => (
                     <button key={l.code} role="radio" aria-checked={draft.language === l.code} onClick={() => setDraft({ ...draft, language: l.code })} className="chip h-auto min-h-[3.5rem] justify-center rounded-2xl text-xl font-bold">
                       <span lang={htmlLang(l.code)}>{l.native}</span>
                     </button>
                   ))}
                 </div>
-                <button className="btn btn-wide" onClick={() => setStep(2)}>Next</button>
+                {onAppLanguage && draft.language !== "en-IN" && (
+                  <div className="space-y-2 border-t border-line pt-4">
+                    <p className="field-label">{t("onboard.appLanguage")}</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("onboard.appLanguageGroup")}>
+                      <button role="radio" aria-checked={!appInEnglish} className="chip" onClick={() => setAppInEnglish(false)}><span lang={htmlLang(draft.language)}>{homeNative}</span></button>
+                      <button role="radio" aria-checked={appInEnglish} className="chip" onClick={() => setAppInEnglish(true)}>English</button>
+                    </div>
+                  </div>
+                )}
+                <button className="btn btn-wide" onClick={() => { onAppLanguage?.(appInEnglish ? "en-IN" : draft.language); setStep(2); }}>{t("common.next")}</button>
               </>
             )}
             {step === 2 && (
               <>
-                <h1 className="text-3xl font-extrabold">How old is {name}?</h1>
-                <p className="text-muted">So the hero uses the right words and the right quiz.</p>
-                <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Age">
+                <h1 className="text-3xl font-extrabold">{t("onboard.age", { name })}</h1>
+                <p className="text-muted">{t("onboard.ageNote")}</p>
+                <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label={t("onboard.ageGroup")}>
                   {AGES.map((a) => (
                     <button key={a} role="radio" aria-checked={draft.age === a} onClick={() => setDraft({ ...draft, age: a })} className="chip h-16 justify-center rounded-2xl text-2xl font-extrabold">{a}</button>
                   ))}
                 </div>
-                <button className="btn btn-wide" onClick={() => onDone({ ...draft, name: draft.name.trim() })}>{editing ? "Save" : "Start reading"}</button>
+                <button className="btn btn-wide" onClick={() => onDone({ ...draft, name: draft.name.trim() })}>{editing ? t("onboard.save") : t("onboard.start")}</button>
               </>
             )}
           </motion.section>

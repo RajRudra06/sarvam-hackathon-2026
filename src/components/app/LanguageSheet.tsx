@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Check, X } from "lucide-react";
 import { SPOKEN_LANGUAGES, BOOK_LANGUAGES, type Language } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
+import { useT } from "@/lib/i18n";
 
 /** A sheet of languages in their own scripts. Used for the hero's language and for the book's language. */
 export function LanguageSheet({ title, note, value, onChoose, onClose, kind = "spoken" }: {
@@ -15,6 +16,7 @@ export function LanguageSheet({ title, note, value, onChoose, onClose, kind = "s
   onClose: () => void;
   kind?: "spoken" | "book";
 }) {
+  const t = useT();
   const list: Language[] = kind === "book" ? BOOK_LANGUAGES : SPOKEN_LANGUAGES;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -41,7 +43,7 @@ export function LanguageSheet({ title, note, value, onChoose, onClose, kind = "s
             <h2 className="text-2xl font-extrabold">{title}</h2>
             {note && <p className="text-muted">{note}</p>}
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={22} strokeWidth={2.6} /></button>
+          <button className="icon-btn" onClick={onClose} aria-label={t("common.close")}><X size={22} strokeWidth={2.6} /></button>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {list.map((l, i) => (

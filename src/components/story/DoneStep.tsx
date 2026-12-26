@@ -8,6 +8,7 @@ import { heroLines } from "@/lib/hero-lines";
 import { HeroLine } from "./HeroLine";
 import { AskBack } from "./AskBack";
 import type { StepProps } from "./types";
+import { useT } from "@/lib/i18n";
 
 /** The end: confetti, what the child did, a teaser for the next page, and a card for the grown-up. */
 export function DoneStep({ kit, host, language, lang, voice, childName, onTrace, onNext, onShelf, taught, quiz }: StepProps & {
@@ -19,17 +20,18 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
     void confetti({ particleCount: 140, spread: 80, origin: { y: 0.35 }, colors: ["#ffc94a", "#ff8fa3", "#7fe0b5", "#f6f0df"], disableForReducedMotion: true });
   }, []);
 
+  const t = useT();
   const lines = heroLines(language);
   const english = language.startsWith("en");
 
   return (
-    <section className="flex flex-1 flex-col gap-5" aria-label="Story done">
+    <section className="flex flex-1 flex-col gap-5" aria-label={t("done.label")}>
       <div className="flex flex-col items-center gap-2 text-center">
         <Sticker emoji={host.emoji} size={150} mood="happy" label={host.name} />
-        <h1 className="text-4xl font-extrabold">Story star, {childName}!</h1>
+        <h1 className="text-4xl font-extrabold">{t("done.star", { name: childName })}</h1>
         <div className="flex flex-wrap justify-center gap-2">
-          {taught && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> Taught {taught.told} of {taught.total} parts</span>}
-          {quiz && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> Quiz {quiz.score} / {quiz.total}</span>}
+          {taught && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> {t("done.taught", { told: taught.told, total: taught.total })}</span>}
+          {quiz && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> {t("done.quiz", { score: quiz.score, total: quiz.total })}</span>}
         </div>
       </div>
 
@@ -55,8 +57,8 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
       </details>
 
       <div className="mt-auto grid gap-3 sm:grid-cols-2">
-        <button className="btn" onClick={onNext}><Camera size={22} aria-hidden /> Read the next page</button>
-        <button className="btn btn-ghost" onClick={onShelf}><BookOpen size={22} aria-hidden /> Back to the shelf</button>
+        <button className="btn" onClick={onNext}><Camera size={22} aria-hidden /> {t("done.nextPage")}</button>
+        <button className="btn btn-ghost" onClick={onShelf}><BookOpen size={22} aria-hidden /> {t("done.shelf")}</button>
       </div>
     </section>
   );

@@ -6,9 +6,11 @@ import { Sticker } from "@/components/ui/Sticker";
 import { SpeakButton } from "@/components/ui/SpeakButton";
 import { useSpeech } from "@/lib/client/useSpeech";
 import type { StepProps } from "./types";
+import { useT } from "@/lib/i18n";
 
 /** The hero appears: a pop, their name, and a hello in the child's language, spoken straight away. */
 export function MeetStep({ kit, host, language, lang, voice, onTrace, onNext }: StepProps) {
+  const t = useT();
   const speech = useSpeech(language, onTrace, voice);
   useEffect(() => {
     void speech.play(kit.greeting);
@@ -24,8 +26,8 @@ export function MeetStep({ kit, host, language, lang, voice, onTrace, onNext }: 
         <p className="text-muted">{kit.title}</p>
       </div>
       <p className="bubble story-text w-full max-w-lg text-left text-xl" lang={lang} data-testid="greeting">{kit.greeting}</p>
-      <SpeakButton state={speech.state} onClick={() => speech.toggle(kit.greeting)} label={`Listen to ${host.name}`} />
-      <button className="btn btn-wide mt-auto max-w-lg" onClick={onNext}>Tell me the story</button>
+      <SpeakButton state={speech.state} onClick={() => speech.toggle(kit.greeting)} label={t("common.listenTo", { name: host.name })} />
+      <button className="btn btn-wide mt-auto max-w-lg" onClick={onNext}>{t("meet.tellMe")}</button>
     </div>
   );
 }

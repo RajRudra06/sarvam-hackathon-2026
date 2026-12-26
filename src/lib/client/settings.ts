@@ -5,6 +5,8 @@ export interface Settings {
   childAge: number;
   childLanguage: string;
   bookLanguage: string;
+  /** The language of the app's own words, picked by a grown-up at setup. Phones set up before it existed get English. */
+  appLanguage?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = { childAge: 8, childLanguage: "hi-IN", bookLanguage: "en-IN" };
@@ -19,6 +21,7 @@ export function parseSettings(raw: string | null): Settings {
       childAge: Number.isInteger(saved.childAge) && saved.childAge! >= 4 && saved.childAge! <= 16 ? saved.childAge! : DEFAULT_SETTINGS.childAge,
       childLanguage: SPOKEN_LANGUAGE_CODES.has(saved.childLanguage ?? "") ? saved.childLanguage! : DEFAULT_SETTINGS.childLanguage,
       bookLanguage: BOOK_LANGUAGE_CODES.has(saved.bookLanguage ?? "") ? saved.bookLanguage! : DEFAULT_SETTINGS.bookLanguage,
+      ...(SPOKEN_LANGUAGE_CODES.has(saved.appLanguage ?? "") ? { appLanguage: saved.appLanguage } : {}),
     };
   } catch {
     return DEFAULT_SETTINGS;

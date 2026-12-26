@@ -3,6 +3,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { heroLines } from "@/lib/hero-lines";
 import { questionsFor } from "@/lib/quiz";
 import type { PageKit } from "@/lib/pagekit/schema";
+import mr from "@/lib/i18n/messages/mr-IN.json";
+import hi from "@/lib/i18n/messages/hi-IN.json";
 
 /**
  * Offline: the app's own API routes are replaced with recorded replies, so these check the screens'
@@ -132,23 +134,38 @@ async function throughPlayAndQuiz(page: Page) {
   await page.getByRole("button", { name: "Now you teach" }).click();
 }
 
-test("first visit: three questions set up a child, and the app remembers them", async ({ page }) => {
+test("first visit: three questions set up a child, and the app switches to the home language straight away", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
   await page.getByPlaceholder("Aarav").fill("Meera");
   await page.getByRole("radio", { name: "Animal 🐼" }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("radio", { name: "मराठी" }).click();
+  // The app's own words follow the home language unless the grown-up picks English.
+  await expect(page.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "मराठी" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: mr["onboard.age"].replace("{name}", "Meera") })).toBeVisible();
   await page.getByRole("radio", { name: "7", exact: true }).click();
-  await page.getByRole("button", { name: "Start reading" }).click();
+  await page.getByRole("button", { name: mr["onboard.start"] }).click();
 
   await expect(page.getByRole("heading", { name: "Meera!" })).toBeVisible();
-  await expect(page.getByText("No stories yet.")).toBeVisible();
+  await expect(page.getByText(mr["home.empty"])).toBeVisible();
+  await expect(page.locator("[data-ready]").locator("xpath=..")).toHaveAttribute("lang", "mr");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Meera!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: mr["home.snap"] })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kahani-saathi:profiles") ?? "[]"));
   expect(saved).toEqual([expect.objectContaining({ name: "Meera", avatar: "🐼", language: "mr-IN", age: 7 })]);
+});
+
+test("first visit: a grown-up can keep the app in English while the hero speaks Marathi", async ({ page }) => {
+  await open(page);
+  await page.getByPlaceholder("Aarav").fill("Meera");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("radio", { name: "मराठी" }).click();
+  await page.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "English" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Start reading" }).click();
+  await expect(page.getByText("No stories yet.")).toBeVisible();
 });
 
 test("snap → check → the hero tells the story in the child's language → mix-up → full quiz", async ({ page }) => {
@@ -576,4 +593,19 @@ test("books: a page goes into a new book, the next page goes straight in with th
   await page.getByRole("button", { name: "Remove this book" }).click();
   await page.getByRole("button", { name: "Remove the book" }).click();
   await expect(page.getByText("No stories yet.")).toBeVisible();
+});
+
+test("grown-ups can change the app language, and the whole app follows", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await openGrownUps(page);
+  await page.getByTestId("app-language").click();
+  await page.getByRole("dialog").getByRole("radio", { name: /हिन्दी/ }).click();
+  await expect(page.getByRole("heading", { name: hi["parent.backup"] })).toBeVisible();
+  await page.getByRole("button", { name: hi["parent.closeArea"] }).click();
+  await expect(page.getByRole("heading", { name: hi["home.which"] })).toBeVisible();
+  await expect(page.getByRole("button", { name: hi["home.snap"] })).toBeVisible();
+  // Kept for the next visit.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: hi["home.which"] })).toBeVisible();
 });

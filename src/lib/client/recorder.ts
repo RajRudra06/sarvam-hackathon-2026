@@ -9,7 +9,7 @@ export interface Recording {
 }
 
 export class MicrophoneError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly kind: "unsupported" | "denied") {
     super(message);
     this.name = "MicrophoneError";
   }
@@ -20,13 +20,13 @@ const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]
 export async function startRecording(options: { segmentMs?: number; maxMs?: number; onAutoStop?: () => void } = {}): Promise<Recording> {
   const { segmentMs = 25_000, maxMs = 75_000, onAutoStop } = options;
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-    throw new MicrophoneError("This browser can't record. Type it instead.");
+    throw new MicrophoneError("This browser can't record. Type it instead.", "unsupported");
   }
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
-    throw new MicrophoneError("Please allow the microphone, or type it instead.");
+    throw new MicrophoneError("Please allow the microphone, or type it instead.", "denied");
   }
   const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
 

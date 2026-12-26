@@ -8,14 +8,15 @@ import type { ShelfEntry } from "@/lib/client/shelf";
 import type { Book } from "@/lib/client/books";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
+import { useAppLanguage, useT, type MsgKey, type Translate } from "@/lib/i18n";
 
-function greeting(hour: number) {
-  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+function greeting(hour: number): MsgKey {
+  return hour < 12 ? "home.morning" : hour < 17 ? "home.afternoon" : "home.evening";
 }
 
-function when(ts: number) {
+function when(ts: number, t: Translate, locale: string) {
   const days = Math.floor((Date.now() - ts) / 86_400_000);
-  return days === 0 ? "Today" : days === 1 ? "Yesterday" : new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return days === 0 ? t("home.today") : days === 1 ? t("home.yesterday") : new Date(ts).toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 type ShelfItem = { kind: "page"; entry: ShelfEntry } | { kind: "book"; book: Book; latest: ShelfEntry; count: number };
@@ -38,7 +39,9 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
 export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void }) {
-  const [hello, setHello] = useState("Hello");
+  const t = useT();
+  const locale = useAppLanguage();
+  const [hello, setHello] = useState<MsgKey>("home.hello");
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
   return (
@@ -46,27 +49,27 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
       <section className="flex items-center gap-4">
         <Sticker emoji={profile.avatar} size={84} />
         <div>
-          <p className="text-lg text-muted">{hello},</p>
+          <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
         </div>
       </section>
 
       <section className="panel relative overflow-hidden p-6 sm:p-8">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-lamp/15 blur-2xl" aria-hidden />
-        <h2 className="text-3xl font-extrabold">Which page did you read today?</h2>
-        <p className="mt-1 max-w-lg text-lg text-muted">Snap it, and its hero will tell you the story.</p>
+        <h2 className="text-3xl font-extrabold">{t("home.which")}</h2>
+        <p className="mt-1 max-w-lg text-lg text-muted">{t("home.snapNote")}</p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button className="btn" onClick={onNew}><Camera size={24} strokeWidth={2.6} aria-hidden /> Snap a page</button>
-          <button className="btn btn-ghost" onClick={onType}><Keyboard size={22} strokeWidth={2.4} aria-hidden /> Type it</button>
+          <button className="btn" onClick={onNew}><Camera size={24} strokeWidth={2.6} aria-hidden /> {t("home.snap")}</button>
+          <button className="btn btn-ghost" onClick={onType}><Keyboard size={22} strokeWidth={2.4} aria-hidden /> {t("home.type")}</button>
         </div>
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-2xl font-extrabold">{profile.name}&apos;s shelf</h2>
+        <h2 className="text-2xl font-extrabold">{t("home.shelf", { name: profile.name })}</h2>
         {shelf.length === 0 ? (
           <div className="flex items-center gap-5 rounded-[var(--radius-card)] border-2 border-dashed border-line p-6 text-muted">
             <span className="h-14 w-14 shrink-0 rounded-full bg-[#ffe9a8] shadow-[0_0_40px_10px_rgb(255_233_168/0.15)]" aria-hidden />
-            <p className="text-lg">No stories yet. Tonight&apos;s page will be the first hero on the shelf.</p>
+            <p className="text-lg">{t("home.empty")}</p>
           </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -77,14 +80,14 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
                 return (
                   <li key={book.id}>
                     {/* Two pages peeking out under the card: a book holds several. */}
-                    <button onClick={() => onOpenBook(book)} className="panel mb-3 flex w-full items-center gap-4 p-4 text-left shadow-[0_6px_0_-2px_var(--color-surface-2),0_12px_0_-5px_var(--color-surface-3)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={`Open the book ${book.title}`}>
+                    <button onClick={() => onOpenBook(book)} className="panel mb-3 flex w-full items-center gap-4 p-4 text-left shadow-[0_6px_0_-2px_var(--color-surface-2),0_12px_0_-5px_var(--color-surface-3)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.openBook", { title: book.title })}>
                       <Sticker emoji={host.emoji} size={72} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-lg font-extrabold leading-snug">{book.title}</span>
                         <span className="block truncate text-muted" lang={htmlLang(latest.language)}>{host.name}</span>
                         <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                          <span className="rounded-full bg-lamp/15 px-2 font-bold text-lamp">📖 {count} {count === 1 ? "page" : "pages"}</span>
-                          <span className="text-faint">{when(latest.createdAt)}</span>
+                          <span className="rounded-full bg-lamp/15 px-2 font-bold text-lamp">📖 {t.n("home.pages", count)}</span>
+                          <span className="text-faint">{when(latest.createdAt, t, locale)}</span>
                         </span>
                       </span>
                     </button>
@@ -96,15 +99,15 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
               const lang = htmlLang(e.language);
               return (
                 <li key={e.id}>
-                  <button onClick={() => onOpen(e)} className="panel flex w-full items-center gap-4 p-4 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={`Open ${e.kit.title}`}>
+                  <button onClick={() => onOpen(e)} className="panel flex w-full items-center gap-4 p-4 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.open", { title: e.kit.title })}>
                     <Sticker emoji={host.emoji} size={72} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-lg font-extrabold leading-snug" lang={lang}>{host.name}</span>
                       <span className="block truncate text-muted">{e.kit.title}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                        <span className="text-faint">{when(e.createdAt)}</span>
+                        <span className="text-faint">{when(e.createdAt, t, locale)}</span>
                         <span lang={lang} className="text-faint">· {SPOKEN_LANGUAGES.find((l) => l.code === e.language)?.native}</span>
-                        {e.taught && <span className="rounded-full bg-mint/15 px-2 font-bold text-mint">Taught {e.taught.told}/{e.taught.total}</span>}
+                        {e.taught && <span className="rounded-full bg-mint/15 px-2 font-bold text-mint">{t("home.taught", { told: e.taught.told, total: e.taught.total })}</span>}
                       </span>
                     </span>
                   </button>

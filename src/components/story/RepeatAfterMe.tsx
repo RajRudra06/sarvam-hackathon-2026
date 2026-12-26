@@ -8,6 +8,7 @@ import { ApiError, transcribePieces } from "@/lib/client/api";
 import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
 import { sayMatch, sayResult, type SayResult } from "@/lib/repeat/match";
 import type { TraceEntry } from "@/lib/sarvam/client";
+import { useT } from "@/lib/i18n";
 
 type Turn =
   | { name: "ready" }
@@ -33,6 +34,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
   onTrace: (t: TraceEntry[]) => void;
   onDone: (said: number, total: number) => void;
 }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<Turn>({ name: "ready" });
   const [best, setBest] = useState<Record<number, SayResult>>({});
@@ -57,7 +59,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
     const pieces = (await recording.current?.stop()) ?? [];
     recording.current = null;
     if (pieces.length === 0) {
-      setError("I didn't hear anything. Try again, a little louder!");
+      setError(t("repeat.nothing"));
       return setTurn({ name: "ready" });
     }
     setTurn({ name: "writing" });
@@ -69,7 +71,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
       setBest((b) => (b[index] === "perfect" ? b : { ...b, [index]: result }));
     } catch (err) {
       if (err instanceof ApiError) onTrace(err.trace);
-      setError("I couldn't hear that properly. Try once more!");
+      setError(t("repeat.unclear"));
       setTurn({ name: "ready" });
     }
   };
@@ -81,7 +83,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
       recording.current = await startRecording({ maxMs: MAX_SAY_MS, onAutoStop: () => void stopAndCheck() });
       setTurn({ name: "recording" });
     } catch (err) {
-      setError(err instanceof MicrophoneError ? err.message : "The microphone didn't start.");
+      setError(err instanceof MicrophoneError ? t(err.kind === "denied" ? "error.allowMic" : "error.cantRecord") : t("repeat.noMic"));
     }
   };
 
@@ -91,47 +93,47 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
   return (
     <div className="flex flex-1 flex-col gap-4" data-testid="repeat">
       <div className="flex items-center justify-between text-sm font-bold text-muted">
-        <span>Sentence {index + 1} of {sentences.length}</span>
+        <span>{t("repeat.sentenceOf", { n: index + 1, total: sentences.length })}</span>
         <span className="inline-flex items-center gap-1"><Star size={16} className="fill-lamp text-lamp" aria-hidden /> {perfect}</span>
       </div>
 
       <div className="panel flex flex-col gap-4 p-5">
         <p className="story-text text-2xl font-bold" lang={lang} data-testid="repeat-sentence">{sentence}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <SpeakButton state={speech.state} onClick={() => speech.toggle(sentence)} label={`${hostName} reads it`} size="small" />
-          <span className="text-muted">1. Listen to {hostName}.</span>
+          <SpeakButton state={speech.state} onClick={() => speech.toggle(sentence)} label={t("repeat.readsIt", { name: hostName })} size="small" />
+          <span className="text-muted">{t("repeat.listenFirst", { name: hostName })}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {turn.name === "recording" ? (
-            <button className="btn btn-small btn-rose" onClick={() => void stopAndCheck()}><Square size={18} aria-hidden /> I&apos;m done</button>
+            <button className="btn btn-small btn-rose" onClick={() => void stopAndCheck()}><Square size={18} aria-hidden /> {t("repeat.done")}</button>
           ) : (
-            <button className="btn btn-small" onClick={() => void say()} disabled={turn.name === "writing"}><Mic size={20} aria-hidden /> Say it</button>
+            <button className="btn btn-small" onClick={() => void say()} disabled={turn.name === "writing"}><Mic size={20} aria-hidden /> {t("repeat.sayIt")}</button>
           )}
-          <span className="text-muted">{turn.name === "recording" ? <span className="inline-flex items-center gap-2"><span className="rec-dot" aria-hidden /> Listening…</span> : "2. Now you say it!"}</span>
+          <span className="text-muted">{turn.name === "recording" ? <span className="inline-flex items-center gap-2"><span className="rec-dot" aria-hidden /> {t("repeat.listening")}</span> : t("repeat.nowYou")}</span>
         </div>
-        {turn.name === "writing" && <p className="flex items-center gap-2 text-muted" role="status"><Loader2 className="spin" size={20} aria-hidden /> Listening carefully…</p>}
+        {turn.name === "writing" && <p className="flex items-center gap-2 text-muted" role="status"><Loader2 className="spin" size={20} aria-hidden /> {t("repeat.carefully")}</p>}
         {turn.name === "heard" && (
           <div className={turn.result === "perfect" ? "told" : "hint"} role="status" data-testid="repeat-result">
             <p className="flex items-center gap-2 text-lg font-extrabold">
-              {turn.result === "perfect" ? <><Check className="text-mint" size={22} strokeWidth={3} aria-hidden /> Perfect!</> : turn.result === "almost" ? "Almost! Once more?" : "Let's listen again and try once more."}
+              {turn.result === "perfect" ? <><Check className="text-mint" size={22} strokeWidth={3} aria-hidden /> {t("repeat.perfect")}</> : turn.result === "almost" ? t("repeat.almost") : t("repeat.again")}
             </p>
-            <p className="story-text text-muted" lang={lang}>I heard: {turn.text || "…"}</p>
+            <p className="story-text text-muted">{t.rich("repeat.heard", { text: <span lang={lang}>{turn.text || "…"}</span> })}</p>
           </div>
         )}
         {error && <p className="hint" role="alert">{error}</p>}
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <button className="icon-btn" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous sentence"><ChevronLeft size={24} /></button>
-        <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Sentence ${index + 1} of ${sentences.length}`}>
+        <button className="icon-btn" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t("repeat.previous")}><ChevronLeft size={24} /></button>
+        <ol className="flex flex-wrap justify-center gap-1.5" aria-label={t("repeat.sentenceOf", { n: index + 1, total: sentences.length })}>
           {sentences.map((_, i) => (
             <li key={i} className={`h-2.5 rounded-full transition-all ${i === index ? "w-6 bg-lamp" : best[i] === "perfect" ? "w-2.5 bg-mint" : best[i] ? "w-2.5 bg-amber" : "w-2.5 bg-line"}`} />
           ))}
         </ol>
-        <button className="icon-btn" onClick={() => go(index + 1)} disabled={last} aria-label="Skip this sentence"><ChevronRight size={24} /></button>
+        <button className="icon-btn" onClick={() => go(index + 1)} disabled={last} aria-label={t("repeat.skip")}><ChevronRight size={24} /></button>
       </div>
       <button className="btn btn-wide mt-auto" onClick={() => (last ? onDone(perfect, sentences.length) : go(index + 1))}>
-        {last ? "What happened?" : "Next sentence"}
+        {last ? t("hear.whatHappened") : t("repeat.next")}
       </button>
     </div>
   );

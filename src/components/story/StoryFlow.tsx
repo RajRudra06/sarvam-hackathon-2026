@@ -14,6 +14,7 @@ import { PlayStep } from "./PlayStep";
 import { QuizStep } from "./QuizStep";
 import { TeachStep } from "./TeachStep";
 import { DoneStep } from "./DoneStep";
+import { useT, type MsgKey } from "@/lib/i18n";
 
 const STEPS = ["Meet", "Story", "Play", "Quiz", "Teach"];
 
@@ -27,6 +28,7 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   onNextPage: () => void;
   onLanguage: () => void;
 }) {
+  const t = useT();
   const [step, setStep] = useState(0);
   // The furthest step reached: the step bar lets the child go back, and forward again up to here.
   const [furthest, setFurthest] = useState(0);
@@ -46,10 +48,10 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"}>
       <div className="flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
       <header className="flex items-center gap-3">
-        <button className="icon-btn" onClick={onExit} aria-label="Close the story"><X size={22} strokeWidth={2.6} /></button>
-        {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label="Back"><ChevronLeft size={24} strokeWidth={2.6} /></button>}
-        <StepStrip steps={STEPS} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} />
-        <button className="chip" onClick={onLanguage} aria-label={`Language: ${native}. Change`}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
+        <button className="icon-btn" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
+        {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label={t("common.back")}><ChevronLeft size={24} strokeWidth={2.6} /></button>}
+        <StepStrip steps={STEPS.map((s) => t(`story.steps.${s}` as MsgKey))} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} />
+        <button className="chip" onClick={onLanguage} aria-label={t("common.languageChange", { language: native })}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
       </header>
 
       <AnimatePresence mode="wait">
