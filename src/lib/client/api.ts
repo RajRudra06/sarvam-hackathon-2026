@@ -2,6 +2,7 @@
  * Browser-side calls to the app's own API routes. Kept apart from the components so the scan
  * flow (submit, then poll until Document AI is done) can be unit tested with a fake fetch and clock.
  */
+import { splitForVoice } from "@/lib/voice-parts";
 import type { PageKit } from "@/lib/pagekit/schema";
 import type { PageKitRequest } from "@/lib/pagekit/prompt";
 import type { ParsedPage } from "@/lib/sarvam/docai";
@@ -130,6 +131,50 @@ export async function shrinkImage(file: File, maxSide = 1600, quality = 0.85): P
 
 /** Audio already fetched this visit, by language and text, so tapping 🔊 again costs nothing. */
 const spoken = new Map<string, Promise<{ url: string; trace: TraceEntry[] }>>();
+
+/** One part of a reading and its share of the text (for the read-along highlight). */
+export interface SpokenPart {
+  url: string;
+  chars: number;
+}
+
+const spokenAs = new Map<string, Promise<{ parts: SpokenPart[] }>>();
+
+/**
+ * Gets a page read in a grown-up's own voice (voice cloning via /api/speak-as): one request per part of
+ * at most 1,000 characters, all at once, returned in reading order. A reading is cached per clip, so
+ * hearing it again costs nothing.
+ */
+export function fetchSpeechAs(text: string, language: string, voice: { id: string; clip: Blob }, options: Deps = {}): Promise<{ parts: SpokenPart[]; trace: TraceEntry[] }> {
+  const key = `${voice.id}\n${language}\n${text}`;
+  const cached = spokenAs.get(key);
+  if (cached) return cached.then(({ parts }) => ({ parts, trace: [] }));
+  const { fetchImpl = fetch } = options;
+  const trace: TraceEntry[] = [];
+  const request = (async () => {
+    const pieces = splitForVoice(text);
+    if (!pieces.length) throw new ApiError("There is nothing to read.", 400);
+    const parts = await Promise.all(
+      pieces.map(async (piece) => {
+        const form = new FormData();
+        form.append("clip", voice.clip, "grown-up.wav");
+        form.append("text", piece);
+        form.append("language", language);
+        const body = await readJson<{ audio: string }>(await fetchImpl("/api/speak-as", { method: "POST", body: form })).catch((error: unknown) => {
+          if (error instanceof ApiError) trace.push(...error.trace);
+          throw error;
+        });
+        trace.push(...(body.trace ?? []));
+        const bytes = Uint8Array.from(atob(body.audio), (c) => c.charCodeAt(0));
+        return { url: URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })), chars: piece.length };
+      }),
+    );
+    return { parts };
+  })();
+  spokenAs.set(key, request);
+  request.catch(() => spokenAs.delete(key)); // a failed reading can be tried again
+  return request.then(({ parts }) => ({ parts, trace }));
+}
 
 /** Gets the host's voice for one line (Bulbul via /api/speak) as a playable URL. */
 export function fetchSpeech(text: string, language: string, options: Deps & { gender?: "female" | "male" } = {}): Promise<{ url: string; trace: TraceEntry[] }> {
