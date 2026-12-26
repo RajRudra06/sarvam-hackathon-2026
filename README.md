@@ -18,11 +18,13 @@
 
 A child reads a page of a school book in English. At home, the family speaks Marathi. **Kahani Saathi** closes that gap.
 
-A parent snaps the page. The story's own hero (here, the crow) explains it to the child **in the language spoken at home**, out loud, and plays with them. Then the child becomes the teacher: they tell the story back to Aai in their own words, and the app shows which parts they taught and what to ask about the rest. No red crosses.
+A parent snaps the page. The story's own hero (here, the crow) tells it to the child **in the language spoken at home**, out loud, in a voice that fits the hero, and plays with them. Then the child becomes the teacher: they tell the story back to Aai in their own words, and the app shows which parts they taught and what to ask about the rest. No red crosses.
+
+Everything around the story speaks the family's language too: every button and hint comes in 11 languages, chosen by the parent at setup. Pages from one book stay together, and the hero remembers what happened before.
 
 ## See it work
 
-Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old. The [demo video](https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing) (1:22, with sound) shows the same session end to end, recorded on the live app with real Sarvam calls.
+Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old. The [demo video](https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing) (1:22, with sound) shows the same session end to end, recorded on the live app with real Sarvam calls on 25 Dec. The third row was added on 26 Dec.
 
 <table>
   <tr>
@@ -35,6 +37,11 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
     <td align="center"><img src="docs/images/6-recording.png" width="240"><br><b>5. The child teaches</b><br>They tell the story out loud, in their own words</td>
     <td align="center"><img src="docs/images/7-taught.png" width="240"><br><b>6. What they taught</b><br>Ticks for told parts, questions for Aai for the rest</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/images/8-explains.png" width="240"><br><b>Four ways to hear it</b><br>Here the crow explains the page and answers a curious child's questions</td>
+    <td align="center"><img src="docs/images/9-book.png" width="240"><br><b>Books</b><br>Pages stay together; a grown-up can pick who tells the book</td>
+    <td align="center"><img src="docs/images/10-tamil-morning.png" width="240"><br><b>The app in your language</b><br>Every button in Tamil (or any of 11), under the morning sky</td>
+  </tr>
 </table>
 
 ## How it works
@@ -43,9 +50,8 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 |---|---|---|---|
 | 1. Scan | The photo of the page becomes text, in reading order | **Document AI** | ~2 s |
 | 2. Check | "Is this the page?" A parent can fix a misread word | | |
-| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what happened, new words, a mix-up and an easy/tricky quiz | **Sarvam 105B** | 3–7 s |
-| 4. Listen | The hero reads it all aloud in a storytelling voice | **Bulbul** v4 | ~1 s |
-| 4b. Word for word | On a switch: the book page itself, translated faithfully into the child's language and read aloud, with the original underneath for the parent | **Sarvam Translate** (Mayura when the script is unknown) | ~2 s |
+| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz. For a page from a book, it also gets the story so far | **Sarvam 105B** | 3–7 s |
+| 4. Hear it, four ways | **Tells** the story; **explains** what the page means and answers the child's own questions; **word for word**, the book page itself translated faithfully, with the original underneath for the parent; or **repeat after me**, sentence by sentence, with Saaras checking each one | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras** | ~1–2 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
 | 6. Teach it back | The child retells the story by voice | **Saaras** v4 | ~0.4 s |
 | 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call | **Sarvam Prism** | ~0.2 s |
@@ -57,7 +63,14 @@ The times are from the live app. A full session (scan to checked retelling) make
 - **The book:** English or any of 10 Indian languages (Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia).
 - **The child:** the same 10 plus English, each with its own Bulbul voice.
 
+- **The app itself:** every button, hint and message in the same 11 languages. The parent picks it at setup (the home language by default) and can change it in the grown-ups' area.
+
 The book and the child don't need to match. Tested live: English page → Marathi, Hindi page → Tamil, and a Marathi retelling of a Hindi page checked by Prism.
+
+### For parents
+
+- **No sign-up.** Children, stories and books stay on the phone; a backup file moves them to a new one.
+- **A grown-ups' area** behind a two-second hold: add, change or remove a child, the app's language, who tells a book, and a morning or night sky (by the clock unless you pick one).
 
 ## What we learned building it
 
@@ -66,15 +79,18 @@ The book and the child don't need to match. Tested live: English page → Marath
 - **Asking Prism the right question.** We tuned the wording on six hand-labelled retellings: full, half, wrong ending, unrelated, and Marathi and English retellings of a Hindi page. Asking about each event's *main point* got 22 of 24 right. Stricter wordings failed a child for skipping small details; looser ones credited events never told. One extra question, "is this even this story?", scores an unrelated answer 0.02 against 0.98 for a real retelling.
 - **A real-browser bug the mocks missed.** Chrome labels recordings `audio/webm;codecs=opus`, and Saaras rejects any type with parameters. The app now sends the bare type, and an end-to-end test speaks a real Marathi recording into Chrome's microphone to keep it fixed.
 - **Picking the translator by reading the output.** On the crow page, Mayura turned the crow into a pigeon (कबुतरा) in the last line, every time, and ran the paragraphs together; its colloquial mode left English words in. Sarvam-Translate, given the whole page at once, kept the crow and the paragraphs (though it made the crow a "she" in Marathi). So the app uses Sarvam-Translate, and Mayura only when the book's script is unknown, since only Mayura detects it. A live test checks for the pigeon.
+- **Choosing voices by measuring them.** Bulbul's speaker names don't say whether a voice is a woman's or a man's, and the hero should sound like the hero. We measured the pitch of every voice (YIN): the female voices sit at 202–350 Hz and the male ones at 95–140 Hz, so each language gets one of each, and a live test checks all 22.
+- **Translating the app's own words.** Sarvam Translate keeps one string per line, so 270 strings go in a few calls. It also translated our `{name}` placeholder (every child became `{नाम}`), so names now travel as `##1##` markers and numbers as sample numbers. Each string is translated back to English to catch drift. Hindi and Marathi were then fixed by hand, and for the other 8 languages Sarvam 105B rewrote the strings that came back wrong. One habit it had: "hero" became "heroine" in 8 languages, so a glossary sends those strings back to 105B and a test fails if one returns.
+- **A free hello.** On the landing page, tapping a language plays the crow's hello in it. The 11 clips were recorded once with Bulbul, so visitors cost no credits.
 - **Nothing stored on a server.** Pages and stories stay in the browser. The server only passes requests to Sarvam with the API key, which never reaches the browser.
 
 ## Tests
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (135) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, retelling checks | ✅ all pass |
-| Live Sarvam | Real scans, kits in Marathi and Tamil, all 11 voices, spoken retellings in 3 languages, Prism on 4 retellings | ✅ all pass |
-| End to end | Chrome, full flow, errors, voice teach-back with a fake microphone | ✅ all pass |
+| Unit (255) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
+| Live Sarvam (41) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Prism on 4 retellings, translation | ✅ all pass |
+| End to end (26) | Chrome on a production build: full flow, four ways to hear, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 
 <details>
@@ -95,15 +111,18 @@ Tests: `npm test` (free), `npm run test:e2e` (free), `npm run test:live` and `np
 <summary><b>Code map</b></summary>
 
 ```
-src/app/api/        scan, page-kit, speak, transcribe, check-retelling
-src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, 105B, Bulbul, Saaras, Prism
+src/app/api/        scan, page-kit, speak, transcribe, check-retelling, translate
+src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, 105B, Bulbul, Saaras, Prism, Translate
 src/lib/pagekit/    story kit schema, prompt, repairs and language checks
 src/lib/teachback/  the retelling check (Prism questions and cut-offs)
-src/components/     the screens
+src/lib/client/     on the phone: profiles, shelf, books, backup, settings, the sky
+src/lib/i18n/       the app's words: English, 10 translations, hand fixes, glossary
+src/components/     the screens (app/, story/, landing/, ui/)
+scripts/            translate-ui.mjs (the app's words), record-hellos.mjs (the landing page's hellos)
 tests/              unit, live and end-to-end tests
 ```
 </details>
 
 ## Coming next
 
-A hero you can talk to at any time, a voice that matches each character, a calmer one-step-per-screen design, and a short recap card for parents.
+Being built now: **teach the crow**, so a child who reads on their own can teach the hero instead of a parent, with a short note left on the shelf for the parent (what they told, what they missed, two questions to ask). Then **depth that grows with age**: older readers skip the easy steps. Later: a hero you can talk to at any time.
