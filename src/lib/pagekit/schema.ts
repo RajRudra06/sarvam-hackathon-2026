@@ -42,7 +42,8 @@ export const HardWordSchema = z.object({
 
 export const QuizQuestionSchema = z.object({
   id: z.string().min(1),
-  kind: z.enum(["what", "who", "why", "order", "truefalse", "word"]),
+  /** "picture": answered by looking at the page's picture (only when Token Factory saw one). */
+  kind: z.enum(["what", "who", "why", "order", "truefalse", "word", "picture"]),
   level: z.enum(["easy", "tricky"]),
   /** In the child's language. */
   question: z.string().min(3),

@@ -4,10 +4,12 @@ import { BOOK_LANGUAGE_CODES, SPOKEN_LANGUAGE_CODES } from "@/lib/languages";
 import type { PageKit } from "./schema";
 import { pageKitSchemaFor } from "./language-check";
 import { buildPageKitMessages, type PageKitRequest } from "./prompt";
-import { arrangeQuiz, crowSticker, lockedHost, repairPageKit } from "./repair";
+import { arrangeQuiz, crowSticker, lockedHost, pictureQuestions, repairPageKit } from "./repair";
 
 export const MAX_PAGES = 4;
 export const MAX_TOTAL_CHARACTERS = 12_000;
+/** A picture description is a few sentences (see src/lib/sarvam/vision.ts); the grown-up may edit it. */
+export const MAX_PICTURE_CHARACTERS = 800;
 
 export class PageKitRequestError extends Error {
   constructor(message: string) {
@@ -23,6 +25,7 @@ export function validatePageKitRequest(request: PageKitRequest): void {
   if (pages.length > MAX_PAGES) throw new PageKitRequestError(`At most ${MAX_PAGES} pages at a time.`);
   const total = pages.reduce((sum, p) => sum + p.length, 0);
   if (total > MAX_TOTAL_CHARACTERS) throw new PageKitRequestError("That is too much text for one session. Try fewer pages.");
+  if ((request.picture?.length ?? 0) > MAX_PICTURE_CHARACTERS) throw new PageKitRequestError("The picture description is too long.");
   if (!SPOKEN_LANGUAGE_CODES.has(request.childLanguage)) throw new PageKitRequestError(`Unsupported child language: ${request.childLanguage}`);
   if (!BOOK_LANGUAGE_CODES.has(request.bookLanguage)) throw new PageKitRequestError(`Unsupported book language: ${request.bookLanguage}`);
   if (!Number.isInteger(request.childAge) || request.childAge < 4 || request.childAge > 16) {
@@ -40,6 +43,8 @@ export async function buildPageKit(
   options: Pick<SarvamRequestOptions, "fetchImpl" | "sleepImpl"> & { trace?: TraceEntry[] } = {},
 ): Promise<{ kit: PageKit; attempts: number; retryReasons: string[] }> {
   validatePageKitRequest(request);
+  const picture = request.picture?.trim() || undefined;
+  request = { ...request, picture };
   const { data, attempts, retryReasons } = await chatJson(buildPageKitMessages(request), pageKitSchemaFor(request.childLanguage), {
     maxTokens: 8192,
     timeoutMs: 120_000,
@@ -47,5 +52,5 @@ export async function buildPageKit(
     repair: repairPageKit,
     ...options,
   });
-  return { kit: lockedHost(crowSticker(arrangeQuiz(data), request.pages), request.book?.hero), attempts, retryReasons };
+  return { kit: lockedHost(crowSticker(arrangeQuiz(pictureQuestions(data, picture)), request.pages), request.book?.hero), attempts, retryReasons };
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrangeQuiz, BLACK_BIRD, crowSticker, lockedHost, repairPageKit } from "@/lib/pagekit/repair";
+import { arrangeQuiz, BLACK_BIRD, crowSticker, lockedHost, pictureQuestions, repairPageKit } from "@/lib/pagekit/repair";
 import { PageKitSchema, type PageKit, type QuizQuestion } from "@/lib/pagekit/schema";
 
 const crow = (): PageKit => PageKitSchema.parse(JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8")));
@@ -65,6 +65,24 @@ describe("repairPageKit: quiz kinds the model made up", () => {
     const fixed = repairPageKit(withKinds(["what", 3], ["where", 3], ["how", 3], ["yes/no", 2], ["When", 2], ["Sequence", 3], ["vocabulary", 3])) as PageKit;
     expect(fixed.quiz.map((q) => q.kind)).toEqual(["what", "what", "why", "truefalse", "truefalse", "order", "word"]);
     expect(PageKitSchema.safeParse(fixed).success).toBe(true);
+  });
+});
+
+describe("pictureQuestions (after validation)", () => {
+  const kinds = (kit: PageKit) => kit.quiz.map((q) => q.kind);
+  const withPictureQs = (): PageKit => {
+    const kit = crow();
+    return { ...kit, quiz: kit.quiz.map((q, i) => (i < 2 ? { ...q, kind: "picture" as const } : q)) };
+  };
+  it("keeps one picture question when the page had a picture", () => {
+    expect(kinds(pictureQuestions(withPictureQs(), "A crow on a pot.")).filter((k) => k === "picture")).toHaveLength(1);
+  });
+  it("turns picture questions into ordinary ones when there was no picture", () => {
+    expect(kinds(pictureQuestions(withPictureQs()))).not.toContain("picture");
+  });
+  it("maps a made-up 'image' kind to picture", () => {
+    const fixed = repairPageKit({ ...crow(), quiz: [{ ...crow().quiz[0], kind: "Image" }, ...crow().quiz.slice(1)] }) as PageKit;
+    expect(fixed.quiz[0].kind).toBe("picture");
   });
 });
 

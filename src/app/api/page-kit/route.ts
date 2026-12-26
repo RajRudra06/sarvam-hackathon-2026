@@ -21,9 +21,10 @@ const Body = z.object({
       hero: z.string().max(60).optional(),
     })
     .optional(),
+  picture: z.string().max(800).optional(),
 });
 
-/** POST /api/page-kit  { pages, childLanguage, childAge, bookLanguage, book? } → { kit, attempts, trace } */
+/** POST /api/page-kit  { pages, childLanguage, childAge, bookLanguage, book?, picture? } → { kit, attempts, trace } */
 export async function POST(request: Request) {
   const trace: TraceEntry[] = [];
   try {

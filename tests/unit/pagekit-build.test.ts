@@ -27,6 +27,19 @@ describe("page kit prompt", () => {
     expect(buildPageKitMessages(base)[0].content).not.toMatch(/from the book/);
   });
 
+  it("tells 105B what the picture shows, asks for one picture question, and keeps the words in charge", () => {
+    const picture = "A black crow sits on a clay pot with a pebble in its beak.";
+    const [system] = buildPageKitMessages({ ...base, picture });
+    expect(system.content).toContain(picture);
+    expect(system.content).toMatch(/exactly ONE quiz question with "kind": "picture"/);
+    expect(system.content).toMatch(/"word" \| "picture"/);
+    expect(system.content).toMatch(/If the picture and the words disagree, the words win/);
+  });
+
+  it("never mentions a picture question when there is no picture", () => {
+    expect(buildPageKitMessages(base)[0].content).not.toMatch(/picture/);
+  });
+
   it("asks for explanation rather than translation when the book is in the child's language", () => {
     const [system] = buildPageKitMessages({ ...base, bookLanguage: "mr-IN" });
     expect(system.content).toMatch(/already in the child's language/);
@@ -41,6 +54,7 @@ describe("page kit request checks", () => {
     ["an unsupported child language", { ...base, childLanguage: "fr-FR" }, /child language/],
     ["an unsupported book language", { ...base, bookLanguage: "zz" }, /book language/],
     ["an impossible age", { ...base, childAge: 40 }, /age/],
+    ["a picture description that is too long", { ...base, picture: "x".repeat(801) }, /picture description is too long/],
   ])("refuses %s", (_label, request, message) => {
     expect(() => validatePageKitRequest(request)).toThrow(message);
   });
@@ -67,6 +81,17 @@ describe("buildPageKit", () => {
     expect(attempts).toBe(1);
     expect(kit.host).toBe("कौआ");
     expect(kit.events).toHaveLength(4);
+  });
+
+  it("keeps the picture question only when the page had a picture", async () => {
+    const parsed = JSON.parse(crowKit);
+    parsed.quiz[0].kind = "picture";
+    const fetchImpl = vi.fn(async () => replyWith(JSON.stringify(parsed)));
+    const withPicture = await buildPageKit({ ...base, picture: "A crow on a pot." }, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(withPicture.kit.quiz.filter((q) => q.kind === "picture")).toHaveLength(1);
+    const without = await buildPageKit({ ...base, picture: "   " }, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(without.kit.quiz.some((q) => q.kind === "picture")).toBe(false);
+    expect(JSON.parse(String((fetchImpl.mock.calls[1] as unknown as [string, RequestInit])[1].body)).messages[0].content).not.toMatch(/picture/);
   });
 
   it("repairs a host written as a sentence without paying for a second call", async () => {

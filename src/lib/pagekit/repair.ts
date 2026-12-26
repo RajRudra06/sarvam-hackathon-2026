@@ -16,7 +16,7 @@ import type { PageKit, QuizQuestion } from "./schema";
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 
-const KINDS = new Set(["what", "who", "why", "order", "truefalse", "word"]);
+const KINDS = new Set(["what", "who", "why", "order", "truefalse", "word", "picture"]);
 
 /** The nearest quiz kind for one the model made up: yes/no shapes are "truefalse", anything else "what". */
 function quizKind(kind: unknown, options: unknown): unknown {
@@ -24,6 +24,7 @@ function quizKind(kind: unknown, options: unknown): unknown {
   const k = kind.trim().toLowerCase().replace(/[^a-z]/g, "");
   if (KINDS.has(k)) return k;
   if (/true|false|yesno|yes|no/.test(k) || (Array.isArray(options) && options.length === 2)) return "truefalse";
+  if (/picture|image|drawing|illustration/.test(k)) return "picture";
   if (/sequence|first|next|before|after/.test(k)) return "order";
   if (/vocab|meaning|word/.test(k)) return "word";
   if (/whom|whose|character/.test(k)) return "who";
@@ -60,6 +61,16 @@ function placeAnswer(question: QuizQuestion, target: number): QuizQuestion {
   const slot = target % question.options.length;
   const options = [...others.slice(0, slot), right, ...others.slice(slot)];
   return { ...question, options, answer: slot };
+}
+
+/**
+ * Keeps picture questions honest: with no picture, a "picture" question is an ordinary "what" one;
+ * with a picture, at most one is kept (the rest become "what" too).
+ */
+export function pictureQuestions(kit: PageKit, picture?: string): PageKit {
+  let kept = 0;
+  const quiz = kit.quiz.map((q) => (q.kind === "picture" && (!picture || kept++ > 0) ? { ...q, kind: "what" as const } : q));
+  return { ...kit, quiz };
 }
 
 export function arrangeQuiz(kit: PageKit): PageKit {

@@ -11,6 +11,8 @@ export interface PageKitRequest {
   bookLanguage: string;
   /** When the page is from a book on the child's shelf: what came before it (see src/lib/client/books.ts). */
   book?: BookContext;
+  /** What the page's picture shows, in plain English (Gemma 4 on Token Factory, checked by the grown-up). */
+  picture?: string;
 }
 
 /** What 105B is told about the book a page comes from. */
@@ -22,6 +24,15 @@ export interface BookContext {
   characters: string[];
   /** The hero a grown-up locked for this book: hosts every page. */
   hero?: string;
+}
+
+/** The picture part of the prompt: what is drawn may colour the telling and gets one quiz question. */
+function pictureRules(picture: string, child: string): string {
+  return `The page also has a picture. A vision model looked at it and saw: "${picture.trim()}"
+Use the picture like this:
+- greeting, explanation and meaning may point at what is drawn, as the host would ("Can you see me sitting on the pot?"), but only things the description above says.
+- Add exactly ONE quiz question with "kind": "picture" and "level": "easy": a question a child answers by looking at the picture in their book (who is drawn, what someone is holding, where they are, a colour), with 3 options, in ${child}. Begin it with the ${child} for "In the picture, ...".
+- events, hardWords, mixUp and every other quiz question still come only from the page's words. If the picture and the words disagree, the words win.`;
 }
 
 /** The book part of the prompt: context for explaining, never content for this page's events or quiz. */
@@ -36,7 +47,7 @@ function bookRules(book: BookContext, child: string): string {
   return lines.join("\n");
 }
 
-function shape(child: string): string {
+function shape(child: string, picture: boolean): string {
   return `{
   "title": "<the title as written in the book>",
   "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji showing exactly this animal or person>", "role": "<who they are, in ${child}>", "gender": "female" | "male" | "unknown", "guide": false }],
@@ -48,7 +59,7 @@ function shape(child: string): string {
   "meaning": "<in ${child}>",
   "wonder": [{ "q": "<in ${child}>", "a": "<in ${child}>" }],
   "mixUp": { "line": "<in ${child}>", "wrongDetail": "<in ${child}>", "correctDetail": "<in ${child}>" },
-  "quiz": [{ "id": "q1", "kind": "what" | "who" | "why" | "order" | "truefalse" | "word", "level": "easy" | "tricky", "question": "<in ${child}>", "options": ["<in ${child}>"], "answer": <index of the right option> }],
+  "quiz": [{ "id": "q1", "kind": "what" | "who" | "why" | "order" | "truefalse" | "word"${picture ? ' | "picture"' : ""}, "level": "easy" | "tricky", "question": "<in ${child}>", "options": ["<in ${child}>"], "answer": <index of the right option> }],
   "nextHook": "<in ${child}>"
 }`;
 }
@@ -77,7 +88,7 @@ Rules:
 9. quiz: 4 to 6 questions mixing "easy" and "tricky" and different kinds. 3 options each (2 for truefalse). answer is the index of the right option.
 10. nextHook: one playful line inviting the child to read the next page, without inventing what happens.
 11. Reply with only one JSON object of exactly this shape, and nothing else:
-${shape(child)}${request.book ? `\n\n${bookRules(request.book, child)}` : ""}`;
+${shape(child, Boolean(request.picture))}${request.picture ? `\n\n${pictureRules(request.picture, child)}` : ""}${request.book ? `\n\n${bookRules(request.book, child)}` : ""}`;
 
   const pages = request.pages.map((text, i) => `--- Page ${i + 1} ---\n${text.trim()}`).join("\n\n");
   // Said last because, with reasoning off, the model otherwise drifts into the page's own language.
