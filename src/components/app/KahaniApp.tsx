@@ -14,6 +14,7 @@ import { ParentArea } from "./ParentArea";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
 import { LanguageSheet } from "./LanguageSheet";
+import { BuddySheet } from "@/components/buddy/BuddySheet";
 import { AboutSheet } from "./AboutSheet";
 import { Snap } from "./Snap";
 import { Working } from "./Working";
@@ -64,7 +65,7 @@ export function KahaniApp() {
   const [nextBook, setNextBook] = useState<{ bookId: string; pageNumber?: number } | null>(null);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about">(null);
+  const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about" | "buddy">(null);
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
   const [parentUnlocked, setParentUnlocked] = useState(false);
@@ -401,7 +402,7 @@ export function KahaniApp() {
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
         {screen.name === "home" && (
-          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onNoteSeen={(entry) => {
+          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onBuddy={() => setSheet("buddy")} onNoteSeen={(entry) => {
             const seen = { ...entry, taught: { ...entry.taught!, seen: true } };
             setShelf((list) => upsertInList(list, seen));
             void saveEntry(seen);
@@ -475,6 +476,7 @@ export function KahaniApp() {
         )}
       </Shell>
 
+      {sheet === "buddy" && profile && <BuddySheet profile={profile} shelf={shelf} books={books} onClose={() => setSheet(null)} />}
       {sheet === "book" && (
         <LanguageSheet kind="book" title={t("sheet.bookIn")} note={t("sheet.bookNote")} value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />
       )}

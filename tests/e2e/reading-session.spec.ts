@@ -120,6 +120,40 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   return mocks;
 }
 
+/**
+ * The voice buddy's server and Sarvam's socket, faked: /api/buddy answers with a signed URL, and the
+ * "socket" at that URL answers the SDK's start message like the agent would (connected, then one line).
+ */
+async function mockBuddy(page: Page, options: { ready?: boolean } = {}) {
+  const seen = { urlCalls: 0, device: "", start: null as null | { agent_variables?: Record<string, string>; initial_language_name?: string }, closed: false };
+  await page.route("**/api/buddy/status", (route) => route.fulfill({ json: { ready: options.ready ?? true } }));
+  await page.route("**/api/buddy/orgs/**", (route) => {
+    seen.urlCalls++;
+    seen.device = route.request().headers()["x-kahani-device"] ?? "";
+    return route.fulfill({ json: { url: "wss://buddy.test/socket?sig=e2e", reference_id: "ref-e2e" } });
+  });
+  await page.routeWebSocket(/buddy\.test/, (ws) => {
+    ws.onMessage((raw) => {
+      let msg: { type?: string };
+      try {
+        msg = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+      if (msg.type === "client.action.interaction_start") {
+        seen.start = msg as typeof seen.start;
+        ws.send(JSON.stringify({ type: "server.action.interaction_connected", interaction_id: "i-e2e" }));
+        ws.send(JSON.stringify({ type: "server.event.transcription", role: "bot", content: "नमस्कार आशा! चल, क्विझ खेळूया." }));
+        ws.send(JSON.stringify({ type: "server.event.transcription", role: "user", content: "हो!" }));
+      }
+    });
+    ws.onClose(() => {
+      seen.closed = true;
+    });
+  });
+  return seen;
+}
+
 /** From home: snap the crow page with the gallery button, then confirm the text. Ends on "Meet". */
 async function snapAndConfirm(page: Page, name = "Asha") {
   await page.getByRole("button", { name: "Snap a page" }).click();
@@ -384,6 +418,71 @@ test("a grown-up records their own voice: name and consent first, at least 10 s,
   await section.getByRole("button", { name: "Delete voice" }).click();
   await section.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(section.getByLabel("What does your child call you?")).toBeVisible();
+});
+
+test("the voice buddy: the child's own animal, from home; says so kindly when it isn't set up yet", async ({ page }) => {
+  await mockApi(page);
+  const buddy = await mockBuddy(page, { ready: false });
+  await seed(page);
+  await open(page);
+  await page.getByTestId("talk-to-buddy").click();
+  const sheet = page.getByTestId("buddy");
+  await expect(sheet.getByRole("status")).toHaveText("I'm still getting ready! Ask a grown-up to set me up.");
+  await expect(sheet.getByRole("button", { name: /Quiz me/ })).toHaveCount(0);
+  expect(buddy.urlCalls).toBe(0);
+});
+
+test("the voice buddy: a quiz chat in the child's home language, with the shelf, a live transcript, a 3-minute clock and 5 chats a day", async ({ page }) => {
+  const mocks = await mockApi(page);
+  const buddy = await mockBuddy(page);
+  await seed(page, [{ ...ASHA, language: "mr-IN" }]);
+  await open(page);
+  // A story on the shelf first, so the buddy has something to quiz.
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  await expect(page.getByTestId("greeting")).toBeVisible();
+  expect(mocks.kitRequests).toHaveLength(1);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await expect(page.getByTestId("talk-to-buddy")).toBeVisible();
+
+  await page.getByTestId("talk-to-buddy").click();
+  const sheet = page.getByTestId("buddy");
+  await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 5");
+  await sheet.getByRole("button", { name: /Quiz me/ }).click();
+
+  await expect(sheet.getByTestId("buddy-transcript")).toContainText("नमस्कार आशा! चल, क्विझ खेळूया.");
+  await expect(sheet.getByTestId("buddy-transcript").locator("li").last()).toHaveText(/हो!/);
+  await expect(sheet.getByTestId("buddy-transcript").locator("li").first()).toHaveAttribute("lang", "mr");
+  await expect(sheet.getByRole("status").first()).toContainText(/[23]:\d\d/);
+  expect(buddy.urlCalls).toBe(1);
+  expect(buddy.device).toMatch(/^d-[0-9a-f-]{36}$/);
+  expect(buddy.start?.initial_language_name).toBe("Marathi");
+  expect(buddy.start?.agent_variables).toMatchObject({ child_name: "Asha", home_language: "Marathi", buddy: "fox", start_with: "quiz" });
+  expect(buddy.start?.agent_variables?.shelf).toContain(`STORY 1: "${kit.title}"`);
+
+  await sheet.getByRole("button", { name: "Stop" }).click();
+  await expect(sheet.getByText("That was fun! See you soon.")).toBeVisible();
+  await expect.poll(() => buddy.closed).toBe(true);
+  await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 4");
+});
+
+test("the voice buddy: no chats left today means no new chat", async ({ page }) => {
+  await mockApi(page);
+  const buddy = await mockBuddy(page);
+  await page.addInitScript(() => {
+    const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    localStorage.setItem("kahani-saathi:buddy-chats", JSON.stringify({ day, count: 5 }));
+  });
+  await seed(page);
+  await open(page);
+  await page.getByTestId("talk-to-buddy").click();
+  const sheet = page.getByTestId("buddy");
+  await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 0");
+  await expect(sheet.getByRole("button", { name: /Quiz me/ })).toBeDisabled();
+  expect(buddy.urlCalls).toBe(0);
 });
 
 test("a wrong quiz answer gets an amber hint and a second try, then the answer is shown", async ({ page }) => {

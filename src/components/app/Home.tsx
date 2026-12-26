@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
+import { Camera, Check, Keyboard, Mic, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
@@ -39,7 +39,7 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
-export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void }) {
+export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: () => void }) {
   const t = useT();
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
@@ -49,10 +49,13 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
     <main className="mx-auto max-w-4xl space-y-10 px-5 py-8 lg:py-12">
       <section className="flex items-center gap-4">
         <Sticker emoji={profile.avatar} size={84} />
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
         </div>
+        {onBuddy && (
+          <button className="chip shrink-0" onClick={onBuddy} data-testid="talk-to-buddy"><Mic size={18} strokeWidth={2.6} aria-hidden /> {t("buddy.talk")}</button>
+        )}
       </section>
 
       <section className="panel relative overflow-hidden p-6 sm:p-8">
