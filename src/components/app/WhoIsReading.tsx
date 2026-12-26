@@ -1,13 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, UserCog } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 
 /** Pick the child who is reading now. Each child keeps their own shelf and language. */
-export function WhoIsReading({ profiles, onPick, onAdd }: { profiles: Profile[]; onPick: (p: Profile) => void; onAdd: () => void }) {
+export function WhoIsReading({ profiles, onPick, onAdd, onGrownUps }: { profiles: Profile[]; onPick: (p: Profile) => void; onAdd: () => void; onGrownUps: () => void }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-4xl flex-col items-center justify-center px-5 py-10 text-center">
       <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp">साथी</span></span>
@@ -32,6 +32,7 @@ export function WhoIsReading({ profiles, onPick, onAdd }: { profiles: Profile[];
           </button>
         </li>
       </ul>
+      <button onClick={onGrownUps} className="mt-10 inline-flex items-center gap-2 font-bold text-muted hover:text-ink"><UserCog size={20} aria-hidden /> Grown-ups</button>
     </div>
   );
 }

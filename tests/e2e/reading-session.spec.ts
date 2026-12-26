@@ -374,3 +374,78 @@ test("the landing page leads into the app and to the demo video", async ({ page 
   await expect(page).toHaveURL(/\/read$/);
   await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
 });
+
+/** Opens the grown-ups' area from home and holds the lock for two seconds. */
+async function openGrownUps(page: Page) {
+  await page.getByRole("button", { name: "Grown-ups" }).first().click();
+  const lock = page.getByRole("button", { name: "Hold for two seconds to open" });
+  await lock.click(); // a quick tap is not enough
+  await expect(lock).toBeVisible();
+  await lock.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(2300);
+  await page.mouse.up();
+  await expect(page.getByRole("heading", { name: "Children" })).toBeVisible();
+}
+
+test("grown-ups can change a child and remove one, behind a hold-to-open gate", async ({ page }) => {
+  const mocks = await mockApi(page);
+  const RAVI = { id: "ravi", name: "Ravi", avatar: "🐼", language: "ta-IN", age: 6 };
+  await seed(page, [ASHA, RAVI], "asha");
+  await open(page);
+  // Asha reads one story, so removing her has something to take with it.
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await openGrownUps(page);
+  await expect(page.getByTestId("parent-child")).toHaveCount(2);
+  await expect(page.getByTestId("parent-child").first()).toContainText("1 story");
+
+  // Change Ravi: new name, Marathi at home.
+  await page.getByRole("button", { name: "Change Ravi" }).click();
+  await expect(page.getByRole("heading", { name: "Change Ravi" })).toBeVisible();
+  await page.getByPlaceholder("Aarav").fill("Ravi K");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("radio", { name: "मराठी" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("parent-child").nth(1)).toContainText("Ravi K");
+  await expect(page.getByTestId("parent-child").nth(1)).toContainText("मराठी");
+
+  // Remove Asha: asks first, then she and her story are gone, and Ravi K is the one reading.
+  await page.getByRole("button", { name: "Remove Asha" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Remove Asha and 1 story?");
+  await page.getByRole("button", { name: "Remove Asha", exact: true }).last().click();
+  await expect(page.getByTestId("parent-child")).toHaveCount(1);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kahani-saathi:profiles") ?? "[]"));
+  expect(saved.map((p: { name: string }) => p.name)).toEqual(["Ravi K"]);
+  await page.getByRole("button", { name: "Close the grown-ups' area" }).click();
+  await expect(page.getByRole("heading", { name: "Ravi K!" })).toBeVisible();
+  await expect(page.getByText("No stories yet")).toBeVisible();
+  expect(mocks.kitRequests).toHaveLength(1);
+});
+
+test("a backup saved on one phone restores the children and stories on another", async ({ page, browser }) => {
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await openGrownUps(page);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save a backup" }).click();
+  const file = await (await download).path();
+
+  // A fresh phone with a different child already on it.
+  const other = await browser.newPage();
+  await mockApi(other);
+  await seed(other, [{ id: "meera", name: "Meera", avatar: "🐼", language: "mr-IN", age: 7 }]);
+  await open(other);
+  await openGrownUps(other);
+  await other.getByTestId("restore-input").setInputFiles(file);
+  await expect(other.getByRole("status")).toHaveText("Restored 1 child and 1 story.");
+  await expect(other.getByTestId("parent-child")).toHaveCount(2);
+  // Restoring again adds nothing twice.
+  await other.getByTestId("restore-input").setInputFiles(file);
+  await expect(other.getByRole("status")).toHaveText("Restored 0 children and 0 stories.");
+  await other.close();
+});

@@ -22,7 +22,8 @@ export interface ShelfEntry {
 const KEY = "kahani-saathi:shelf";
 const MAX_ENTRIES = 60;
 
-async function all(): Promise<ShelfEntry[]> {
+/** Every story of every child on this phone (for backups). */
+export async function allEntries(): Promise<ShelfEntry[]> {
   try {
     return ((await get<ShelfEntry[]>(KEY)) ?? []).filter((e) => e && e.kit && e.id);
   } catch {
@@ -31,12 +32,12 @@ async function all(): Promise<ShelfEntry[]> {
 }
 
 export async function listShelf(profileId: string): Promise<ShelfEntry[]> {
-  return (await all()).filter((e) => e.profileId === profileId).sort((a, b) => b.createdAt - a.createdAt);
+  return (await allEntries()).filter((e) => e.profileId === profileId).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 /** Adds or replaces an entry (matched by id). */
 export async function saveEntry(entry: ShelfEntry): Promise<void> {
-  const rest = (await all()).filter((e) => e.id !== entry.id);
+  const rest = (await allEntries()).filter((e) => e.id !== entry.id);
   try {
     await set(KEY, [entry, ...rest].slice(0, MAX_ENTRIES));
   } catch {
@@ -46,4 +47,29 @@ export async function saveEntry(entry: ShelfEntry): Promise<void> {
 
 export function upsertInList(list: ShelfEntry[], entry: ShelfEntry): ShelfEntry[] {
   return [entry, ...list.filter((e) => e.id !== entry.id)].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Removes every story of one child (when a parent deletes the child). Returns how many went. */
+export async function deleteProfileEntries(profileId: string): Promise<number> {
+  const list = await allEntries();
+  const keep = list.filter((e) => e.profileId !== profileId);
+  try {
+    await set(KEY, keep);
+  } catch {
+    return 0;
+  }
+  return list.length - keep.length;
+}
+
+/** Adds stories from a backup; a story already on the phone (same id) is kept as it is. Returns how many were added. */
+export async function addEntries(entries: ShelfEntry[]): Promise<number> {
+  const list = await allEntries();
+  const have = new Set(list.map((e) => e.id));
+  const fresh = entries.filter((e) => !have.has(e.id));
+  try {
+    await set(KEY, [...list, ...fresh].sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_ENTRIES));
+  } catch {
+    return 0;
+  }
+  return fresh.length;
 }

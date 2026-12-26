@@ -5,9 +5,11 @@ import type { TraceEntry } from "@/lib/sarvam/client";
 import { ApiError, buildKit, scanPages, shrinkImage, type ScanProgress } from "@/lib/client/api";
 import { loadSettings, saveSettings, htmlLang } from "@/lib/client/settings";
 import { loadActiveId, loadProfiles, newProfile, saveActiveId, saveProfiles, type Profile } from "@/lib/client/profiles";
-import { listShelf, saveEntry, upsertInList, type ShelfEntry } from "@/lib/client/shelf";
+import { addEntries, allEntries, deleteProfileEntries, listShelf, saveEntry, upsertInList, type ShelfEntry } from "@/lib/client/shelf";
+import { BackupError, backupFileName, makeBackup, newProfiles, parseBackup } from "@/lib/client/backup";
 import { Onboarding } from "./Onboarding";
 import { WhoIsReading } from "./WhoIsReading";
+import { ParentArea } from "./ParentArea";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
 import { LanguageSheet } from "./LanguageSheet";
@@ -20,6 +22,8 @@ type Screen =
   | { name: "start" }
   | { name: "onboard" }
   | { name: "who" }
+  | { name: "parent" }
+  | { name: "edit"; profile: Profile }
   | { name: "home" }
   | { name: "snap"; typing?: boolean }
   | { name: "scanning"; progress: ScanProgress; photos: string[] }
@@ -39,6 +43,9 @@ export function KahaniApp() {
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "language" | "book">(null);
   const [seconds, setSeconds] = useState(0);
+  // The grown-ups' gate is opened once per visit.
+  const [parentUnlocked, setParentUnlocked] = useState(false);
+  const [storyCounts, setStoryCounts] = useState<Record<string, number>>({});
   // Every Sarvam call of this visit, kept for the "How it works" page.
   const trace = useRef<TraceEntry[]>([]);
   const addTrace = useCallback((t: TraceEntry[]) => void trace.current.push(...t), []);
@@ -93,6 +100,54 @@ export function KahaniApp() {
     saveProfiles(next);
   };
 
+  const openParent = async () => {
+    const counts: Record<string, number> = {};
+    for (const e of await allEntries()) counts[e.profileId] = (counts[e.profileId] ?? 0) + 1;
+    setStoryCounts(counts);
+    setScreen({ name: "parent" });
+  };
+
+  const removeProfile = async (p: Profile) => {
+    await deleteProfileEntries(p.id);
+    const next = profiles.filter((q) => q.id !== p.id);
+    setProfiles(next);
+    saveProfiles(next);
+    setStoryCounts(({ [p.id]: _gone, ...rest }) => rest);
+    if (p.id === activeId) {
+      const other = next[0] ?? null;
+      setActiveId(other?.id ?? null);
+      if (other) saveActiveId(other.id);
+      else window.localStorage.removeItem("kahani-saathi:active-profile");
+    }
+    if (next.length === 0) setScreen({ name: "onboard" });
+  };
+
+  const saveBackup = async () => {
+    const backup = makeBackup(profiles, await allEntries());
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = backupFileName();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const restoreBackup = async (file: File): Promise<string> => {
+    try {
+      const backup = parseBackup(await file.text());
+      const added = newProfiles(profiles, backup);
+      const next = [...profiles, ...added].slice(0, 8);
+      setProfiles(next);
+      saveProfiles(next);
+      const stories = await addEntries(backup.shelf);
+      if (profile) listShelf(profile.id).then(setShelf);
+      await openParent();
+      return `Restored ${added.length} ${added.length === 1 ? "child" : "children"} and ${stories} ${stories === 1 ? "story" : "stories"}.`;
+    } catch (err) {
+      return err instanceof BackupError ? err.message : "That backup couldn't be read.";
+    }
+  };
+
   const fail = (err: unknown, back: Screen) => {
     if (err instanceof ApiError) addTrace(err.trace);
     setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -143,17 +198,44 @@ export function KahaniApp() {
   };
 
   if (screen.name === "start") return <main className="min-h-dvh" />;
+  if (screen.name === "parent")
+    return (
+      <div data-ready>
+        <ParentArea
+          profiles={profiles}
+          storyCounts={storyCounts}
+          unlocked={parentUnlocked}
+          onUnlock={() => setParentUnlocked(true)}
+          onClose={() => setScreen(profile ? { name: "home" } : profiles.length ? { name: "who" } : { name: "onboard" })}
+          onAdd={() => setScreen({ name: "onboard" })}
+          onEdit={(p) => setScreen({ name: "edit", profile: p })}
+          onDelete={removeProfile}
+          onBackup={saveBackup}
+          onRestore={restoreBackup}
+        />
+      </div>
+    );
+  if (screen.name === "edit")
+    return (
+      <div data-ready>
+        <Onboarding
+          initial={{ name: screen.profile.name, avatar: screen.profile.avatar, language: screen.profile.language, age: screen.profile.age }}
+          onDone={(draft) => { updateProfile({ ...screen.profile, ...draft }); void openParent(); }}
+          onCancel={() => void openParent()}
+        />
+      </div>
+    );
   if (screen.name === "onboard" || !profile)
     return (
       <div data-ready>
         {screen.name === "who" && profiles.length > 0 ? (
-          <WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} />
+          <WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} onGrownUps={openParent} />
         ) : (
           <Onboarding onDone={addProfile} onCancel={profiles.length ? () => setScreen(profile ? { name: "home" } : { name: "who" }) : undefined} />
         )}
       </div>
     );
-  if (screen.name === "who") return <div data-ready><WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} /></div>;
+  if (screen.name === "who") return <div data-ready><WhoIsReading profiles={profiles} onPick={pick} onAdd={() => setScreen({ name: "onboard" })} onGrownUps={openParent} /></div>;
 
   return (
     <div data-ready>
@@ -167,6 +249,7 @@ export function KahaniApp() {
         onAdd={() => setScreen({ name: "onboard" })}
         onWho={() => setScreen({ name: "who" })}
         onLanguage={() => setSheet("language")}
+        onGrownUps={openParent}
       >
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 

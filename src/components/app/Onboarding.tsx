@@ -10,10 +10,14 @@ import { htmlLang } from "@/lib/client/settings";
 
 type Draft = Omit<Profile, "id">;
 
-/** Three short questions, one per screen, for a grown-up setting up a child: name + animal, home language, age. */
-export function Onboarding({ onDone, onCancel }: { onDone: (draft: Draft) => void; onCancel?: () => void }) {
+/**
+ * Three short questions, one per screen, for a grown-up setting up a child: name + animal, home language,
+ * age. With `initial`, the same questions change an existing child (from the grown-ups' area).
+ */
+export function Onboarding({ onDone, onCancel, initial }: { onDone: (draft: Draft) => void; onCancel?: () => void; initial?: Draft }) {
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<Draft>({ name: "", avatar: AVATARS[0], language: "hi-IN", age: 8 });
+  const [draft, setDraft] = useState<Draft>(initial ?? { name: "", avatar: AVATARS[0], language: "hi-IN", age: 8 });
+  const editing = !!initial;
   const name = draft.name.trim() || "your child";
 
   const back = () => (step === 0 ? onCancel?.() : setStep(step - 1));
@@ -50,7 +54,7 @@ export function Onboarding({ onDone, onCancel }: { onDone: (draft: Draft) => voi
           >
             {step === 0 && (
               <>
-                <h1 className="text-3xl font-extrabold">Who&apos;s reading tonight?</h1>
+                <h1 className="text-3xl font-extrabold">{editing ? `Change ${initial.name}` : "Who's reading tonight?"}</h1>
                 <label className="block space-y-2">
                   <span className="field-label">Child&apos;s first name</span>
                   <input className="input text-2xl font-bold" value={draft.name} maxLength={40} autoFocus placeholder="Aarav" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -91,7 +95,7 @@ export function Onboarding({ onDone, onCancel }: { onDone: (draft: Draft) => voi
                     <button key={a} role="radio" aria-checked={draft.age === a} onClick={() => setDraft({ ...draft, age: a })} className="chip h-16 justify-center rounded-2xl text-2xl font-extrabold">{a}</button>
                   ))}
                 </div>
-                <button className="btn btn-wide" onClick={() => onDone(draft)}>Start reading</button>
+                <button className="btn btn-wide" onClick={() => onDone({ ...draft, name: draft.name.trim() })}>{editing ? "Save" : "Start reading"}</button>
               </>
             )}
           </motion.section>
