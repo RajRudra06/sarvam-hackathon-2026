@@ -108,6 +108,13 @@ describe("GET /api/buddy/…/url", () => {
     expect((init.headers as Record<string, string>)["X-API-Key"]).toBe("test-key");
   });
 
+  it("answers whether the buddy is set up, for free", async () => {
+    expect(await (await call(["status"])).json()).toEqual({ ready: true });
+    delete process.env.SARVAM_AGENT_ORG_ID;
+    expect(await (await call(["status"])).json()).toEqual({ ready: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("says the buddy isn't set up when the agent's ids are missing", async () => {
     delete process.env.SARVAM_AGENT_APP_ID;
     const response = await call(URL_PATH);

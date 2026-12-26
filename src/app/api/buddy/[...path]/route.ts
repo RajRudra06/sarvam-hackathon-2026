@@ -14,6 +14,8 @@ const DEVICE = /^[a-z0-9-]{8,64}$/i;
  */
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
+  // GET /api/buddy/status → { ready }: whether the agent is set up (counts nothing, costs nothing).
+  if (path.length === 1 && path[0] === "status") return NextResponse.json({ ready: agentConfig() !== null }, { headers: { "cache-control": "no-store" } });
   if (path.at(-1) !== "url") return NextResponse.json({ error: "Not found." }, { status: 404 });
   const config = agentConfig();
   if (!config) return NextResponse.json({ error: "The voice buddy isn't set up yet." }, { status: 503 });
