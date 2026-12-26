@@ -15,6 +15,9 @@ export interface ShelfEntry {
   /** The page text, so the story can be retold in another language. */
   pages: string[];
   kit: PageKit;
+  /** The book this page belongs to (see books.ts), and its page number if a grown-up gave one. */
+  bookId?: string;
+  pageNumber?: number;
   taught?: { told: number; total: number };
   quiz?: { score: number; total: number };
 }
@@ -72,4 +75,16 @@ export async function addEntries(entries: ShelfEntry[]): Promise<number> {
     return 0;
   }
   return fresh.length;
+}
+
+/** Removes stories by id (a book's pages, when a grown-up removes the book). Returns how many went. */
+export async function deleteEntries(ids: string[]): Promise<number> {
+  const list = await allEntries();
+  const keep = list.filter((e) => !ids.includes(e.id));
+  try {
+    await set(KEY, keep);
+  } catch {
+    return 0;
+  }
+  return list.length - keep.length;
 }

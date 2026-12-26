@@ -100,6 +100,7 @@ async function snapAndConfirm(page: Page, name = "Asha") {
   await page.getByRole("button", { name: "Read this page" }).click();
   await expect(page.getByLabel("Text of page 1")).toHaveValue(PAGE_TEXT);
   await page.getByRole("button", { name: `Yes, tell ${name} the story` }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
   await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
 }
 
@@ -236,8 +237,10 @@ test("a typed page skips the scan, and a grown-up's fixes reach 105B", async ({ 
   await page.getByRole("button", { name: "Use this text" }).click();
   await page.getByLabel("Text of page 1").fill("Once upon a time a thirsty crow found a pitcher. (fixed by a parent)");
   await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
   await expect(page.getByTestId("greeting")).toBeVisible();
   expect(mocks.scanCalls).toBe(0);
+  expect(mocks.kitRequests[0].book).toBeUndefined();
   expect(mocks.kitRequests[0].pages).toEqual(["Once upon a time a thirsty crow found a pitcher. (fixed by a parent)"]);
 });
 
@@ -523,4 +526,54 @@ test("repeat after me: the hero reads the book's own sentence, the child says it
   // Then the event cards show the book's own sentence each event comes from.
   await page.getByRole("button", { name: "What happened?" }).click();
   await expect(page.getByTestId("book-line")).toContainText("very thirsty");
+});
+
+test("books: a page goes into a new book, the next page goes straight in with the story so far, and a grown-up can pick the hero", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+
+  // Page 1: "Is this from a book?" → a new book, named from the page's title line, page 1.
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await expect(page.getByRole("heading", { name: "Is this from a book?" })).toBeVisible();
+  await page.getByRole("button", { name: "A new book" }).click();
+  await expect(page.getByLabel("The book's name")).toHaveValue("The Thirsty Crow");
+  await page.getByLabel("Page number").fill("1");
+  await page.getByRole("button", { name: "Tell Asha the story" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  expect(mocks.kitRequests[0].book).toEqual({ title: "The Thirsty Crow", storySoFar: [], characters: [] });
+
+  // The shelf shows the book; its page shows the story so far.
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await page.getByRole("button", { name: "Open the book The Thirsty Crow" }).click();
+  await expect(page.getByRole("heading", { name: "The Thirsty Crow" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open page 1" })).toContainText(kit.events[0].childText);
+
+  // A grown-up picks the crow to tell the whole book.
+  await page.getByRole("button", { name: "For grown-ups" }).click();
+  await page.getByRole("radio", { name: new RegExp(kit.host) }).click();
+  await expect(page.getByRole("radio", { name: new RegExp(kit.host) })).toHaveAttribute("aria-checked", "true");
+
+  // Page 2 goes straight into the book (no question), numbered 2, and 105B hears page 1's events.
+  await page.getByRole("button", { name: "Read the next page" }).click();
+  await expect(page.getByTestId("next-book-page")).toHaveText("Page 2 of The Thirsty Crow");
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await expect(page.getByTestId("greeting")).toBeVisible();
+  expect(mocks.kitRequests[1].book).toEqual({ title: "The Thirsty Crow", storySoFar: kit.events.map((e) => e.text), characters: kit.characters.map((c) => c.name), hero: kit.host });
+
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await expect(page.getByRole("button", { name: "Open the book The Thirsty Crow" })).toContainText("2 pages");
+
+  // The book survives a reload, and a grown-up can remove it with its pages.
+  await page.reload();
+  await page.getByRole("button", { name: "Open the book The Thirsty Crow" }).click();
+  await page.getByRole("button", { name: "For grown-ups" }).click();
+  await page.getByRole("button", { name: "Remove this book" }).click();
+  await page.getByRole("button", { name: "Remove the book" }).click();
+  await expect(page.getByText("No stories yet.")).toBeVisible();
 });

@@ -13,9 +13,17 @@ const Body = z.object({
   childLanguage: z.string(),
   childAge: z.number().int(),
   bookLanguage: z.string(),
+  book: z
+    .object({
+      title: z.string().trim().min(1).max(120),
+      storySoFar: z.array(z.string().max(300)).max(24),
+      characters: z.array(z.string().max(60)).max(12),
+      hero: z.string().max(60).optional(),
+    })
+    .optional(),
 });
 
-/** POST /api/page-kit  { pages, childLanguage, childAge, bookLanguage } → { kit, attempts, trace } */
+/** POST /api/page-kit  { pages, childLanguage, childAge, bookLanguage, book? } → { kit, attempts, trace } */
 export async function POST(request: Request) {
   const trace: TraceEntry[] = [];
   try {

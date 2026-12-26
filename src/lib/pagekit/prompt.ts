@@ -9,6 +9,31 @@ export interface PageKitRequest {
   childAge: number;
   /** Language the book is written in, e.g. "en-IN", or "indic" if unknown. */
   bookLanguage: string;
+  /** When the page is from a book on the child's shelf: what came before it (see src/lib/client/books.ts). */
+  book?: BookContext;
+}
+
+/** What 105B is told about the book a page comes from. */
+export interface BookContext {
+  title: string;
+  /** What happened on the earlier pages, in order, one English line per event. */
+  storySoFar: string[];
+  /** Characters met on earlier pages (names as the earlier kits wrote them). */
+  characters: string[];
+  /** The hero a grown-up locked for this book: hosts every page. */
+  hero?: string;
+}
+
+/** The book part of the prompt: context for explaining, never content for this page's events or quiz. */
+function bookRules(book: BookContext, child: string): string {
+  const lines = [`This page is from the book "${book.title}".`];
+  if (book.storySoFar.length) {
+    lines.push(`What happened on the earlier pages, for context only:\n${book.storySoFar.map((l) => `- ${l}`).join("\n")}`);
+    lines.push("You may use the story so far in meaning and wonder, to explain this page (e.g. why a character does something). events, quiz, mixUp and hardWords still come only from this page.");
+  }
+  if (book.characters.length) lines.push(`Characters met earlier, already named in ${child}: ${book.characters.join(", ")}. Write the same names for them.`);
+  if (book.hero) lines.push(`The reader's chosen hero for this book is ${book.hero}: host must be exactly "${book.hero}". If ${book.hero} is not on this page, still add them to characters (from the story so far, "guide": false) and let them tell this page as the book's hero.`);
+  return lines.join("\n");
 }
 
 function shape(child: string): string {
@@ -52,7 +77,7 @@ Rules:
 9. quiz: 4 to 6 questions mixing "easy" and "tricky" and different kinds. 3 options each (2 for truefalse). answer is the index of the right option.
 10. nextHook: one playful line inviting the child to read the next page, without inventing what happens.
 11. Reply with only one JSON object of exactly this shape, and nothing else:
-${shape(child)}`;
+${shape(child)}${request.book ? `\n\n${bookRules(request.book, child)}` : ""}`;
 
   const pages = request.pages.map((text, i) => `--- Page ${i + 1} ---\n${text.trim()}`).join("\n\n");
   // Said last because, with reasoning off, the model otherwise drifts into the page's own language.

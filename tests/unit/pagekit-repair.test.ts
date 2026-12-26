@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrangeQuiz, BLACK_BIRD, crowSticker, repairPageKit } from "@/lib/pagekit/repair";
+import { arrangeQuiz, BLACK_BIRD, crowSticker, lockedHost, repairPageKit } from "@/lib/pagekit/repair";
 import { PageKitSchema, type PageKit, type QuizQuestion } from "@/lib/pagekit/schema";
 
 const crow = (): PageKit => PageKitSchema.parse(JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8")));
@@ -85,5 +85,14 @@ describe("crowSticker (after validation)", () => {
   });
   it("never touches characters that aren't birds", () => {
     expect(crowSticker(withBirds("🦊"), ["The fox looked at the crow."]).characters[0].emoji).toBe("🦊");
+  });
+});
+
+describe("lockedHost: a book's chosen hero hosts the page", () => {
+  it("moves the host to the locked hero when the kit has them, and leaves it otherwise", () => {
+    const kit = { ...crow(), characters: [...crow().characters, { name: "गौरैया", emoji: "🐦", role: "x" }], host: "गौरैया" };
+    expect(lockedHost(kit, crow().characters[0].name).host).toBe(crow().characters[0].name);
+    expect(lockedHost(kit, "शेर").host).toBe("गौरैया");
+    expect(lockedHost(kit, undefined).host).toBe("गौरैया");
   });
 });

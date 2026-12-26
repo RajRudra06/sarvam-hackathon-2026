@@ -16,6 +16,17 @@ describe("page kit prompt", () => {
     expect(user.content.indexOf("First page.")).toBeLessThan(user.content.indexOf("Second page."));
   });
 
+  it("gives a book page the story so far as context only, the names met earlier, and the locked hero", () => {
+    const book = { title: "Panchatantra", storySoFar: ["The crow was thirsty.", "The crow found a pitcher."], characters: ["कावळा"], hero: "कावळा" };
+    const [system] = buildPageKitMessages({ ...base, book });
+    expect(system.content).toContain('This page is from the book "Panchatantra".');
+    expect(system.content).toContain("- The crow was thirsty.\n- The crow found a pitcher.");
+    expect(system.content).toMatch(/events, quiz, mixUp and hardWords still come only from this page/);
+    expect(system.content).toContain('host must be exactly "कावळा"');
+    // A single page says nothing about books.
+    expect(buildPageKitMessages(base)[0].content).not.toMatch(/from the book/);
+  });
+
   it("asks for explanation rather than translation when the book is in the child's language", () => {
     const [system] = buildPageKitMessages({ ...base, bookLanguage: "mr-IN" });
     expect(system.content).toMatch(/already in the child's language/);

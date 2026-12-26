@@ -5,6 +5,7 @@ import { Camera, Keyboard } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
+import type { Book } from "@/lib/client/books";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 
@@ -17,8 +18,26 @@ function when(ts: number) {
   return days === 0 ? "Today" : days === 1 ? "Yesterday" : new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-/** Home: one big "read a new page" action, then the child's shelf of stories read so far. */
-export function Home({ profile, shelf, onNew, onType, onOpen }: { profile: Profile; shelf: ShelfEntry[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void }) {
+type ShelfItem = { kind: "page"; entry: ShelfEntry } | { kind: "book"; book: Book; latest: ShelfEntry; count: number };
+
+/** The shelf, newest first: a book shows once (where its newest page is), single pages as themselves. */
+function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
+  const byId = new Map(books.map((b) => [b.id, b]));
+  const seen = new Set<string>();
+  const items: ShelfItem[] = [];
+  for (const entry of shelf) {
+    const book = entry.bookId ? byId.get(entry.bookId) : undefined;
+    if (!book) items.push({ kind: "page", entry });
+    else if (!seen.has(book.id)) {
+      seen.add(book.id);
+      items.push({ kind: "book", book, latest: entry, count: shelf.filter((e) => e.bookId === book.id).length });
+    }
+  }
+  return items;
+}
+
+/** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
+export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void }) {
   const [hello, setHello] = useState("Hello");
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
@@ -51,7 +70,28 @@ export function Home({ profile, shelf, onNew, onType, onOpen }: { profile: Profi
           </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shelf.map((e) => {
+            {shelfItems(shelf, books).map((item) => {
+              if (item.kind === "book") {
+                const { book, latest, count } = item;
+                const host = book.hero ?? latest.kit.characters.find((c) => c.name === latest.kit.host) ?? latest.kit.characters[0];
+                return (
+                  <li key={book.id}>
+                    {/* Two pages peeking out under the card: a book holds several. */}
+                    <button onClick={() => onOpenBook(book)} className="panel mb-3 flex w-full items-center gap-4 p-4 text-left shadow-[0_6px_0_-2px_var(--color-surface-2),0_12px_0_-5px_var(--color-surface-3)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={`Open the book ${book.title}`}>
+                      <Sticker emoji={host.emoji} size={72} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-lg font-extrabold leading-snug">{book.title}</span>
+                        <span className="block truncate text-muted" lang={htmlLang(latest.language)}>{host.name}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                          <span className="rounded-full bg-lamp/15 px-2 font-bold text-lamp">📖 {count} {count === 1 ? "page" : "pages"}</span>
+                          <span className="text-faint">{when(latest.createdAt)}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              }
+              const e = item.entry;
               const host = e.kit.characters.find((c) => c.name === e.kit.host) ?? e.kit.characters[0];
               const lang = htmlLang(e.language);
               return (

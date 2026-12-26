@@ -73,4 +73,17 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     expect(kit.characters.filter((c) => c.guide).length).toBeLessThanOrEqual(1);
     expect(englishFields(kit)).toMatch(/rain|cloud|vapou?r/);
   });
+
+  it("a book's next page: the locked hero hosts even when not on the page, with the story so far as context", async () => {
+    const page = "Next morning, a little sparrow came to the same garden. She saw the pebbles in the pitcher and wondered who had put them there.";
+    const book = { title: "The Thirsty Crow", storySoFar: ["The crow was very thirsty.", "The crow dropped pebbles into a pitcher.", "The water rose and the crow drank it."], characters: ["कौआ"], hero: "कौआ" };
+    const started = Date.now();
+    const { kit, attempts } = await buildPageKit({ pages: [page], childLanguage: "hi-IN", childAge: 8, bookLanguage: "en-IN", book });
+    recordTiming("Sarvam 105B: page kit (book page 2, hero locked → hi-IN)", Date.now() - started, { attempts });
+    writeFileSync("test-results/pagekit-book-page2-hi-IN.json", JSON.stringify(kit, null, 2));
+    expect(kit.host).toBe("कौआ");
+    expect(kit.characters.map((c) => c.name)).toContain("कौआ");
+    // Events stay on this page: the sparrow, not the crow's drink from before.
+    expect(englishFields(kit)).toMatch(/sparrow/);
+  });
 });

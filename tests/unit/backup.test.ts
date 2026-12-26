@@ -11,7 +11,7 @@ const story = (id: string, profileId: string): ShelfEntry => ({ id, profileId, c
 
 describe("backup file", () => {
   it("round-trips children and their stories", () => {
-    const backup = parseBackup(JSON.stringify(makeBackup([asha, ravi], [story("s1", "asha"), story("s2", "ravi")], new Date("2026-12-26T10:00:00Z"))));
+    const backup = parseBackup(JSON.stringify(makeBackup([asha, ravi], [story("s1", "asha"), story("s2", "ravi")], [], new Date("2026-12-26T10:00:00Z"))));
     expect(backup.profiles).toEqual([asha, ravi]);
     expect(backup.shelf.map((e) => e.id)).toEqual(["s1", "s2"]);
     expect(backup.savedAt).toBe("2026-12-26T10:00:00.000Z");
@@ -36,5 +36,18 @@ describe("backup file", () => {
 
   it("restores only the children this phone doesn't have yet", () => {
     expect(newProfiles([asha], makeBackup([asha, ravi], []))).toEqual([ravi]);
+  });
+
+  it("keeps books and their pages, and turns a page whose book is missing into a page of its own", () => {
+    const book = { id: "b1", profileId: "asha", title: "The Thirsty Crow", createdAt: 1, hero: { name: "कौआ", emoji: "🐦‍⬛" } };
+    const raw = makeBackup([asha], [{ ...story("p1", "asha"), bookId: "b1", pageNumber: 3 }, { ...story("p2", "asha"), bookId: "gone", pageNumber: 4 }], [book, { ...book, id: "b2", title: "" }]);
+    const backup = parseBackup(JSON.stringify(raw));
+    expect(backup.books).toEqual([book]);
+    expect(backup.shelf.map((e) => [e.id, e.bookId, e.pageNumber])).toEqual([["p1", "b1", 3], ["p2", undefined, undefined]]);
+  });
+
+  it("reads a backup saved before books existed", () => {
+    const old = { app: "kahani-saathi", version: 1, savedAt: "x", profiles: [asha], shelf: [story("s1", "asha")] };
+    expect(parseBackup(JSON.stringify(old)).books).toEqual([]);
   });
 });

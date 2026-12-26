@@ -83,3 +83,13 @@ export function crowSticker(kit: PageKit, pages: string[]): PageKit {
   const bird = birds[0];
   return { ...kit, characters: kit.characters.map((c) => (c === bird ? { ...c, emoji: BLACK_BIRD } : c)) };
 }
+
+/**
+ * The hero a grown-up locked for a book hosts the page. 105B is told so; if it still picks another host
+ * but did add the locked hero to characters, the locked hero hosts anyway.
+ */
+export function lockedHost(kit: PageKit, hero?: string): PageKit {
+  if (!hero || kit.host === hero) return kit;
+  const match = kit.characters.find((c) => c.name.trim() === hero.trim());
+  return match ? { ...kit, host: match.name } : kit;
+}

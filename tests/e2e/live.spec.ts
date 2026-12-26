@@ -37,6 +37,10 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
   await page.getByRole("button", { name: "Read this page" }).click();
   await expect(page.getByLabel("Text of page 1")).toHaveValue(/thirsty/i, { timeout: 60_000 });
   await page.getByRole("button", { name: "Yes, tell Meera the story" }).click();
+  // It's from a book: the title is taken from the page's first line.
+  await page.getByRole("button", { name: "A new book" }).click();
+  await expect(page.getByLabel("The book's name")).toHaveValue(/thirsty crow/i);
+  await page.getByRole("button", { name: "Tell Meera the story" }).click();
 
   // The hero greets Meera in Marathi, and Bulbul speaks it by itself.
   const greeting = page.getByTestId("greeting");

@@ -5,7 +5,8 @@ import type { TraceEntry } from "@/lib/sarvam/client";
 import { ApiError, buildKit, scanPages, shrinkImage, type ScanProgress } from "@/lib/client/api";
 import { loadSettings, saveSettings, htmlLang } from "@/lib/client/settings";
 import { loadActiveId, loadProfiles, newProfile, saveActiveId, saveProfiles, type Profile } from "@/lib/client/profiles";
-import { addEntries, allEntries, deleteProfileEntries, listShelf, saveEntry, upsertInList, type ShelfEntry } from "@/lib/client/shelf";
+import { addEntries, allEntries, deleteEntries, deleteProfileEntries, listShelf, saveEntry, upsertInList, type ShelfEntry } from "@/lib/client/shelf";
+import { addBooks, allBooks, bookContext, bookPages, deleteBooks, listBooks, nextPageNumber, saveBook, suggestTitle, type Book } from "@/lib/client/books";
 import { BackupError, backupFileName, makeBackup, newProfiles, parseBackup } from "@/lib/client/backup";
 import { Onboarding } from "./Onboarding";
 import { WhoIsReading } from "./WhoIsReading";
@@ -16,6 +17,8 @@ import { LanguageSheet } from "./LanguageSheet";
 import { Snap } from "./Snap";
 import { Working } from "./Working";
 import { CheckPage } from "./CheckPage";
+import { BookPicker, type BookChoice } from "./BookPicker";
+import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
 
 type Screen =
@@ -28,6 +31,8 @@ type Screen =
   | { name: "snap"; typing?: boolean }
   | { name: "scanning"; progress: ScanProgress; photos: string[] }
   | { name: "check"; pages: string[]; bookLanguage: string; photos: string[] }
+  | { name: "which-book"; pages: string[]; bookLanguage: string }
+  | { name: "book"; bookId: string }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
   | { name: "story"; entry: ShelfEntry };
 
@@ -39,6 +44,9 @@ export function KahaniApp() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: "start" });
   const [shelf, setShelf] = useState<ShelfEntry[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
+  // Set when the next page snapped belongs to a book already (its "Read the next page"): no need to ask.
+  const [nextBook, setNextBook] = useState<{ bookId: string; pageNumber?: number } | null>(null);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "language" | "book">(null);
@@ -69,7 +77,9 @@ export function KahaniApp() {
   };
 
   useEffect(() => {
-    if (profile) listShelf(profile.id).then(setShelf);
+    if (!profile) return;
+    listShelf(profile.id).then(setShelf);
+    listBooks(profile.id).then(setBooks);
   }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = screen.name === "scanning" || screen.name === "building";
@@ -109,6 +119,7 @@ export function KahaniApp() {
 
   const removeProfile = async (p: Profile) => {
     await deleteProfileEntries(p.id);
+    await deleteBooks({ profileId: p.id });
     const next = profiles.filter((q) => q.id !== p.id);
     setProfiles(next);
     saveProfiles(next);
@@ -123,7 +134,7 @@ export function KahaniApp() {
   };
 
   const saveBackup = async () => {
-    const backup = makeBackup(profiles, await allEntries());
+    const backup = makeBackup(profiles, await allEntries(), await allBooks());
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -140,7 +151,11 @@ export function KahaniApp() {
       setProfiles(next);
       saveProfiles(next);
       const stories = await addEntries(backup.shelf);
-      if (profile) listShelf(profile.id).then(setShelf);
+      await addBooks(backup.books);
+      if (profile) {
+        listShelf(profile.id).then(setShelf);
+        listBooks(profile.id).then(setBooks);
+      }
       await openParent();
       return `Restored ${added.length} ${added.length === 1 ? "child" : "children"} and ${stories} ${stories === 1 ? "story" : "stories"}.`;
     } catch (err) {
@@ -169,18 +184,25 @@ export function KahaniApp() {
     }
   };
 
-  /** Writes the story kit in the child's language. With `entryId`, retells an existing shelf story. */
-  const build = async (pages: string[], pageLanguage: string, language: string, entryId?: string) => {
+  /**
+   * Writes the story kit in the child's language. With `entryId`, retells an existing shelf story. With
+   * `place`, the page goes into that book, and 105B hears the story so far.
+   */
+  const build = async (pages: string[], pageLanguage: string, language: string, entryId?: string, place?: { book: Book; pageNumber?: number }) => {
     if (!profile) return;
     setError(null);
     setScreen({ name: "building", pages, bookLanguage: pageLanguage, entryId });
+    const old = shelf.find((e) => e.id === entryId);
+    const book = place?.book ?? books.find((b) => b.id === old?.bookId);
+    const pageNumber = place ? place.pageNumber : old?.pageNumber;
     try {
-      const result = await buildKit({ pages, childLanguage: language, childAge: profile.age, bookLanguage: pageLanguage });
+      const context = book ? bookContext(book, shelf, { entryId, pageNumber }) : undefined;
+      const result = await buildKit({ pages, childLanguage: language, childAge: profile.age, bookLanguage: pageLanguage, ...(context ? { book: context } : {}) });
       addTrace(result.trace);
-      const old = shelf.find((e) => e.id === entryId);
       const entry: ShelfEntry = old
         ? { ...old, language, kit: result.kit, taught: undefined, quiz: undefined }
-        : { id: newId(), profileId: profile.id, createdAt: Date.now(), language, bookLanguage: pageLanguage, pages, kit: result.kit };
+        : { id: newId(), profileId: profile.id, createdAt: Date.now(), language, bookLanguage: pageLanguage, pages, kit: result.kit, ...(book ? { bookId: book.id, pageNumber } : {}) };
+      setNextBook(null);
       setShelf((list) => upsertInList(list, entry));
       void saveEntry(entry);
       setScreen({ name: "story", entry });
@@ -188,6 +210,53 @@ export function KahaniApp() {
       fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [] });
     }
   };
+
+  /** After "Is this the page?": straight on for a book's next page, else ask whether it is from a book. */
+  const confirmPage = (pages: string[], pageLanguage: string) => {
+    if (!profile) return;
+    const book = nextBook && books.find((b) => b.id === nextBook.bookId);
+    if (book) return void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: nextBook!.pageNumber });
+    setScreen({ name: "which-book", pages, bookLanguage: pageLanguage });
+  };
+
+  const chooseBook = async (choice: BookChoice | null, pages: string[], pageLanguage: string) => {
+    if (!profile) return;
+    if (!choice) return void build(pages, pageLanguage, profile.language);
+    let book = books.find((b) => b.id === choice.bookId);
+    if (!book && choice.newTitle) {
+      book = { id: newId(), profileId: profile.id, title: choice.newTitle, createdAt: Date.now() };
+      setBooks((list) => [book!, ...list]);
+      await saveBook(book);
+    }
+    if (book) void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: choice.pageNumber });
+  };
+
+  const updateBook = (book: Book) => {
+    setBooks((list) => list.map((b) => (b.id === book.id ? book : b)));
+    void saveBook(book);
+  };
+
+  const removeBook = async (book: Book) => {
+    const ids = shelf.filter((e) => e.bookId === book.id).map((e) => e.id);
+    await deleteEntries(ids);
+    await deleteBooks({ ids: [book.id] });
+    setShelf((list) => list.filter((e) => !ids.includes(e.id)));
+    setBooks((list) => list.filter((b) => b.id !== book.id));
+    setScreen({ name: "home" });
+  };
+
+  /** Snap the next page of a book: it goes straight into that book, numbered after the last. */
+  const snapForBook = (bookId: string, pageNumber?: number) => {
+    setError(null);
+    setNextBook({ bookId, pageNumber: pageNumber ?? nextPageNumber(bookId, shelf) });
+    setScreen({ name: "snap" });
+  };
+  const snapNew = (typing?: boolean) => {
+    setError(null);
+    setNextBook(null);
+    setScreen({ name: "snap", typing });
+  };
+  const bookFor = (bookId?: string) => books.find((b) => b.id === bookId);
 
   const changeLanguage = (code: string) => {
     setSheet(null);
@@ -243,7 +312,7 @@ export function KahaniApp() {
         profile={profile}
         profiles={profiles}
         mode={screen.name === "home" ? "app" : "focus"}
-        onNew={() => { setError(null); setScreen({ name: "snap" }); }}
+        onNew={() => snapNew()}
         onHome={() => { setError(null); setScreen({ name: "home" }); }}
         onPick={pick}
         onAdd={() => setScreen({ name: "onboard" })}
@@ -254,9 +323,26 @@ export function KahaniApp() {
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
         {screen.name === "home" && (
-          <Home profile={profile} shelf={shelf} onNew={() => setScreen({ name: "snap" })} onType={() => setScreen({ name: "snap", typing: true })} onOpen={(entry) => setScreen({ name: "story", entry })} />
+          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} />
         )}
 
+        {screen.name === "book" && bookFor(screen.bookId) && (
+          <BookView
+            book={bookFor(screen.bookId)!}
+            pages={bookPages(screen.bookId, shelf)}
+            onOpen={(entry) => setScreen({ name: "story", entry })}
+            onNextPage={() => snapForBook(screen.bookId)}
+            onHero={(hero) => updateBook({ ...bookFor(screen.bookId)!, hero })}
+            onRemove={() => void removeBook(bookFor(screen.bookId)!)}
+            onBack={() => setScreen({ name: "home" })}
+          />
+        )}
+
+        {screen.name === "snap" && nextBook && bookFor(nextBook.bookId) && (
+          <p className="mx-5 mt-5 text-center text-muted" data-testid="next-book-page">
+            {nextBook.pageNumber ? `Page ${nextBook.pageNumber} of ` : "The next page of "}<b className="text-ink">{bookFor(nextBook.bookId)!.title}</b>
+          </p>
+        )}
         {screen.name === "snap" && (
           <Snap
             bookLanguage={bookLanguage}
@@ -271,7 +357,19 @@ export function KahaniApp() {
         {screen.name === "scanning" && <Working stage="read" photo={screen.photos[0]} seconds={seconds} />}
 
         {screen.name === "check" && (
-          <CheckPage pages={screen.pages} photos={screen.photos} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages) => build(pages, screen.bookLanguage, profile.language)} onBack={() => setScreen({ name: "snap" })} />
+          <CheckPage pages={screen.pages} photos={screen.photos} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages) => confirmPage(pages, screen.bookLanguage)} onBack={() => setScreen({ name: "snap" })} />
+        )}
+
+        {screen.name === "which-book" && (
+          <BookPicker
+            books={books}
+            pageCounts={Object.fromEntries(books.map((b) => [b.id, shelf.filter((e) => e.bookId === b.id).length]))}
+            suggestedTitle={suggestTitle(screen.pages)}
+            nextPage={(id) => nextPageNumber(id, shelf)}
+            childName={profile.name}
+            onChoose={(choice) => void chooseBook(choice, screen.pages, screen.bookLanguage)}
+            onBack={() => setScreen({ name: "check", pages: screen.pages, bookLanguage: screen.bookLanguage, photos: [] })}
+          />
         )}
 
         {screen.name === "building" && <Working stage="write" seconds={seconds} />}
@@ -288,7 +386,7 @@ export function KahaniApp() {
               void saveEntry(entry);
             }}
             onExit={() => setScreen({ name: "home" })}
-            onNextPage={() => setScreen({ name: "snap" })}
+            onNextPage={() => (screen.entry.bookId && bookFor(screen.entry.bookId) ? snapForBook(screen.entry.bookId, screen.entry.pageNumber ? screen.entry.pageNumber + 1 : undefined) : snapNew())}
             onLanguage={() => setSheet("language")}
           />
         )}

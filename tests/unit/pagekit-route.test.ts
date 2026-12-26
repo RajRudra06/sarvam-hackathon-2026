@@ -24,6 +24,14 @@ describe("POST /api/page-kit", () => {
     expect(await response.json()).toMatchObject({ kit: { title: "T" }, attempts: 1 });
   });
 
+  it("passes a book's context on to the kit, and refuses a book with no title", async () => {
+    buildPageKit.mockResolvedValue({ kit: { title: "T" }, attempts: 1 });
+    const book = { title: "Panchatantra", storySoFar: ["The crow was thirsty."], characters: [], hero: "कौआ" };
+    expect((await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN", book })).status).toBe(200);
+    expect(buildPageKit.mock.calls[0][0]).toMatchObject({ book });
+    expect((await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN", book: { ...book, title: " " } })).status).toBe(400);
+  });
+
   it("refuses a body with missing fields as 400", async () => {
     const response = await post({ pages: ["p"] });
     expect(response.status).toBe(400);
