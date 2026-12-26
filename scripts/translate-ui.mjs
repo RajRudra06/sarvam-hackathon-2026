@@ -6,6 +6,7 @@
  *   node scripts/translate-ui.mjs                 # every language, only strings that are new or changed
  *   node scripts/translate-ui.mjs --only hi-IN    # one language
  *   node scripts/translate-ui.mjs --force         # translate everything again
+ *   node scripts/translate-ui.mjs --engine 105b   # new strings by Sarvam 105B (one call per language)
  *
  * Why it works the way it does (tried live, 26 Dec):
  * - sarvam-translate:v1, not Mayura: it keeps one line per string, so ~40 strings go in one request,
@@ -44,6 +45,12 @@ const force = args.includes("--force");
 // --keys a,b: send these strings to Sarvam 105B even if the back-check passed (for languages without
 // hand fixes). Back-translation can't see a missing case ending: "teach {name}" reads fine in English.
 const forceKeys = args.includes("--keys") ? args[args.indexOf("--keys") + 1].split(",") : [];
+// --engine 105b (27 Dec): new strings are written by Sarvam 105B, one call per language, with no
+// back-check. Credits were short: Sarvam Translate costs ₹2 per 1,000 characters each way, so a handful of
+// new strings in 10 languages, checked both ways, cost about ₹20; 105B costs well under ₹1 for all of
+// them. It already wrote the repairs below. A string that loses a placeholder, leaves the language's
+// script or says "heroine" is left out (the test then fails), never shipped.
+const with105B = args.includes("--engine") && args[args.indexOf("--engine") + 1] === "105b";
 
 const env = readFileSync(join(ROOT, ".env"), "utf8");
 const KEY = /^SARVAM_API_KEY=(.+)$/m.exec(env)?.[1]?.trim();
@@ -64,24 +71,25 @@ function inScript(text, target) {
   return letters.length === 0 || own.length / letters.length >= 0.6;
 }
 
-/** Sarvam 105B fixes flagged strings, knowing where each one appears. Returns { key: fixed }. */
 const GLOSSARY = JSON.parse(readFileSync(join(ROOT, "src/lib/i18n/glossary.json"), "utf8"));
 /** True if a string calls the hero a heroine (see src/lib/i18n/glossary.json). */
 const saysHeroine = (value, target) => (GLOSSARY.heroine[target] ?? []).some((w) => value.includes(w));
 
-async function repairWith105B(target, rows) {
+/** The house rules for the app's words in `language`, shared by the 105B writer and the 105B repairer. */
+function houseRules(target) {
   const language = LANGUAGE_NAMES[target];
   const hero = GLOSSARY.hero[target];
-  const system = `You fix the ${language} translation of the buttons and labels of Kahani Saathi, a bedtime reading app for Indian children aged 5 to 11. Each item has its key (the part before the dot says the screen: common, onboard, home, snap, check, picker, book, parent, sheet, story, hear, events, words, repeat, play, quiz, teach, done, error), the English, the current ${language}, and that ${language} translated back to English.
-Rules:
-- If the current ${language} already means the English (the back-translation is only a synonym), return it unchanged.
-- If the meaning is wrong, write a better one. Short labels are buttons: "Listen" means listen to the voice; "Back" means go back; "Keep" means don't delete.
+  return `- Short labels are buttons: "Listen" means listen to the voice; "Back" means go back; "Keep" means don't delete.
 - Talk to the child informally (keys starting story, hear, events, words, repeat, play, quiz, teach, done, home, snap, working, meet). Talk to the parent politely (parent, picker, book, check, sheet, onboard, error).
 - Use everyday spoken ${language} a family uses at home, not textbook words. Common English words families use (page, quiz, hero, photo, app) may stay in ${language} script.
 - "hero" means the story's main character: any gender, and often an animal (a crow, a fox). Write it as ${hero}, the everyday borrowed word, never a word for "heroine" (${(GLOSSARY.heroine[target] ?? []).join(", ")}), and keep the verbs and pronouns about the hero gender-neutral (as for an animal, or a respectful plural).
 - Keep every {placeholder} exactly as it is, in braces, in English. A {name} or {host} is a person or animal's name: put it where your language's word order wants it and add the case ending it needs right after the brace (for "Teach {name}", write the equivalent of "teach to {name}", e.g. Hindi "{name} को सिखाओ"). {told} and {total} are numbers.
-Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
-  const user = JSON.stringify(rows.map((r) => ({ key: r.key, english: r.en, current: r.translated, back: r.back })), null, 1);
+- Product names (Sarvam, Dictate, Bulbul, Saaras, Prism, Gemma, Token Factory, Voice Agents) stay as they are, in Latin letters.`;
+}
+
+/** One Sarvam 105B call: a system prompt and a JSON list in, a JSON object { key: text } out. */
+async function ask105B(system, rows) {
+  const user = JSON.stringify(rows, null, 1);
   calls++;
   const response = await fetch("https://api.sarvam.ai/v2/chat/completions", {
     method: "POST",
@@ -98,6 +106,28 @@ Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
   } catch {
     return {};
   }
+}
+
+/** Sarvam 105B fixes flagged strings, knowing where each one appears. Returns { key: fixed }. */
+async function repairWith105B(target, rows) {
+  const language = LANGUAGE_NAMES[target];
+  const system = `You fix the ${language} translation of the buttons and labels of Kahani Saathi, a bedtime reading app for Indian children aged 4 to 12. Each item has its key (the part before the dot says the screen: common, onboard, home, snap, check, picker, book, parent, sheet, story, hear, events, words, repeat, play, quiz, teach, done, error, about, buddy), the English, the current ${language}, and that ${language} translated back to English.
+Rules:
+- If the current ${language} already means the English (the back-translation is only a synonym), return it unchanged.
+- If the meaning is wrong, write a better one.
+${houseRules(target)}
+Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
+  return ask105B(system, rows.map((r) => ({ key: r.key, english: r.en, current: r.translated, back: r.back })));
+}
+
+/** Sarvam 105B writes new strings (--engine 105b). Returns { key: text }. */
+async function writeWith105B(target, keys) {
+  const language = LANGUAGE_NAMES[target];
+  const system = `You translate the buttons and labels of Kahani Saathi, a bedtime reading app for Indian children aged 4 to 12, from English into ${language}. Each item has its key (the part before the dot says the screen: common, onboard, home, snap, check, picker, book, parent, sheet, story, hear, events, words, repeat, play, quiz, teach, done, error, about, buddy) and the English.
+Rules:
+${houseRules(target)}
+Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
+  return ask105B(system, keys.map((key) => ({ key, english: en[key] })));
 }
 async function translate(text, source, target) {
   for (let attempt = 1; ; attempt++) {
@@ -174,7 +204,19 @@ async function run(target) {
   const sources = force ? {} : readJson(sourceFile);
   const todo = Object.keys(en).filter((k) => strings[k] === undefined || sources[k] !== en[k]);
   const failed = [];
-  if (todo.length) {
+  if (todo.length && with105B) {
+    const written = await writeWith105B(target, todo);
+    for (const key of todo) {
+      const value = typeof written[key] === "string" ? written[key].trim() : "";
+      if (!value || JSON.stringify(placeholders(value)) !== JSON.stringify(placeholders(en[key])) || !inScript(value, target) || saysHeroine(value, target)) {
+        failed.push(key);
+        delete strings[key];
+        continue;
+      }
+      strings[key] = value;
+      sources[key] = en[key];
+    }
+  } else if (todo.length) {
     const result = await translateLines(todo.map((k) => protect(en[k], stand(k))), "en-IN", target);
     for (const [i, key] of todo.entries()) {
       const names = placeholders(en[key]);
@@ -197,7 +239,7 @@ async function run(target) {
     }
   }
   // Back-check the strings translated now.
-  const checked = (repair ? Object.keys(en) : todo).filter((k) => strings[k] !== undefined && !(fixes[target] ?? {})[k]);
+  const checked = with105B ? [] : (repair ? Object.keys(en) : todo).filter((k) => strings[k] !== undefined && !(fixes[target] ?? {})[k]);
   const back = checked.length ? await translateLines(checked.map((k) => protect(strings[k], stand(k))), target, "en-IN") : [];
   const drifted = checked
     .map((k, i) => ({ key: k, en: en[k], translated: strings[k], back: back[i] ?? "", score: Number(overlap(protect(en[k], stand(k)), back[i] ?? "").toFixed(2)) }))
@@ -235,4 +277,4 @@ for (let i = 0; i < only.length; i += 2) {
 mkdirSync(join(ROOT, "test-results"), { recursive: true });
 writeFileSync(join(ROOT, "test-results/i18n-backcheck.json"), JSON.stringify(report, null, 2));
 console.table(report.map((r) => ({ language: r.target, translated: r.translated, failed: r.failed.length, "drifted (back-check < 50%)": r.drifted.length, "repaired by 105B": r.repaired.length, "still 'heroine'": r.stillHeroine.length })));
-console.log(`${calls} Sarvam Translate calls. Drifts listed in test-results/i18n-backcheck.json`);
+console.log(`${calls} Sarvam ${with105B ? "105B" : "Translate"} calls. Drifts listed in test-results/i18n-backcheck.json`);
