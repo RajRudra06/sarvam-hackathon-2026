@@ -3,10 +3,10 @@
   "characters": [{ "name": "कौआ", "emoji": "🐦‍⬛", "role": "एक प्यासा कौआ जो हार नहीं मानता" }],
   "host": "कौआ",
   "events": [
-    { "id": "e1", "text": "The crow was very thirsty and looked for water.", "childText": "कौआ बहुत प्यासा था और पानी ढूँढ रहा था।", "emoji": "🥵", "askBack": "Why was the crow flying here and there?" },
-    { "id": "e2", "text": "He found a pitcher with a little water at the bottom.", "childText": "उसे एक घड़ा मिला, जिसमें नीचे थोड़ा सा पानी था।", "emoji": "🏺", "askBack": "What did the crow find in the garden?" },
-    { "id": "e3", "text": "He dropped pebbles into the pitcher one by one.", "childText": "उसने एक-एक करके घड़े में कंकड़ डाले।", "emoji": "🪨", "askBack": "What did the crow put into the pitcher?" },
-    { "id": "e4", "text": "The water rose, and the crow drank it and flew away.", "childText": "पानी ऊपर आ गया, कौए ने पानी पिया और उड़ गया।", "emoji": "💧", "askBack": "What happened when the water came up?" }
+    { "id": "e1", "text": "The crow was very thirsty and looked for water.", "childText": "कौआ बहुत प्यासा था और पानी ढूँढ रहा था।", "emoji": "🥵", "askBack": "Why was the crow flying here and there?", "askBackHome": "कौआ इधर-उधर क्यों उड़ रहा था?" },
+    { "id": "e2", "text": "He found a pitcher with a little water at the bottom.", "childText": "उसे एक घड़ा मिला, जिसमें नीचे थोड़ा सा पानी था।", "emoji": "🏺", "askBack": "What did the crow find in the garden?", "askBackHome": "कौए को बगीचे में क्या मिला?" },
+    { "id": "e3", "text": "He dropped pebbles into the pitcher one by one.", "childText": "उसने एक-एक करके घड़े में कंकड़ डाले।", "emoji": "🪨", "askBack": "What did the crow put into the pitcher?", "askBackHome": "कौए ने घड़े में क्या डाला?" },
+    { "id": "e4", "text": "The water rose, and the crow drank it and flew away.", "childText": "पानी ऊपर आ गया, कौए ने पानी पिया और उड़ गया।", "emoji": "💧", "askBack": "What happened when the water came up?", "askBackHome": "जब पानी ऊपर आया तो क्या हुआ?" }
   ],
   "hardWords": [
     { "word": "pitcher", "meaning": "घड़ा, पानी रखने का बर्तन" },

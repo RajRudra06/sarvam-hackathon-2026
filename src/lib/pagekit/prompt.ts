@@ -14,9 +14,9 @@ export interface PageKitRequest {
 function shape(child: string): string {
   return `{
   "title": "<the title as written in the book>",
-  "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji>", "role": "<who they are, in ${child}>" }],
+  "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji showing exactly this animal or person>", "role": "<who they are, in ${child}>" }],
   "host": "<exactly one of characters[].name>",
-  "events": [{ "id": "e1", "text": "<ENGLISH, one sentence, at most 15 words>", "childText": "<the same event, in ${child}>", "emoji": "<one emoji>", "askBack": "<ENGLISH question about this event>" }],
+  "events": [{ "id": "e1", "text": "<ENGLISH, one sentence, at most 15 words>", "childText": "<the same event, in ${child}>", "emoji": "<one emoji>", "askBack": "<ENGLISH question about this event>", "askBackHome": "<the same question, in ${child}>" }],
   "hardWords": [{ "word": "<the word as written in the book>", "meaning": "<simple meaning, in ${child}>" }],
   "greeting": "<in ${child}>",
   "explanation": "<in ${child}>",
@@ -37,23 +37,24 @@ export function buildPageKitMessages(request: PageKitRequest): ChatMessage[] {
 Rules:
 1. Use ONLY what is on the page(s). Never add events, characters or facts that are not there, and never reveal what happens after the page.
 2. Write every character's name and role, greeting, explanation, every childText, every hardWords meaning, mixUp, every quiz question and option, and nextHook in ${child}, in the simple everyday spoken style a parent uses at home with a ${age}-year-old. Keep common English school words where that is natural. Use the ${child} script.
-3. Write events[].text and events[].askBack in simple English. Each events[].text is ONE short sentence in your own words (at most 15 words), never copied from the page.
+3. Write events[].text and events[].askBack in simple English. Each events[].text is ONE short sentence in your own words (at most 15 words), never copied from the page. events[].askBack is a question a parent can ask the child about that event; events[].askBackHome is the same question in ${child}, for a parent who does not read English.
 4. events: 3 to 6 of the most important things that happen, in story order, one sentence each, ids "e1", "e2", ...
-5. host: just the NAME of the main character (an animal or person on the page), copied exactly from characters[].name, e.g. "Crow". Never a sentence. greeting and explanation are spoken by the host in the first person ("I"), warm and playful, never scary. The explanation retells the page simply in 3 to 5 short sentences.
-6. hardWords: up to 6 words from the page that a ${age}-year-old may not know, each with a simple meaning in ${child}. ${
+5. Each character's emoji shows exactly that animal or person. A crow has no emoji of its own: use 🐦‍⬛ (black bird) for a crow, never 🦅.
+6. host: just the NAME of the main character (an animal or person on the page), copied exactly from characters[].name, e.g. "Crow". Never a sentence. greeting and explanation are spoken by the host in the first person ("I"), warm and playful, never scary. The explanation retells the page simply in 3 to 5 short sentences.
+7. hardWords: up to 6 words from the page that a ${age}-year-old may not know, each with a simple meaning in ${child}. ${
     sameLanguage
       ? "The book is already in the child's language, so explain the meaning simply rather than translating."
       : `Keep each word as written in the book (${book}).`
   }
-7. mixUp: the host retells one real detail wrongly, in a funny way, as a question to the child (e.g. "So I threw the stones at a lion, right?"). wrongDetail and correctDetail are a few words each, in ${child}.
-8. quiz: 4 to 6 questions mixing "easy" and "tricky" and different kinds. 3 options each (2 for truefalse). answer is the index of the right option.
-9. nextHook: one playful line inviting the child to read the next page, without inventing what happens.
-10. Reply with only one JSON object of exactly this shape, and nothing else:
+8. mixUp: the host retells one real detail wrongly, in a funny way, as a question to the child (e.g. "So I threw the stones at a lion, right?"). wrongDetail and correctDetail are a few words each, in ${child}.
+9. quiz: 4 to 6 questions mixing "easy" and "tricky" and different kinds. 3 options each (2 for truefalse). answer is the index of the right option.
+10. nextHook: one playful line inviting the child to read the next page, without inventing what happens.
+11. Reply with only one JSON object of exactly this shape, and nothing else:
 ${shape(child)}`;
 
   const pages = request.pages.map((text, i) => `--- Page ${i + 1} ---\n${text.trim()}`).join("\n\n");
   // Said last because, with reasoning off, the model otherwise drifts into the page's own language.
-  const reminder = `Remember: the page${request.pages.length > 1 ? "s are" : " is"} in ${book}, but write every child-facing field in ${child}, including the characters' names (write each name the way a ${child} speaker would), and events[].text and events[].askBack in English. Reply with only the JSON object.`;
+  const reminder = `Remember: the page${request.pages.length > 1 ? "s are" : " is"} in ${book}, but write every child-facing field in ${child}, including the characters' names (write each name the way a ${child} speaker would) and events[].askBackHome, and events[].text and events[].askBack in English. Reply with only the JSON object.`;
   return [
     { role: "system", content: system },
     { role: "user", content: `${pages}\n\n${reminder}` },

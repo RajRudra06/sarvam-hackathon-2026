@@ -40,6 +40,21 @@ describe("languageIssues", () => {
     expect(languageIssues(kit, "hi-IN")).toEqual([{ field: "events[].askBack", message: "must be written in English; 1 of 4 are not" }]);
   });
 
+  it("needs each parent question in the home language too (a parent who can't read English)", () => {
+    const missing = hindiKit();
+    missing.events[0] = { ...missing.events[0], askBackHome: undefined };
+    expect(languageIssues(missing, "hi-IN")).toEqual([{ field: "events[].askBackHome", message: "must be written in Hindi (Devanagari script); 1 of 4 are not" }]);
+    const english = hindiKit();
+    english.events[2] = { ...english.events[2], askBackHome: "What did the crow put in the pot?" };
+    expect(languageIssues(english, "hi-IN").map((i) => i.field)).toEqual(["events[].askBackHome"]);
+  });
+
+  it("still loads a kit saved before parent questions were translated", () => {
+    const old = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8"));
+    for (const e of old.events) delete e.askBackHome;
+    expect(PageKitSchema.safeParse(old).success).toBe(true);
+  });
+
   it("checks an English-speaking child's fields for Latin letters", () => {
     expect(languageIssues(hindiKit(), "en-IN").map((i) => i.field)).toContain("explanation");
   });

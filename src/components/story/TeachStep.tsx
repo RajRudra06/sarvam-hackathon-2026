@@ -7,7 +7,9 @@ import { ApiError, checkRetellingRemote, transcribePieces } from "@/lib/client/a
 import type { RetellingCheck } from "@/lib/teachback/check";
 import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
 import { Sticker } from "@/components/ui/Sticker";
+import { heroLines } from "@/lib/hero-lines";
 import { HeroLine } from "./HeroLine";
+import { AskBack } from "./AskBack";
 import type { StepProps } from "./types";
 
 type State =
@@ -92,7 +94,7 @@ export function TeachStep({ kit, host, language, lang, childName, onTrace, onNex
     <section className="flex flex-1 flex-col gap-5" aria-label="Teach it back">
       <h1 className="text-3xl font-extrabold">Now you teach!</h1>
       {state.name !== "done" && (
-        <HeroLine emoji={host.emoji} name={host.name} text={`Your turn, ${childName}! Tell your grown-up what happened in the story, in your own words.`} language="en-IN" lang="en" onTrace={onTrace} />
+        <HeroLine emoji={host.emoji} name={host.name} text={`${childName}! ${heroLines(language).teach}`} language={language} lang={lang} onTrace={onTrace} />
       )}
       {error && <p className="alert" role="alert">{error}</p>}
 
@@ -148,7 +150,7 @@ export function TeachStep({ kit, host, language, lang, childName, onTrace, onNex
               <button className="btn btn-small" onClick={() => void check(state.text, state.spoken)}>Check again</button>
             </div>
           )}
-          {typeof state.check === "object" && <Taught check={state.check} kit={kit} emoji={host.emoji} lang={lang} />}
+          {typeof state.check === "object" && <Taught check={state.check} kit={kit} emoji={host.emoji} language={language} lang={lang} />}
           <div className="mt-auto flex gap-3">
             {typeof state.check === "object" && <button className="btn flex-1" onClick={onNext}>Finish</button>}
             <button className="btn btn-ghost" onClick={again}><RotateCcw size={20} aria-hidden /> Tell it again</button>
@@ -159,8 +161,8 @@ export function TeachStep({ kit, host, language, lang, childName, onTrace, onNex
   );
 }
 
-/** Told parts get a tick; missed parts become questions for the grown-up. Never a red "wrong". */
-function Taught({ check, kit, emoji, lang }: { check: RetellingCheck; kit: StepProps["kit"]; emoji: string; lang: string }) {
+/** Told parts get a tick; missed parts become questions for the parent, in the home language. Never a red "wrong". */
+function Taught({ check, kit, emoji, language, lang }: { check: RetellingCheck; kit: StepProps["kit"]; emoji: string; language: string; lang: string }) {
   const told = new Set(check.events.filter((e) => e.told).map((e) => e.id));
   const missed = kit.events.filter((e) => !told.has(e.id));
   const headline = !check.onTopic
@@ -183,9 +185,9 @@ function Taught({ check, kit, emoji, lang }: { check: RetellingCheck; kit: StepP
       </ul>
       {missed.length > 0 && (
         <div className="hint space-y-1">
-          <p className="font-bold">Grown-up, ask about the parts still to tell:</p>
-          <ul className="list-disc space-y-0.5 pl-5">
-            {missed.map((e) => <li key={e.id} data-testid="ask-back">{e.askBack}</li>)}
+          <p className="story-text font-bold" lang={lang}>{heroLines(language).askMissed}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {missed.map((e) => <AskBack key={e.id} event={e} language={language} lang={lang} testId="ask-back" />)}
           </ul>
         </div>
       )}

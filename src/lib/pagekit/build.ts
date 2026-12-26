@@ -4,7 +4,7 @@ import { BOOK_LANGUAGE_CODES, SPOKEN_LANGUAGE_CODES } from "@/lib/languages";
 import type { PageKit } from "./schema";
 import { pageKitSchemaFor } from "./language-check";
 import { buildPageKitMessages, type PageKitRequest } from "./prompt";
-import { arrangeQuiz, repairPageKit } from "./repair";
+import { arrangeQuiz, crowSticker, repairPageKit } from "./repair";
 
 export const MAX_PAGES = 4;
 export const MAX_TOTAL_CHARACTERS = 12_000;
@@ -47,5 +47,5 @@ export async function buildPageKit(
     repair: repairPageKit,
     ...options,
   });
-  return { kit: arrangeQuiz(data), attempts, retryReasons };
+  return { kit: crowSticker(arrangeQuiz(data), request.pages), attempts, retryReasons };
 }

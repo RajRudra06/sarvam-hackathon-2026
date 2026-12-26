@@ -2,16 +2,39 @@
  * Code-side fixes for a page kit, so the app doesn't depend on the model for structure.
  *
  * - repairPageKit runs on the raw JSON before validation: if "host" isn't one of the characters'
- *   names (the model sometimes writes a sentence there), it is set to the closest character.
+ *   names (the model sometimes writes a sentence there), it is set to the closest character; and a quiz
+ *   question whose "kind" isn't one of ours (105B wrote a made-up kind twice in a row on the live crow
+ *   page, 26 Dec, and the whole kit was refused) gets the nearest one.
  * - arrangeQuiz runs after validation: it places each right answer at a varied position, because
  *   models tend to put it in the same slot every time, which gives the answer away.
+ * - crowSticker runs after validation: there is no crow emoji, so the model sometimes draws the crow as an
+ *   eagle 🦅 (seen on the live site, 26 Dec). When the page is about a crow and exactly one character has a
+ *   bird emoji, that character becomes the black bird 🐦‍⬛.
  */
 import type { PageKit, QuizQuestion } from "./schema";
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 
+const KINDS = new Set(["what", "who", "why", "order", "truefalse", "word"]);
+
+/** The nearest quiz kind for one the model made up: yes/no shapes are "truefalse", anything else "what". */
+function quizKind(kind: unknown, options: unknown): unknown {
+  if (typeof kind !== "string") return kind;
+  const k = kind.trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (KINDS.has(k)) return k;
+  if (/true|false|yesno|yes|no/.test(k) || (Array.isArray(options) && options.length === 2)) return "truefalse";
+  if (/sequence|first|next|before|after/.test(k)) return "order";
+  if (/vocab|meaning|word/.test(k)) return "word";
+  if (/whom|whose|character/.test(k)) return "who";
+  if (/how|because|reason/.test(k)) return "why";
+  return "what";
+}
+
 export function repairPageKit(raw: unknown): unknown {
+  if (isObject(raw) && Array.isArray(raw.quiz)) {
+    raw = { ...raw, quiz: raw.quiz.map((q) => (isObject(q) ? { ...q, kind: quizKind(q.kind, q.options) } : q)) };
+  }
   if (!isObject(raw) || !Array.isArray(raw.characters)) return raw;
   const names = raw.characters.filter(isObject).map((c) => c.name).filter((n): n is string => typeof n === "string" && n.trim() !== "");
   if (names.length === 0) return raw;
@@ -47,4 +70,16 @@ export function arrangeQuiz(kit: PageKit): PageKit {
     return placeAnswer(question, start + multiChoice++);
   });
   return { ...kit, quiz };
+}
+
+const CROW_WORDS = /\bcrows?\b|कौआ|कौए|कौवा|कावळ|কাক|காகம்|காக்கை|కాకి|ಕಾಗೆ|കാക്ക|કાગડ|ਕਾਂ|କାଉ/i;
+const BIRDS = new Set(["🦅", "🐦", "🕊", "🕊️", "🦜", "🐤", "🐥"]);
+export const BLACK_BIRD = "🐦‍⬛";
+
+export function crowSticker(kit: PageKit, pages: string[]): PageKit {
+  if (!CROW_WORDS.test(pages.join("\n"))) return kit;
+  const birds = kit.characters.filter((c) => BIRDS.has(c.emoji.trim()));
+  if (birds.length !== 1) return kit;
+  const bird = birds[0];
+  return { ...kit, characters: kit.characters.map((c) => (c === bird ? { ...c, emoji: BLACK_BIRD } : c)) };
 }

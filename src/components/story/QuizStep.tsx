@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Star } from "lucide-react";
 import { questionsFor, type QuizLevel } from "@/lib/quiz";
+import { heroLines } from "@/lib/hero-lines";
 import { HeroLine } from "./HeroLine";
 import type { StepProps } from "./types";
 
@@ -25,7 +26,7 @@ export function QuizStep({ kit, host, language, lang, onTrace, onNext, onScore }
     return (
       <section className="flex flex-1 flex-col gap-5" aria-label="Quiz">
         <h1 className="text-3xl font-extrabold">Quiz time!</h1>
-        <HeroLine emoji={host.emoji} name={host.name} text={`${host.name}: Shall I quiz you? Easy or tricky?`} language="en-IN" lang="en" onTrace={onTrace} />
+        <HeroLine emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} />
         <div className="grid gap-3 sm:grid-cols-2">
           <button className="answer justify-center text-2xl" onClick={() => setLevel("easy")}>Easy</button>
           <button className="answer justify-center text-2xl" onClick={() => setLevel("tricky")}>Tricky</button>

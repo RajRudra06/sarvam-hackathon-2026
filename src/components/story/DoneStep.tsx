@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { BookOpen, Camera, Star } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
+import { heroLines } from "@/lib/hero-lines";
 import { HeroLine } from "./HeroLine";
+import { AskBack } from "./AskBack";
 import type { StepProps } from "./types";
 
 /** The end: confetti, what the child did, a teaser for the next page, and a card for the grown-up. */
@@ -16,6 +18,9 @@ export function DoneStep({ kit, host, language, lang, childName, onTrace, onNext
   useEffect(() => {
     void confetti({ particleCount: 140, spread: 80, origin: { y: 0.35 }, colors: ["#ffc94a", "#ff8fa3", "#7fe0b5", "#f6f0df"], disableForReducedMotion: true });
   }, []);
+
+  const lines = heroLines(language);
+  const english = language.startsWith("en");
 
   return (
     <section className="flex flex-1 flex-col gap-5" aria-label="Story done">
@@ -31,15 +36,20 @@ export function DoneStep({ kit, host, language, lang, childName, onTrace, onNext
       <HeroLine emoji={host.emoji} name={host.name} text={kit.nextHook} language={language} lang={lang} onTrace={onTrace} />
 
       <details className="panel p-5">
-        <summary className="cursor-pointer text-lg font-extrabold">For grown-ups: talk about the story</summary>
+        <summary className="story-text cursor-pointer text-lg font-extrabold" lang={lang}>{lines.grownUps}</summary>
         <div className="mt-3 space-y-3">
-          <p className="text-muted">What happened on this page, in English:</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            {kit.events.map((e) => <li key={e.id}>{e.text}</li>)}
+          <p className="story-text text-muted" lang={lang}>{lines.whatHappened}</p>
+          <ol className="list-decimal space-y-1 pl-5" data-testid="grown-up-events">
+            {kit.events.map((e) => (
+              <li key={e.id}>
+                <span className="story-text" lang={lang}>{english ? e.text : e.childText}</span>
+                {!english && <span className="block text-sm text-faint" lang="en">{e.text}</span>}
+              </li>
+            ))}
           </ol>
-          <p className="text-muted">Questions to ask at dinner:</p>
+          <p className="story-text text-muted" lang={lang}>{lines.dinner}</p>
           <ul className="list-disc space-y-1 pl-5">
-            {kit.events.slice(0, 3).map((e) => <li key={e.id}>{e.askBack}</li>)}
+            {kit.events.slice(0, 3).map((e) => <AskBack key={e.id} event={e} language={language} lang={lang} testId="dinner-question" />)}
           </ul>
         </div>
       </details>

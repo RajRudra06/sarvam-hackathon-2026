@@ -59,6 +59,7 @@ export function languageIssues(kit: PageKit, childLanguage: string): LanguageIss
     ["events[].text", kit.events.map((e) => e.text), isEnglish, "English"],
     ["events[].askBack", kit.events.map((e) => e.askBack), isEnglish, "English"],
     ["events[].childText", kit.events.map((e) => e.childText), childOk, `${child} (${script.name} script)`],
+    ["events[].askBackHome", kit.events.map((e) => e.askBackHome ?? ""), (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
     ["hardWords[].meaning", kit.hardWords.map((w) => w.meaning), childOk, `${child} (${script.name} script)`],
     ["quiz[].question", kit.quiz.map((q) => q.question), childOk, `${child} (${script.name} script)`],
     ["characters[].name", kit.characters.map((c) => c.name), childOk, `${child} (${script.name} script)`],

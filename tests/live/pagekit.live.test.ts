@@ -40,6 +40,10 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     expect(childFields(kit)).toMatch(/आहे|होतो|होता|होती|मी|आणि|मला|मध्ये/); // Marathi, not Hindi
     // The prompt asks for 4 to 6; the schema (and the quiz screen) need 3, and 105B sometimes gives exactly 3.
     expect(kit.quiz.length).toBeGreaterThanOrEqual(3);
+    // Aai's questions come in Marathi too, one per event; and the crow is drawn as a crow, not an eagle.
+    expect(kit.events.every((e) => e.askBackHome && DEVANAGARI.test(e.askBackHome))).toBe(true);
+    expect(kit.characters.map((c) => c.emoji)).not.toContain("🦅");
+    console.log("Marathi parent questions:", kit.events.map((e) => e.askBackHome), "hero:", kit.characters.map((c) => c.emoji));
   });
 
   it("Hindi rabbit page → kit in Tamil", async () => {
@@ -48,5 +52,6 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     expect(englishFields(kit)).toMatch(/well|reflection/);
     expect(childFields(kit)).toMatch(TAMIL);
     expect(kit.events.length).toBeGreaterThanOrEqual(3);
+    expect(kit.events.every((e) => e.askBackHome && TAMIL.test(e.askBackHome))).toBe(true);
   });
 });

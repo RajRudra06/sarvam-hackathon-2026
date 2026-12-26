@@ -80,7 +80,13 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
   await page.getByRole("button", { name: /I'm done/ }).click();
   await expect(page.getByTestId("retelling")).toHaveText(/कावळ/, { timeout: 30_000 });
   await expect(page.getByTestId("told-count")).toContainText(/every part|You taught [1-9]/, { timeout: 30_000 });
+  // Any part left out becomes a question for Aai, in Marathi.
+  for (const question of await page.getByTestId("ask-back").locator('[lang="mr"]').allTextContents()) expect(question).toMatch(/[\u0900-\u097F]/);
 
   await clickFirst(page, ["Finish"]);
   await expect(page.getByRole("heading", { name: "Story star, Meera!" })).toBeVisible();
+  // The parent's card: the dinner questions are in Marathi, by 105B.
+  await page.locator("details summary").click();
+  await expect(page.getByTestId("dinner-question").locator('[lang="mr"]').first()).toHaveText(/[\u0900-\u097F]/);
+  console.log("dinner questions:", await page.getByTestId("dinner-question").allTextContents());
 });

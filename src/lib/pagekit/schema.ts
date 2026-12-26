@@ -1,8 +1,9 @@
 /**
  * The page kit: everything one reading session needs, made once per page set by Sarvam 105B.
  *
- * Language rule: `events[].text` and `events[].askBack` are short English (used for checking answers and
- * translated for the parent later); everything the child sees or hears is in the child's language.
+ * Language rule: `events[].text` and `events[].askBack` are short English (used for checking answers, and
+ * shown to an English-reading parent); everything the child or the parent at home sees or hears is in
+ * the child's (home) language, including `events[].askBackHome`.
  */
 import { z } from "zod";
 
@@ -22,6 +23,11 @@ export const EventSchema = z.object({
   emoji: z.string().min(1).max(16),
   /** English question the parent can ask about this event, e.g. "What did the crow put in the pot?" */
   askBack: z.string().min(3),
+  /**
+   * The same question in the home language, for a parent who can't read English (the point of the app).
+   * Optional only so kits saved before 26 Dec still load; new kits must have it (language-check.ts).
+   */
+  askBackHome: z.string().min(3).optional(),
 });
 
 export const HardWordSchema = z.object({

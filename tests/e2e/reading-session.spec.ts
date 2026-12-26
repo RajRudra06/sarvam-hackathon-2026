@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { heroLines } from "@/lib/hero-lines";
 import { questionsFor } from "@/lib/quiz";
 import type { PageKit } from "@/lib/pagekit/schema";
 
@@ -114,6 +115,8 @@ async function throughPlayAndQuiz(page: Page) {
   await page.getByRole("button", { name: /That's wrong!/ }).click();
   await expect(page.getByText("You caught me!")).toBeVisible();
   await page.getByRole("button", { name: "Quiz time" }).click();
+  // The hero offers the quiz in the child's language, not English.
+  await expect(page.getByText(heroLines("hi-IN").quiz)).toBeVisible();
   await page.getByRole("button", { name: "Easy", exact: true }).click();
   const questions = questionsFor(kit.quiz, "easy");
   for (const question of questions) {
@@ -285,6 +288,8 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   await throughStory(page);
   await throughPlayAndQuiz(page);
 
+  // The hero hands over in Hindi, by name.
+  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teach}`)).toBeVisible();
   await page.getByRole("button", { name: "Start telling" }).click();
   // The fake mic can take a few seconds to start the first time; then the real recorder's timer must count.
   await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
@@ -299,12 +304,19 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   // Prism's check: told parts get a tick, missed parts become questions for the grown-up.
   await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");
   await expect(page.getByTestId("ask-back")).toHaveCount(2);
+  // Each question for the parent is in the home language first, with the English under it.
+  await expect(page.getByTestId("ask-back").locator('[lang="hi"]')).toHaveCount(2);
+  await expect(page.getByText(heroLines("hi-IN").askMissed)).toBeVisible();
   expect(mocks.checkRequests[0].retelling).toBe(RETELLING);
   expect(mocks.checkRequests[0].events.map((e) => e.id)).toEqual(["e1", "e2", "e3", "e4"]);
 
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("heading", { name: "Story star, Asha!" })).toBeVisible();
   await expect(page.getByText("Taught 2 of 4 parts")).toBeVisible();
+  // The parent's card is in the home language: what happened, and questions to ask at dinner.
+  await page.getByText(heroLines("hi-IN").grownUps).click();
+  await expect(page.getByTestId("grown-up-events").locator('[lang="hi"]')).toHaveCount(4);
+  await expect(page.getByTestId("dinner-question").locator('[lang="hi"]')).toHaveText(kit.events.slice(0, 3).map((e) => e.askBackHome!));
   await page.getByRole("button", { name: "Back to the shelf" }).click();
   await expect(page.getByRole("button", { name: `Open ${kit.title}` })).toContainText("Taught 2/4");
 });

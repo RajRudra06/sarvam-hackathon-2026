@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrangeQuiz, repairPageKit } from "@/lib/pagekit/repair";
+import { arrangeQuiz, BLACK_BIRD, crowSticker, repairPageKit } from "@/lib/pagekit/repair";
 import { PageKitSchema, type PageKit, type QuizQuestion } from "@/lib/pagekit/schema";
 
 const crow = (): PageKit => PageKitSchema.parse(JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8")));
@@ -56,5 +56,34 @@ describe("arrangeQuiz (after validation)", () => {
 
   it("still passes the schema", () => {
     expect(PageKitSchema.safeParse(arrangeQuiz(crow())).success).toBe(true);
+  });
+});
+
+describe("repairPageKit: quiz kinds the model made up", () => {
+  const withKinds = (...kinds: [string, number][]) => ({ ...crow(), quiz: kinds.map(([kind, n], i) => ({ id: `q${i}`, kind, level: "easy", question: "प्रश्न?", options: Array.from({ length: n }, (_, j) => `o${j}`), answer: 0 })) });
+  it("keeps our kinds and maps made-up ones to the nearest (a whole kit was refused live for this, 26 Dec)", () => {
+    const fixed = repairPageKit(withKinds(["what", 3], ["where", 3], ["how", 3], ["yes/no", 2], ["When", 2], ["Sequence", 3], ["vocabulary", 3])) as PageKit;
+    expect(fixed.quiz.map((q) => q.kind)).toEqual(["what", "what", "why", "truefalse", "truefalse", "order", "word"]);
+    expect(PageKitSchema.safeParse(fixed).success).toBe(true);
+  });
+});
+
+describe("crowSticker (after validation)", () => {
+  const withBirds = (...emojis: string[]): PageKit => ({ ...crow(), characters: emojis.map((emoji, i) => ({ name: `c${i}`, emoji, role: "r" })), host: "c0" });
+
+  it("draws the crow as a black bird when the model picked an eagle (seen live, 26 Dec)", () => {
+    const kit = crowSticker(withBirds("🦅"), ["It was a hot summer day. A crow had been flying for a long time."]);
+    expect(kit.characters[0].emoji).toBe(BLACK_BIRD);
+  });
+  it("works for crow pages in Indian languages too", () => {
+    expect(crowSticker(withBirds("🐦"), ["एक प्यासा कौआ था।"]).characters[0].emoji).toBe(BLACK_BIRD);
+    expect(crowSticker(withBirds("🕊️"), ["एक तहानलेला कावळा होता."]).characters[0].emoji).toBe(BLACK_BIRD);
+  });
+  it("leaves birds alone on pages with no crow, and when it can't tell which bird is the crow", () => {
+    expect(crowSticker(withBirds("🦅"), ["The eagle flew over the hill."]).characters[0].emoji).toBe("🦅");
+    expect(crowSticker(withBirds("🐦", "🦜"), ["The crow and the parrot talked."]).characters.map((c) => c.emoji)).toEqual(["🐦", "🦜"]);
+  });
+  it("never touches characters that aren't birds", () => {
+    expect(crowSticker(withBirds("🦊"), ["The fox looked at the crow."]).characters[0].emoji).toBe("🦊");
   });
 });
