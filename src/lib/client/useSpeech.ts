@@ -70,7 +70,10 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
 
   const toggle = useCallback((text: string) => (state === "playing" ? stop() : play(text)), [state, play, stop]);
 
+  // Leaving the screen silences it, including a line whose audio is still on its way from Bulbul: without
+  // bumping `latest`, that line used to start playing on the next screen (heard while adding a child).
   useEffect(() => () => {
+    latest.current++;
     cancelAnimationFrame(frame.current);
     mine.current?.pause();
   }, []);

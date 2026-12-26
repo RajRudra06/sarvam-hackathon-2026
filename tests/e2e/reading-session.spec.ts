@@ -50,7 +50,7 @@ async function open(page: Page) {
   await expect(page.locator("[data-ready]")).toBeAttached();
 }
 
-async function mockApi(page: Page, options: { scanError?: { status: number; error: string } } = {}): Promise<Mocks> {
+async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number } = {}): Promise<Mocks> {
   const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
@@ -86,6 +86,7 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   });
   await page.route("**/api/speak", async (route: Route) => {
     mocks.speakRequests.push(route.request().postDataJSON());
+    if (options.speakDelayMs) await new Promise((r) => setTimeout(r, options.speakDelayMs));
     return route.fulfill({ json: { audio: silentWav(), trace: [step("Bulbul", "/text-to-speech", 500)] } });
   });
   return mocks;
@@ -266,6 +267,25 @@ test("the hero says hello by itself, and hearing it again costs nothing", async 
   await listen.click();
   await expect(listen).not.toHaveAttribute("data-state", "error");
   expect(mocks.speakRequests).toHaveLength(1);
+});
+
+test("leaving a screen while the hero's voice is still loading keeps it quiet", async ({ page }) => {
+  // Bulbul answers slowly; the child (or a parent adding a child) leaves the greeting before it arrives.
+  await page.addInitScript(() => {
+    const w = window as unknown as { plays: number };
+    w.plays = 0;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { w.plays++; return play.call(this); };
+  });
+  const mocks = await mockApi(page, { speakDelayMs: 1500 });
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await expect.poll(() => mocks.speakRequests.length).toBe(1);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await expect(page.getByRole("heading", { name: "Asha!" })).toBeVisible();
+  await page.waitForTimeout(2500); // the slow voice has arrived by now
+  expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
 });
 
 test("changing the language mid-story retells it in the new language", async ({ page }) => {
