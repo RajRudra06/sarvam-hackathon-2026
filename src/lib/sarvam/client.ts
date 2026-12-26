@@ -16,7 +16,8 @@ export type SarvamProduct =
   | "Sarvam Prism"
   | "Mayura"
   | "Dictate"
-  | "Token Factory";
+  | "Token Factory"
+  | "Voice cloning";
 
 export interface TraceEntry {
   product: SarvamProduct;
