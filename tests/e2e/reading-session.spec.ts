@@ -450,3 +450,23 @@ test("a backup saved on one phone restores the children and stories on another",
   await expect(other.getByRole("status")).toHaveText("Restored 0 children and 0 stories.");
   await other.close();
 });
+
+test("the child can go back to any step reached, and forward again, even after the quiz", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  // At the start only the current step exists: nothing ahead can be tapped yet.
+  await expect(page.getByRole("button", { name: "Go to Quiz" })).toHaveCount(0);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+  await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Teach");
+
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Quiz");
+  await page.getByRole("button", { name: "Go to Meet" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  await page.getByRole("button", { name: "Go to Teach" }).click();
+  await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Teach");
+  await expect(page.getByRole("button", { name: "Start telling" })).toBeVisible();
+});

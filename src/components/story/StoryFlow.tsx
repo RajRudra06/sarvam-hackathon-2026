@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Languages, X } from "lucide-react";
+import { ChevronLeft, Languages, X } from "lucide-react";
 import { StepStrip } from "@/components/ui/StepStrip";
 import type { ShelfEntry } from "@/lib/client/shelf";
 import type { TraceEntry } from "@/lib/sarvam/client";
@@ -28,11 +28,17 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   onLanguage: () => void;
 }) {
   const [step, setStep] = useState(0);
+  // The furthest step reached: the step bar lets the child go back, and forward again up to here.
+  const [furthest, setFurthest] = useState(0);
+  const go = (next: number) => {
+    setStep(next);
+    setFurthest((f) => Math.max(f, Math.min(next, STEPS.length - 1)));
+  };
   const { kit, language } = entry;
   const host = kit.characters.find((c) => c.name === kit.host) ?? kit.characters[0];
   const lang = htmlLang(language);
   const voice = host.gender === "male" ? ("male" as const) : ("female" as const);
-  const props = { kit, host, language, lang, voice, childName, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => setStep((s) => s + 1) };
+  const props = { kit, host, language, lang, voice, childName, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => go(step + 1) };
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
 
   return (
@@ -41,7 +47,8 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
       <div className="flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onExit} aria-label="Close the story"><X size={22} strokeWidth={2.6} /></button>
-        <StepStrip steps={STEPS} current={Math.min(step, STEPS.length - 1)} />
+        {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label="Back"><ChevronLeft size={24} strokeWidth={2.6} /></button>}
+        <StepStrip steps={STEPS} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} />
         <button className="chip" onClick={onLanguage} aria-label={`Language: ${native}. Change`}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
       </header>
 
