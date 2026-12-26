@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, BookText, ChevronLeft, ChevronRight, Lightbulb, Loader2, Mic, Sparkles } from "lucide-react";
+import { BookOpen, BookText, ChevronLeft, ChevronRight, Heart, Lightbulb, Loader2, Mic, Sparkles } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { SpeakButton } from "@/components/ui/SpeakButton";
 import { useSpeech } from "@/lib/client/useSpeech";
 import { translatePage } from "@/lib/client/api";
+import { loadGrownUpVoice, saveSampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
 import { htmlLang } from "@/lib/client/settings";
 import { bookLines } from "@/lib/client/booklines";
 import { splitSentences } from "@/lib/client/sentences";
@@ -20,7 +21,7 @@ import { RepeatAfterMe } from "./RepeatAfterMe";
 import type { StepProps } from "./types";
 import { useT } from "@/lib/i18n";
 
-export type HearMode = "tells" | "explains" | "exact" | "repeat";
+export type HearMode = "tells" | "explains" | "exact" | "repeat" | "voice";
 
 /**
  * The story, in three short parts: the page itself, then what happened, one card at a time, then the
@@ -28,7 +29,9 @@ export type HearMode = "tells" | "explains" | "exact" | "repeat";
  * - tells: the hero tells it as a story (each sentence lights up as it is read);
  * - explains: the hero says what it means and why things happen, and answers a curious child's questions;
  * - exact: the book's own words, translated word for word (Sarvam Translate) and read aloud;
- * - repeat: the book's sentences in the book's language; the hero reads one, the child says it back.
+ * - repeat: the book's sentences in the book's language; the hero reads one, the child says it back;
+ * - voice: the same word-for-word page, read in a grown-up's own voice (voice cloning), if one is saved
+ *   on this phone (or the labelled sample voice).
  */
 export function StoryStep({ kit, host, language, lang, voice, older, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const t = useT();
@@ -47,6 +50,12 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   const [exact, setExact] = useState<{ state: "idle" | "loading" | "error"; text?: string }>({ state: "idle" });
   const [showBook, setShowBook] = useState(false);
   const exactVoice = useSpeech(language, onTrace, voice);
+  // undefined while loading from this phone; null when no grown-up has recorded a voice.
+  const [grownUp, setGrownUp] = useState<GrownUpVoice | null | undefined>(undefined);
+  const grownUpVoice = useSpeech(language, onTrace, voice, grownUp);
+  useEffect(() => {
+    void loadGrownUpVoice().then(setGrownUp);
+  }, []);
   const pageText = pages.join("\n\n");
   const samePage = bookLanguage === language;
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
@@ -70,19 +79,26 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     explaining.stop();
     answer.stop();
     exactVoice.stop();
+    grownUpVoice.stop();
   };
   const pick = (next: HearMode) => {
     quiet();
     setMode(next);
-    if (next === "exact" && exact.text === undefined && exact.state !== "loading") void loadExact();
+    if ((next === "exact" || next === "voice") && exact.text === undefined && exact.state !== "loading") void loadExact();
   };
-  const reader = mode === "tells" ? telling : mode === "explains" ? explaining : exactVoice;
-  const spoken = mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" ? exact.text : undefined;
+  const trySample = async () => {
+    setGrownUp(await saveSampleVoice(t("voice.sampleName")));
+  };
+  const reader = mode === "tells" ? telling : mode === "explains" ? explaining : mode === "voice" ? grownUpVoice : exactVoice;
+  const spoken = mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
+  // The word-for-word page, read by the hero's voice or by the grown-up's.
+  const pageReader = mode === "voice" ? grownUpVoice : exactVoice;
   const modes: { value: HearMode; icon: typeof BookOpen; label: React.ReactNode; name: string }[] = [
     { value: "tells", icon: BookOpen, name: t("hear.tells", { name: host.name }), label: t.rich("hear.tells", { name: <span lang={lang}>{host.name}</span> }) },
     { value: "explains", icon: Lightbulb, name: t("hear.explains", { name: host.name }), label: t.rich("hear.explains", { name: <span lang={lang}>{host.name}</span> }) },
     { value: "exact", icon: BookText, name: t("hear.exact"), label: t("hear.exact") },
     ...(sentences.length ? [{ value: "repeat" as const, icon: Mic, name: t("hear.repeat"), label: t("hear.repeat") }] : []),
+    { value: "voice", icon: Heart, name: grownUp ? t("hear.readsIt", { name: grownUp.name }) : t("hear.grownUpReads"), label: grownUp ? t("hear.readsIt", { name: grownUp.name }) : t("hear.grownUpReads") },
   ];
 
   const afterEvents = () => (kit.hardWords.length ? setPart("words") : onNext());
@@ -96,13 +112,13 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
               <Sticker emoji={host.emoji} size={76} mood={reader.state === "playing" || answer.state === "playing" ? "happy" : "idle"} label={host.name} />
               <h1 className="flex-1 text-2xl font-extrabold" lang={lang}>{host.name}</h1>
               {spoken && spoken.length <= MAX_TTS_CHARACTERS && (
-                <SpeakButton state={reader.state} onClick={() => { answer.stop(); reader.toggle(spoken); }} label={mode === "exact" ? t("hear.listenPage") : t("common.listenTo", { name: host.name })} />
+                <SpeakButton state={reader.state} onClick={() => { answer.stop(); reader.toggle(spoken); }} label={mode === "exact" ? t("hear.listenPage") : t("common.listenTo", { name: mode === "voice" && grownUp ? grownUp.name : host.name })} />
               )}
             </div>
             <div role="radiogroup" aria-label={t("hear.label")} className="grid grid-cols-2 gap-2">
-              {modes.map(({ value, icon: Icon, label, name }) => (
+              {modes.map(({ value, icon: Icon, label, name }, i) => (
                 <button key={value} role="radio" aria-checked={mode === value} aria-label={name} onClick={() => pick(value)}
-                  className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold leading-tight transition-colors sm:text-base ${mode === value ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
+                  className={`${i === modes.length - 1 && modes.length % 2 ? "col-span-2 " : ""}flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold leading-tight transition-colors sm:text-base ${mode === value ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
                   <Icon size={20} className="shrink-0" aria-hidden />
                   <span>{label}</span>
                 </button>
@@ -138,8 +154,16 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 onDone={() => setPart("events")} />
             )}
 
-            {mode === "exact" && (
+            {mode === "voice" && grownUp === null && (
+              <div className="panel space-y-3 p-5" data-testid="voice-intro">
+                <p className="text-lg">{t("hear.voiceIntro")}</p>
+                <button className="btn btn-small" onClick={() => void trySample()}><Heart size={20} aria-hidden /> {t("voice.trySample")}</button>
+              </div>
+            )}
+
+            {(mode === "exact" || (mode === "voice" && grownUp)) && (
               <div className="space-y-3">
+                {mode === "voice" && grownUp?.sample && <p className="text-sm text-muted" data-testid="sample-note">{t("hear.sampleNote")}</p>}
                 {exact.state === "loading" && (
                   <p className="panel flex items-center gap-3 p-5 text-lg font-bold" role="status"><Loader2 className="spin" aria-hidden /> {t("hear.translating")}</p>
                 )}
@@ -151,7 +175,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 )}
                 {exact.text !== undefined && (
                   <>
-                    <ReadAlong text={exact.text} lang={lang} playing={exactVoice.state === "playing"} progress={exactVoice.progress} testId="exact-text" />
+                    <ReadAlong text={exact.text} lang={lang} playing={pageReader.state === "playing"} progress={pageReader.progress} testId="exact-text" />
                     <p className="flex items-start gap-2 text-sm text-muted">
                       <BookText size={18} className="mt-0.5 shrink-0" aria-hidden />
                       <span>{samePage ? t("hear.asPrinted") : t.rich("hear.wordForWord", { language: <span lang={lang}>{native}</span> })}
@@ -181,7 +205,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
               <Sticker emoji={event.emoji} size={120} />
               <p className="story-text text-2xl font-bold" lang={lang}>{event.childText}</p>
               {english && <p className="text-muted">{event.text}</p>}
-              {(mode === "exact" || mode === "repeat") && lines[event.id] && (
+              {(mode === "exact" || mode === "repeat" || mode === "voice") && lines[event.id] && (
                 <p className="max-w-prose text-base text-muted" data-testid="book-line">
                   <span className="block text-xs font-bold uppercase tracking-wide text-faint">{t("events.inBook")}</span>
                   <span lang={bookLanguage === "indic" ? undefined : htmlLang(bookLanguage)}>{lines[event.id]}</span>

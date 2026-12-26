@@ -35,6 +35,7 @@ function silentWav(): string {
 interface Mocks {
   scanCalls: number;
   pictureCalls: number;
+  speakAsRequests: { text: string; language: string; clipBytes: number; clipType: string }[];
   kitRequests: Record<string, unknown>[];
   speakRequests: Record<string, unknown>[];
   transcribeRequests: { language: string; audioBytes: number }[];
@@ -59,7 +60,7 @@ async function open(page: Page) {
 
 async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[]; dictateDown?: boolean; picture?: string; pictureDelayMs?: number; kit?: PageKit } = {}): Promise<Mocks> {
   const heard = [...(options.heard ?? [])];
-  const mocks: Mocks = { scanCalls: 0, pictureCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], dictateRequests: [], checkRequests: [], translateRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, pictureCalls: 0, speakAsRequests: [], kitRequests: [], speakRequests: [], transcribeRequests: [], dictateRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -103,6 +104,13 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   await page.route("**/api/translate", async (route: Route) => {
     mocks.translateRequests.push(route.request().postDataJSON());
     return route.fulfill({ json: { text: TRANSLATED, trace: [step("Mayura", "/translate", 900)] } });
+  });
+  await page.route("**/api/speak-as", async (route: Route) => {
+    const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
+    const field = (name: string) => new RegExp(`name="${name}"\r\n\r\n([^\r]+)`).exec(body.toString("utf8"))?.[1] ?? "";
+    const clip = /name="clip"; filename="[^"]*"\r\nContent-Type: ([^\r]+)\r\n\r\n/.exec(body.toString("latin1"));
+    mocks.speakAsRequests.push({ text: field("text"), language: field("language"), clipBytes: body.length, clipType: clip?.[1] ?? "" });
+    return route.fulfill({ json: { audio: silentWav(), trace: [step("Voice cloning", "/voices/clone", 2600)] } });
   });
   await page.route("**/api/speak", async (route: Route) => {
     mocks.speakRequests.push(route.request().postDataJSON());
@@ -302,6 +310,80 @@ test("a page with no picture shows no picture card and sends 105B no picture", a
   await page.getByRole("button", { name: "Just this page" }).click();
   await expect(page.getByTestId("greeting")).toBeVisible();
   expect(mocks.kitRequests[0]).not.toHaveProperty("picture");
+});
+
+test("a grown-up reads it: with no voice saved, the sample voice (made with Bulbul, and labelled so) reads the page word for word", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+
+  await page.getByRole("radio", { name: "A grown-up reads it" }).click();
+  await expect(page.getByTestId("voice-intro")).toBeVisible();
+  await page.getByTestId("voice-intro").getByRole("button", { name: "Try a sample voice" }).click();
+
+  await expect(page.getByRole("radio", { name: "Sample voice reads the page" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("sample-note")).toContainText("made with Bulbul");
+  await expect(page.getByTestId("exact-text")).toContainText("गर्मी का दिन था।");
+  await page.getByRole("button", { name: "Listen to Sample voice" }).click();
+  await expect.poll(() => mocks.speakAsRequests.length).toBe(1);
+  expect(mocks.speakAsRequests[0]).toMatchObject({ text: TRANSLATED.replace(/\s+/g, " "), language: "hi-IN", clipType: "audio/wav" });
+  expect(mocks.speakAsRequests[0].clipBytes).toBeGreaterThan(400_000); // the 10 s sample clip
+  expect(mocks.speakRequests.some((r) => r.text === TRANSLATED)).toBe(false); // not Bulbul
+
+  // The sample stays chosen after a reload, until a grown-up deletes it.
+  await page.reload();
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  await openGrownUps(page);
+  await expect(page.getByTestId("saved-voice")).toContainText("sample voice (made with Bulbul, not a real person)");
+});
+
+test("a grown-up records their own voice: name and consent first, at least 10 s, saved on the phone, then deleted", async ({ page }) => {
+  test.setTimeout(60_000);
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  await openGrownUps(page);
+  const section = page.getByTestId("grown-up-voice");
+  const record = section.getByRole("button", { name: "Record (15 seconds)" });
+  await expect(record).toBeDisabled();
+  await section.getByLabel("What does your child call you?").fill("Aai");
+  await expect(record).toBeDisabled(); // consent too
+  await section.getByRole("checkbox").check();
+  await record.click();
+
+  const stop = section.getByRole("button", { name: "Stop" });
+  await expect(section.getByRole("status")).toContainText("Recording…");
+  await expect(stop).toBeDisabled(); // at least 10 s
+  await expect(stop).toBeEnabled({ timeout: 12_000 });
+  await stop.click();
+  await expect(section.getByTestId("voice-preview")).toBeVisible({ timeout: 10_000 });
+  await section.getByRole("button", { name: "Save my voice" }).click();
+  await expect(section.getByTestId("saved-voice")).toHaveText("Aai's voice is saved on this phone.");
+
+  // The clip is a real WAV of 10–15 s, kept in this browser.
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("keyval-store");
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const voice = await new Promise<{ name: string; clip: Blob; sample: boolean }>((resolve) => {
+      const r = db.transaction("keyval").objectStore("keyval").get("kahani-saathi:grown-up-voice");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const head = new Uint8Array(await voice.clip.slice(0, 4).arrayBuffer());
+    return { name: voice.name, sample: voice.sample, type: voice.clip.type, size: voice.clip.size, riff: String.fromCharCode(...head) };
+  });
+  expect(stored).toMatchObject({ name: "Aai", sample: false, type: "audio/wav", riff: "RIFF" });
+  const seconds = (stored.size - 44) / (22050 * 2);
+  expect(seconds).toBeGreaterThanOrEqual(9.5);
+  expect(seconds).toBeLessThanOrEqual(15);
+
+  await section.getByRole("button", { name: "Delete voice" }).click();
+  await section.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(section.getByLabel("What does your child call you?")).toBeVisible();
 });
 
 test("a wrong quiz answer gets an amber hint and a second try, then the answer is shown", async ({ page }) => {
