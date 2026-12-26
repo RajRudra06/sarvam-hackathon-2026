@@ -20,7 +20,7 @@ export function PlayStep({ kit, host, language, lang, voice, onTrace, onNext }: 
       {answer === null ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <button className="answer justify-center text-xl" onClick={() => setAnswer("agree")}><ThumbsUp className="text-mint" aria-hidden /> {t("play.right")}</button>
-          <button className="answer justify-center text-xl" onClick={() => setAnswer("catch")}><Hand className="text-lamp" aria-hidden /> {t("play.wrong")}</button>
+          <button className="answer justify-center text-xl" onClick={() => setAnswer("catch")}><Hand className="text-lamp-text" aria-hidden /> {t("play.wrong")}</button>
         </div>
       ) : (
         <div className={answer === "catch" ? "told" : "hint"} role="status">

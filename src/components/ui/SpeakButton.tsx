@@ -19,7 +19,7 @@ export function SpeakButton({ state, onClick, label, size = "big" }: { state: Sp
       title={state === "error" ? t("common.cantPlay") : label}
       data-state={state}
       className={`relative inline-grid shrink-0 place-items-center rounded-full transition-transform active:scale-95 ${
-        big ? "h-[4.5rem] w-[4.5rem] bg-rose text-night shadow-[0_5px_0_var(--color-rose-edge)]" : "h-11 w-11 bg-surface-3 text-ink ring-4 ring-night"
+        big ? "h-[4.5rem] w-[4.5rem] bg-rose text-on-lamp shadow-[0_5px_0_var(--color-rose-edge)]" : "h-11 w-11 bg-surface-3 text-ink ring-4 ring-night"
       }`}
     >
       {state === "playing" && <span className="absolute inset-0 animate-ping rounded-full bg-rose/40" aria-hidden />}

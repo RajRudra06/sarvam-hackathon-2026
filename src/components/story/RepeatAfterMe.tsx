@@ -94,7 +94,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
     <div className="flex flex-1 flex-col gap-4" data-testid="repeat">
       <div className="flex items-center justify-between text-sm font-bold text-muted">
         <span>{t("repeat.sentenceOf", { n: index + 1, total: sentences.length })}</span>
-        <span className="inline-flex items-center gap-1"><Star size={16} className="fill-lamp text-lamp" aria-hidden /> {perfect}</span>
+        <span className="inline-flex items-center gap-1"><Star size={16} className="fill-lamp text-lamp-text" aria-hidden /> {perfect}</span>
       </div>
 
       <div className="panel flex flex-col gap-4 p-5">

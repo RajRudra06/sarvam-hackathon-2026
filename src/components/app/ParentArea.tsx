@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Download, Languages, Pencil, Plus, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { Download, Languages, Moon, Pencil, Plus, ShieldCheck, Sun, SunMoon, Trash2, Upload, X } from "lucide-react";
+import type { ThemeSetting } from "@/lib/client/theme";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
@@ -28,13 +29,16 @@ export interface ParentAreaProps {
   /** The app's own language, and opening its picker. */
   appLanguage: string;
   onAppLanguage: () => void;
+  /** Morning or night sky. */
+  theme: ThemeSetting;
+  onTheme: (t: ThemeSetting) => void;
 }
 
 /**
  * The grown-ups' area, behind a press-and-hold gate: change or remove a child, add one, and save or
  * restore a backup. The parent sets things up here; the story screens belong to the child.
  */
-export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage }: ParentAreaProps) {
+export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, theme, onTheme }: ParentAreaProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<Profile | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -89,12 +93,22 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
           </section>
 
           <section className="panel flex flex-wrap items-center gap-4 p-5" aria-labelledby="app-language-heading">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lamp text-night"><Languages size={24} aria-hidden /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lamp text-on-lamp"><Languages size={24} aria-hidden /></span>
             <div className="min-w-0 flex-1">
               <h2 id="app-language-heading" className="text-xl font-extrabold">{t("parent.appLanguage")}</h2>
               <p className="text-sm text-muted">{t("parent.appLanguageNote")}</p>
             </div>
             <button className="chip" onClick={onAppLanguage} data-testid="app-language"><span lang={htmlLang(appLanguage)}>{nativeName(appLanguage)}</span></button>
+          </section>
+
+          <section className="panel space-y-3 p-5" aria-labelledby="look-heading">
+            <h2 id="look-heading" className="text-xl font-extrabold">{t("parent.look")}</h2>
+            <p className="text-sm text-muted">{t("parent.lookNote")}</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="look-heading">
+              {([["auto", SunMoon, "parent.lookAuto"], ["morning", Sun, "parent.lookMorning"], ["night", Moon, "parent.lookNight"]] as const).map(([value, Icon, key]) => (
+                <button key={value} role="radio" aria-checked={theme === value} className="chip" onClick={() => onTheme(value)}><Icon size={18} aria-hidden /> {t(key)}</button>
+              ))}
+            </div>
           </section>
 
           <section className="panel space-y-3 p-5" aria-labelledby="backup-heading">

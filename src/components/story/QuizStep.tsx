@@ -42,7 +42,7 @@ export function QuizStep({ kit, host, language, lang, voice, onTrace, onNext, on
     return (
       <section className="flex flex-1 flex-col items-center gap-5 text-center" aria-label={t("quiz.label")}>
         <div className="flex gap-2" aria-hidden>
-          {questions.map((_, i) => <Star key={i} size={48} className={i < score ? "fill-lamp text-lamp" : "text-surface-3"} />)}
+          {questions.map((_, i) => <Star key={i} size={48} className={i < score ? "fill-lamp text-lamp-text" : "text-surface-3"} />)}
         </div>
         <p className="text-4xl font-extrabold" data-testid="quiz-score">{score} / {total}</p>
         <p className="text-xl text-muted">{score === total ? t("quiz.allFirst") : score > 0 ? t("quiz.wellDone") : t("quiz.inTheEnd")}</p>

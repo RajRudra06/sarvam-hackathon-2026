@@ -15,7 +15,7 @@
   --color-surface-3: #3c4499;
   --color-ink: #f6f0df;
   --color-muted: #b9bbe0;
-  --color-faint: #a3a7da; /* ≥ 4.5:1 on night, surface and surface-2 */
+  --color-faint: #a8acde; /* ≥ 4.5:1 on night, surface and surface-2 (tests/unit/theme.test.ts) */
   --color-lamp: #ffc94a;
   --color-lamp-edge: #c9921b;
   --color-rose: #ff8fa3;
@@ -23,6 +23,12 @@
   --color-mint: #7fe0b5;
   --color-amber: #ffb547;
   --color-line: rgb(255 255 255 / 0.13);
+  /* Roles that share a colour at night but not in the morning: */
+  --color-on-lamp: #1c2050;   /* text on a lamp or rose button */
+  --color-lamp-text: #ffc94a; /* lamp as text (links, accents): a darker amber on a light sky */
+  --color-edge: #141739;      /* the 3D edge under ghost buttons and answer cards */
+  --color-well: #141739;      /* inside a text box */
+  --color-scrim: #141739;     /* behind a sheet */
 
   --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
 
@@ -33,6 +39,35 @@
 html {
   background: var(--color-night-deep);
   color-scheme: dark;
+}
+
+/*
+ * Morning: the same app under a sunrise sky (picked by the time of day, or by a grown-up). Only
+ * colours change. Text keeps at least 4.5:1 on the cards (checked in tests/unit/theme.test.ts).
+ */
+html[data-theme="morning"] {
+  --color-night: #cfe8ff;
+  --color-night-deep: #e6f1fd;
+  --color-dusk: #ffe3cc;
+  --color-surface: #fffaf0;
+  --color-surface-2: #fff0d9;
+  --color-surface-3: #ffe2b8;
+  --color-ink: #23285c;
+  --color-muted: #464c80;
+  --color-faint: #575d92;
+  --color-lamp: #ffc94a;
+  --color-lamp-edge: #d89a1e;
+  --color-rose: #ff8fa3;
+  --color-rose-edge: #d96a80;
+  --color-mint: #2f9e72;
+  --color-amber: #f0a020;
+  --color-line: rgb(35 40 92 / 0.14);
+  --color-lamp-text: #9a5b00;
+  --color-edge: #e8d3b0;
+  --color-well: #ffffff;
+  --color-scrim: #23285c;
+  background: var(--color-night);
+  color-scheme: light;
 }
 
 body {
@@ -56,6 +91,16 @@ body::before {
     linear-gradient(180deg, var(--color-night) 0%, var(--color-dusk) 100%);
 }
 
+/* The morning sky: sunrise blue to peach, the sun at the top right, two soft clouds. */
+html[data-theme="morning"] body::before {
+  background:
+    radial-gradient(circle at 88% 6%, #fff6c9 0 3.2rem, rgb(255 214 120 / 0.55) 3.3rem, transparent 9rem),
+    radial-gradient(ellipse 9rem 2.6rem at 18% 14%, rgb(255 255 255 / 0.75), transparent 70%),
+    radial-gradient(ellipse 12rem 3rem at 70% 30%, rgb(255 255 255 / 0.55), transparent 70%),
+    linear-gradient(180deg, var(--color-night) 0%, var(--color-dusk) 100%);
+}
+html[data-theme="morning"] .panel { box-shadow: 0 10px 30px -18px rgb(35 40 92 / 0.35); }
+
 /* Each Indian script gets its own Baloo. Indic text needs room for matras above and below: never < 1.6. */
 :lang(hi), :lang(mr) { font-family: var(--font-baloo), sans-serif; }
 :lang(bn) { font-family: var(--font-bn), var(--font-baloo), sans-serif; }
@@ -69,33 +114,33 @@ body::before {
 .story-text { line-height: 1.75; }
 .story-text:lang(ta), .story-text:lang(te), .story-text:lang(kn), .story-text:lang(ml) { line-height: 1.85; }
 
-:focus-visible { outline: 3px solid var(--color-lamp); outline-offset: 3px; border-radius: 0.75rem; }
+:focus-visible { outline: 3px solid var(--color-lamp-text); outline-offset: 3px; border-radius: 0.75rem; }
 
 @layer components {
   /* The one main action on a screen: a chunky "3D" lamp button that presses down. */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
     min-height: 3.75rem; padding: 0 1.6rem; border-radius: 1.25rem;
-    background: var(--color-lamp); color: var(--color-night);
+    background: var(--color-lamp); color: var(--color-on-lamp);
     font-weight: 800; font-size: 1.25rem; line-height: 1.2;
     box-shadow: 0 5px 0 var(--color-lamp-edge);
     transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s;
     -webkit-tap-highlight-color: transparent;
   }
   .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-lamp-edge); }
-  .btn:disabled { background: var(--color-surface-2); color: var(--color-faint); box-shadow: 0 5px 0 var(--color-night-deep); cursor: not-allowed; }
+  .btn:disabled { background: var(--color-surface-2); color: var(--color-faint); box-shadow: 0 5px 0 var(--color-edge); cursor: not-allowed; }
   .btn-wide { width: 100%; }
   .btn-rose { background: var(--color-rose); box-shadow: 0 5px 0 var(--color-rose-edge); }
   .btn-rose:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-rose-edge); }
   .btn-ghost {
     background: var(--color-surface-2); color: var(--color-ink);
-    box-shadow: 0 5px 0 var(--color-night-deep);
+    box-shadow: 0 5px 0 var(--color-edge);
   }
-  .btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-night-deep); }
+  .btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-edge); }
   .btn-small { min-height: 2.75rem; padding: 0 1.1rem; font-size: 1rem; border-radius: 1rem; box-shadow: 0 4px 0 var(--color-lamp-edge); }
-  .btn-small.btn-ghost { box-shadow: 0 4px 0 var(--color-night-deep); }
+  .btn-small.btn-ghost { box-shadow: 0 4px 0 var(--color-edge); }
 
-  .link { color: var(--color-lamp); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .link { color: var(--color-lamp-text); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
   /* A round icon button (back, close, speaker). At least 44 px. */
   .icon-btn {
@@ -125,15 +170,15 @@ body::before {
     color: var(--color-ink); font-weight: 600; transition: transform 0.08s, background 0.15s;
   }
   .chip:active { transform: scale(0.96); }
-  .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-lamp); color: var(--color-night); border-color: var(--color-lamp); }
+  .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-lamp); color: var(--color-on-lamp); border-color: var(--color-lamp); }
 
   /* A big answer card for quizzes: at least 76 px tall, easy for small fingers. */
   .answer {
     display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 4.75rem; padding: 0.8rem 1.1rem;
     text-align: left; border-radius: 1.25rem; background: var(--color-surface-2); border: 2px solid var(--color-line);
-    font-size: 1.2rem; font-weight: 600; box-shadow: 0 4px 0 var(--color-night-deep); transition: transform 0.08s, background 0.15s;
+    font-size: 1.2rem; font-weight: 600; box-shadow: 0 4px 0 var(--color-edge); transition: transform 0.08s, background 0.15s;
   }
-  .answer:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-night-deep); }
+  .answer:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-edge); }
   .answer[data-state="right"] { background: color-mix(in oklab, var(--color-mint) 22%, var(--color-surface-2)); border-color: var(--color-mint); }
   .answer[data-state="try"] { background: color-mix(in oklab, var(--color-amber) 18%, var(--color-surface-2)); border-color: var(--color-amber); }
   .answer[data-state="dim"] { opacity: 0.45; }
@@ -144,7 +189,7 @@ body::before {
 
   .field-label { font-size: 0.95rem; font-weight: 700; color: var(--color-muted); }
   .input {
-    width: 100%; border-radius: 1.1rem; padding: 0.85rem 1rem; background: var(--color-night-deep); color: var(--color-ink);
+    width: 100%; border-radius: 1.1rem; padding: 0.85rem 1rem; background: var(--color-well); color: var(--color-ink);
     border: 1.5px solid var(--color-line); font-size: 1.1rem; line-height: 1.7;
   }
   .input::placeholder { color: var(--color-faint); }

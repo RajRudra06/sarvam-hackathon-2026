@@ -104,7 +104,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
         <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
           {state.name === "ready" && (
             <>
-              <button onClick={start} className="relative grid h-36 w-36 place-items-center rounded-full bg-rose text-night shadow-[0_8px_0_var(--color-rose-edge)] transition-transform active:translate-y-1.5 active:shadow-[0_2px_0_var(--color-rose-edge)]" aria-label={t("teach.start")}>
+              <button onClick={start} className="relative grid h-36 w-36 place-items-center rounded-full bg-rose text-on-lamp shadow-[0_8px_0_var(--color-rose-edge)] transition-transform active:translate-y-1.5 active:shadow-[0_2px_0_var(--color-rose-edge)]" aria-label={t("teach.start")}>
                 <Mic size={60} strokeWidth={2.4} aria-hidden />
               </button>
               <p className="text-xl font-bold">{t("teach.tap")}</p>
@@ -115,7 +115,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
             <>
               <div className="relative grid h-36 w-36 place-items-center">
                 <motion.span className="absolute inset-0 rounded-full bg-rose/30" animate={{ scale: [1, 1.35, 1] }} transition={{ duration: 1.4, repeat: Infinity }} aria-hidden />
-                <span className="relative grid h-28 w-28 place-items-center rounded-full bg-rose text-night"><Mic size={48} strokeWidth={2.4} aria-hidden /></span>
+                <span className="relative grid h-28 w-28 place-items-center rounded-full bg-rose text-on-lamp"><Mic size={48} strokeWidth={2.4} aria-hidden /></span>
               </div>
               <p className="flex items-center gap-2 text-xl font-bold" role="status"><span className="rec-dot" aria-hidden />
                 <span data-testid="rec-time">0:{String(state.seconds).padStart(2, "0")} / 1:{String(MAX_SECONDS - 60).padStart(2, "0")}</span>

@@ -102,7 +102,7 @@ export function StoryStep({ kit, host, language, lang, voice, pages, bookLanguag
             <div role="radiogroup" aria-label={t("hear.label")} className="grid grid-cols-2 gap-2">
               {modes.map(({ value, icon: Icon, label, name }) => (
                 <button key={value} role="radio" aria-checked={mode === value} aria-label={name} onClick={() => pick(value)}
-                  className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold leading-tight transition-colors sm:text-base ${mode === value ? "border-lamp bg-lamp text-night" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
+                  className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold leading-tight transition-colors sm:text-base ${mode === value ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
                   <Icon size={20} className="shrink-0" aria-hidden />
                   <span>{label}</span>
                 </button>
@@ -116,7 +116,7 @@ export function StoryStep({ kit, host, language, lang, voice, pages, bookLanguag
                 <ReadAlong text={meaning} lang={lang} playing={explaining.state === "playing"} progress={explaining.progress} testId="meaning-text" />
                 {!!kit.wonder?.length && (
                   <div className="space-y-2">
-                    <p className="flex items-center gap-2 font-bold text-muted"><Sparkles size={18} className="text-lamp" aria-hidden /> {t.rich("hear.ask", { name: <span lang={lang}>{host.name}</span> })}</p>
+                    <p className="flex items-center gap-2 font-bold text-muted"><Sparkles size={18} className="text-lamp-text" aria-hidden /> {t.rich("hear.ask", { name: <span lang={lang}>{host.name}</span> })}</p>
                     <ul className="space-y-2">
                       {kit.wonder.map((w, i) => (
                         <li key={i}>

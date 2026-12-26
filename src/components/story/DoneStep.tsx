@@ -30,8 +30,8 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
         <Sticker emoji={host.emoji} size={150} mood="happy" label={host.name} />
         <h1 className="text-4xl font-extrabold">{t("done.star", { name: childName })}</h1>
         <div className="flex flex-wrap justify-center gap-2">
-          {taught && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> {t("done.taught", { told: taught.told, total: taught.total })}</span>}
-          {quiz && <span className="chip"><Star size={18} className="fill-lamp text-lamp" aria-hidden /> {t("done.quiz", { score: quiz.score, total: quiz.total })}</span>}
+          {taught && <span className="chip"><Star size={18} className="fill-lamp text-lamp-text" aria-hidden /> {t("done.taught", { told: taught.told, total: taught.total })}</span>}
+          {quiz && <span className="chip"><Star size={18} className="fill-lamp text-lamp-text" aria-hidden /> {t("done.quiz", { score: quiz.score, total: quiz.total })}</span>}
         </div>
       </div>
 

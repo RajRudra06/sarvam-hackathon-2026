@@ -1,5 +1,6 @@
 /** The family's choices, remembered in this browser between visits. */
 import { BOOK_LANGUAGE_CODES, SPOKEN_LANGUAGE_CODES } from "@/lib/languages";
+import { THEME_SETTINGS, type ThemeSetting } from "./theme";
 
 export interface Settings {
   childAge: number;
@@ -7,6 +8,8 @@ export interface Settings {
   bookLanguage: string;
   /** The language of the app's own words, picked by a grown-up at setup. Phones set up before it existed get English. */
   appLanguage?: string;
+  /** Morning or night sky: "auto" (by the clock) unless a grown-up fixed one. */
+  theme?: ThemeSetting;
 }
 
 export const DEFAULT_SETTINGS: Settings = { childAge: 8, childLanguage: "hi-IN", bookLanguage: "en-IN" };
@@ -22,6 +25,7 @@ export function parseSettings(raw: string | null): Settings {
       childLanguage: SPOKEN_LANGUAGE_CODES.has(saved.childLanguage ?? "") ? saved.childLanguage! : DEFAULT_SETTINGS.childLanguage,
       bookLanguage: BOOK_LANGUAGE_CODES.has(saved.bookLanguage ?? "") ? saved.bookLanguage! : DEFAULT_SETTINGS.bookLanguage,
       ...(SPOKEN_LANGUAGE_CODES.has(saved.appLanguage ?? "") ? { appLanguage: saved.appLanguage } : {}),
+      ...(THEME_SETTINGS.includes(saved.theme as ThemeSetting) ? { theme: saved.theme } : {}),
     };
   } catch {
     return DEFAULT_SETTINGS;

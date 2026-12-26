@@ -130,7 +130,7 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
               aria-label={t("snap.takePhoto")}
               className="mx-auto grid h-20 w-20 place-items-center rounded-full border-4 border-lamp transition-transform active:scale-90 disabled:opacity-40"
             >
-              <span className="grid h-[3.9rem] w-[3.9rem] place-items-center rounded-full bg-lamp text-night"><Camera size={28} strokeWidth={2.6} aria-hidden /></span>
+              <span className="grid h-[3.9rem] w-[3.9rem] place-items-center rounded-full bg-lamp text-on-lamp"><Camera size={28} strokeWidth={2.6} aria-hidden /></span>
             </button>
             <button className="flex flex-col items-center gap-1 font-bold text-muted" onClick={() => { stopCamera(); setMode("type"); }}>
               <span className="icon-btn h-14 w-14 rounded-2xl"><Keyboard size={26} aria-hidden /></span> {t("snap.typeIt")}
@@ -146,7 +146,7 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
                   <li key={p.url} className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {p.file.type === "application/pdf" ? <span className="grid h-24 w-[4.5rem] place-items-center rounded-xl bg-surface-2 font-bold">PDF</span> : <img src={p.url} alt={t("snap.page", { n: i + 1 })} className="h-24 w-[4.5rem] rounded-xl object-cover ring-2 ring-line" />}
-                    <button className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-rose text-night" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={t("snap.removePage", { n: i + 1 })}><X size={16} strokeWidth={3} /></button>
+                    <button className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-rose text-on-lamp" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={t("snap.removePage", { n: i + 1 })}><X size={16} strokeWidth={3} /></button>
                   </li>
                 ))}
               </ul>

@@ -609,3 +609,20 @@ test("grown-ups can change the app language, and the whole app follows", async (
   await page.reload();
   await expect(page.getByRole("heading", { name: hi["home.which"] })).toBeVisible();
 });
+
+test("morning or night: a grown-up can fix the sky, it stays after a reload, and the landing page stays at night", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await openGrownUps(page);
+  const html = page.locator("html");
+  await page.getByRole("radio", { name: "Morning" }).click();
+  await expect(html).toHaveAttribute("data-theme", "morning");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "morning"); // set before the first paint
+  await page.goto("/");
+  await expect(html).not.toHaveAttribute("data-theme", "morning");
+  await open(page);
+  await openGrownUps(page);
+  await page.getByRole("radio", { name: "Night" }).click();
+  await expect(html).not.toHaveAttribute("data-theme", "morning");
+});

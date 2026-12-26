@@ -35,7 +35,7 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
         {step > 0 || onCancel ? (
           <button className="icon-btn" onClick={back} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
         ) : (
-          <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp">साथी</span></span>
+          <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp-text">साथी</span></span>
         )}
         <ol className="flex gap-2" aria-label={t("onboard.question", { n: step + 1, total: 3 })}>
           {[0, 1, 2].map((i) => <li key={i} className={`h-2.5 rounded-full transition-all ${i === step ? "w-8 bg-lamp" : "w-2.5 bg-line"}`} />)}

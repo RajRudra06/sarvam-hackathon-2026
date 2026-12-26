@@ -12,7 +12,7 @@ export function WhoIsReading({ profiles, onPick, onAdd, onGrownUps }: { profiles
   const t = useT();
   return (
     <div className="mx-auto flex min-h-dvh max-w-4xl flex-col items-center justify-center px-5 py-10 text-center">
-      <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp">साथी</span></span>
+      <span className="text-xl font-extrabold" lang="hi">कहानी <span className="text-lamp-text">साथी</span></span>
       <h1 className="mt-6 text-4xl font-extrabold sm:text-5xl">{t("who.title")}</h1>
       <ul className="mt-10 flex flex-wrap justify-center gap-5">
         {profiles.map((p) => {

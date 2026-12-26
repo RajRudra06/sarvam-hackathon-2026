@@ -20,6 +20,7 @@ import { CheckPage } from "./CheckPage";
 import { BookPicker, type BookChoice } from "./BookPicker";
 import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
+import { applyTheme, resolveTheme, type ThemeSetting } from "@/lib/client/theme";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 
 type Screen =
@@ -71,6 +72,23 @@ export function KahaniApp() {
   const [appLanguage, setAppLanguage] = useState("en-IN");
   const [messages, setMessages] = useState<Messages>({});
   const t = useMemo(() => translator(messages), [messages]);
+  // Morning or night sky. "auto" follows the clock, checked again every few minutes.
+  const [themeSetting, setThemeSetting] = useState<ThemeSetting>("auto");
+  useEffect(() => {
+    setThemeSetting(loadSettings().theme ?? "auto");
+  }, []);
+  useEffect(() => {
+    const update = () => applyTheme(resolveTheme(themeSetting, new Date().getHours()));
+    update();
+    const timer = setInterval(update, 5 * 60_000);
+    return () => clearInterval(timer);
+  }, [themeSetting]);
+  // Leaving the app (e.g. for the landing page) goes back to the night sky.
+  useEffect(() => () => applyTheme(null), []);
+  const chooseTheme = (setting: ThemeSetting) => {
+    setThemeSetting(setting);
+    saveSettings({ ...loadSettings(), theme: setting });
+  };
   // Every Sarvam call of this visit, kept for the "How it works" page.
   const trace = useRef<TraceEntry[]>([]);
   const addTrace = useCallback((t: TraceEntry[]) => void trace.current.push(...t), []);
@@ -321,6 +339,8 @@ export function KahaniApp() {
           onRestore={restoreBackup}
           appLanguage={appLanguage}
           onAppLanguage={() => setSheet("app")}
+          theme={themeSetting}
+          onTheme={chooseTheme}
         />
         {sheet === "app" && (
           <LanguageSheet title={t("sheet.appLanguage")} value={appLanguage} onChoose={(code) => { setSheet(null); void chooseAppLanguage(code); }} onClose={() => setSheet(null)} />

@@ -34,7 +34,7 @@ export function Working({ stage, photo, seconds }: { stage: "read" | "write"; ph
         <div className="relative grid h-56 w-56 place-items-center">
           <motion.span className="absolute inset-0 rounded-full bg-lamp/15 blur-2xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 2, repeat: Infinity }} aria-hidden />
           <motion.span
-            className="relative grid h-40 w-40 place-items-center rounded-full border-4 border-dashed border-lamp/70 text-7xl font-extrabold text-lamp"
+            className="relative grid h-40 w-40 place-items-center rounded-full border-4 border-dashed border-lamp/70 text-7xl font-extrabold text-lamp-text"
             animate={{ rotate: [0, -6, 6, 0] }}
             transition={{ duration: 1.6, repeat: Infinity }}
             aria-hidden

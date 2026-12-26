@@ -86,7 +86,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
                         <span className="block truncate text-lg font-extrabold leading-snug">{book.title}</span>
                         <span className="block truncate text-muted" lang={htmlLang(latest.language)}>{host.name}</span>
                         <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                          <span className="rounded-full bg-lamp/15 px-2 font-bold text-lamp">📖 {t.n("home.pages", count)}</span>
+                          <span className="rounded-full bg-lamp/15 px-2 font-bold text-lamp-text">📖 {t.n("home.pages", count)}</span>
                           <span className="text-faint">{when(latest.createdAt, t, locale)}</span>
                         </span>
                       </span>
