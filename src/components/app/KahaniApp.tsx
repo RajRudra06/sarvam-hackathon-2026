@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TraceEntry } from "@/lib/sarvam/client";
-import { ApiError, buildKit, scanPages, shrinkImage, type ScanProgress } from "@/lib/client/api";
+import { ApiError, buildKit, describePagePicture, scanPages, shrinkImage, type ScanProgress } from "@/lib/client/api";
 import { loadSettings, saveSettings, htmlLang } from "@/lib/client/settings";
 import { loadActiveId, loadProfiles, newProfile, saveActiveId, saveProfiles, type Profile } from "@/lib/client/profiles";
 import { addEntries, allEntries, deleteEntries, deleteProfileEntries, listShelf, saveEntry, upsertInList, type ShelfEntry } from "@/lib/client/shelf";
@@ -217,9 +217,17 @@ export function KahaniApp() {
     setScreen({ name: "scanning", progress: { stage: "uploading" }, photos });
     try {
       const shrunk = await Promise.all(files.map(async (f, i) => ({ name: f.name || `page-${i + 1}.jpg`, data: await shrinkImage(f) })));
+      // Token Factory looks at the picture while Document AI reads the words; neither waits for the other.
+      const looking = describePagePicture(shrunk);
       const result = await scanPages(shrunk, bookLanguage, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
       addTrace(result.trace);
-      setScreen({ name: "check", pages: result.pages.map((p) => p.text), bookLanguage, photos, picture: result.picture });
+      const pages = result.pages.map((p) => p.text);
+      setScreen({ name: "check", pages, bookLanguage, photos, picture: null });
+      // The picture card fills in when it arrives, if the grown-up is still on this check screen.
+      void looking.then(({ picture, trace }) => {
+        addTrace(trace);
+        if (picture) setScreen((s) => (s.name === "check" && s.pages === pages ? { ...s, picture } : s));
+      });
     } catch (err) {
       fail(err, { name: "snap" });
     }

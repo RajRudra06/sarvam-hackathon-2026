@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, buildKit, checkRetellingRemote, dictatePieces, scanPages, transcribePieces, writeDownRetelling, type ScanProgress } from "@/lib/client/api";
+import { ApiError, buildKit, checkRetellingRemote, describePagePicture, dictatePieces, scanPages, transcribePieces, writeDownRetelling, type ScanProgress } from "@/lib/client/api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const step = (product: string, ms = 10) => ({ product, endpoint: "/x", status: 200, ms, attempt: 1 });
@@ -11,24 +11,31 @@ function fakeClock() {
   return { now: () => t, sleep: vi.fn(async (ms: number) => void (t += ms)) };
 }
 
-describe("scanPages", () => {
-  it("returns what the page's picture shows, from the same upload", async () => {
-    const replies = [
-      json({ jobId: "job_p", picture: " A crow sits on a pot. ", trace: [step("Document AI"), step("Token Factory")] }),
-      json({ done: true, status: "completed", pages: [{ pageNum: 1, text: "A crow was thirsty." }] }),
-    ];
-    const fetchImpl = vi.fn(async () => replies.shift()!);
-    const result = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...fakeClock() });
+describe("describePagePicture", () => {
+  it("sends the same photos to /api/picture and returns what the picture shows", async () => {
+    let sent: FormData | undefined;
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      expect(String(url)).toBe("/api/picture");
+      sent = init?.body as FormData;
+      return json({ picture: " A crow sits on a pot. ", trace: [step("Token Factory")] });
+    });
+    const result = await describePagePicture([page], { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(result.picture).toBe("A crow sits on a pot.");
-    expect(result.trace.map((t) => t.product)).toEqual(["Document AI", "Token Factory"]);
+    expect(result.trace.map((t) => t.product)).toEqual(["Token Factory"]);
+    expect(sent?.getAll("pages")).toHaveLength(1);
   });
 
-  it("has no picture when the scan route didn't send one", async () => {
-    const replies = [json({ jobId: "job_q" }), json({ done: true, status: "completed", pages: [] })];
-    const fetchImpl = vi.fn(async () => replies.shift()!);
-    expect((await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...fakeClock() })).picture).toBeNull();
+  it("never throws: a failed or empty answer is simply no picture, with its trace kept", async () => {
+    const failed = vi.fn(async () => json({ error: "busy", trace: [step("Token Factory")] }, 502));
+    expect(await describePagePicture([page], { fetchImpl: failed as unknown as typeof fetch })).toEqual({ picture: null, trace: [step("Token Factory")] });
+    const offline = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    expect((await describePagePicture([page], { fetchImpl: offline as unknown as typeof fetch })).picture).toBeNull();
+    const none = vi.fn(async () => json({ picture: null }));
+    expect((await describePagePicture([page], { fetchImpl: none as unknown as typeof fetch })).picture).toBeNull();
   });
+});
 
+describe("scanPages", () => {
   it("uploads the pages with the language, polls until done, and returns text plus every Sarvam step", async () => {
     const clock = fakeClock();
     const progress: ScanProgress[] = [];

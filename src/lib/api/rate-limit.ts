@@ -3,7 +3,7 @@
  * It lives in each server instance's memory: enough to stop a runaway script or a stuck loop, not a
  * determined attacker (that would need a shared store).
  */
-export const RATE_LIMITS = { scan: 20, "page-kit": 20, speak: 150, transcribe: 120, check: 60, translate: 40 } as const;
+export const RATE_LIMITS = { scan: 20, picture: 20, "page-kit": 20, speak: 150, transcribe: 120, check: 60, translate: 40 } as const;
 export type RateBucket = keyof typeof RATE_LIMITS;
 const WINDOW_MS = 60 * 60 * 1000;
 

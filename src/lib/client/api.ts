@@ -43,7 +43,7 @@ export async function scanPages(
   pages: { name: string; data: Blob }[],
   language: string,
   options: Deps & { onProgress?: (progress: ScanProgress) => void; pollMs?: number; maxWaitMs?: number } = {},
-): Promise<{ pages: ParsedPage[]; picture: string | null; trace: TraceEntry[] }> {
+): Promise<{ pages: ParsedPage[]; trace: TraceEntry[] }> {
   const { fetchImpl = fetch, sleep = realSleep, now = Date.now, onProgress, pollMs = 1500, maxWaitMs = 120_000 } = options;
   const trace: TraceEntry[] = [];
   const total = pages.reduce((sum, p) => sum + p.data.size, 0);
@@ -53,8 +53,7 @@ export async function scanPages(
   const form = new FormData();
   for (const page of pages) form.append("pages", page.data, page.name);
   form.append("language", language);
-  const started = await readJson<{ jobId: string; picture?: string | null }>(await fetchImpl("/api/scan", { method: "POST", body: form }));
-  const picture = typeof started.picture === "string" && started.picture.trim() ? started.picture.trim() : null;
+  const started = await readJson<{ jobId: string }>(await fetchImpl("/api/scan", { method: "POST", body: form }));
   trace.push(...(started.trace ?? []));
 
   const startedAt = now();
@@ -66,12 +65,29 @@ export async function scanPages(
       throw error;
     });
     trace.push(...(check.trace ?? []));
-    if (check.done) return { pages: check.pages ?? [], picture, trace };
+    if (check.done) return { pages: check.pages ?? [], trace };
 
     const waited = now() - startedAt;
     if (waited > maxWaitMs) throw new ApiError("Reading the page is taking too long. Please try again.", 504, trace);
     onProgress?.({ stage: "reading", status: check.status, seconds: Math.round(waited / 1000) });
     await sleep(pollMs);
+  }
+}
+
+/**
+ * What the page's picture shows (Token Factory, via /api/picture), sent at the same moment as the scan.
+ * Never throws: the picture is a nice-to-have, so any failure is simply no picture.
+ */
+export async function describePagePicture(pages: { name: string; data: Blob }[], options: Deps = {}): Promise<{ picture: string | null; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch } = options;
+  const form = new FormData();
+  for (const page of pages) form.append("pages", page.data, page.name);
+  try {
+    const body = await readJson<{ picture?: string | null }>(await fetchImpl("/api/picture", { method: "POST", body: form }));
+    const picture = typeof body.picture === "string" && body.picture.trim() ? body.picture.trim() : null;
+    return { picture, trace: body.trace ?? [] };
+  } catch (error) {
+    return { picture: null, trace: error instanceof ApiError ? error.trace : [] };
   }
 }
 

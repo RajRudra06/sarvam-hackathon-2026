@@ -11,7 +11,9 @@ import { useT } from "@/lib/i18n";
 export function CheckPage({ pages, photos, picture, lang, childName, onConfirm, onBack }: { pages: string[]; photos: string[]; picture?: string | null; lang: string; childName: string; onConfirm: (pages: string[], picture?: string) => void; onBack: () => void }) {
   const t = useT();
   const [texts, setTexts] = useState(pages);
-  const [seen, setSeen] = useState(picture ?? "");
+  // The picture may arrive after the words: until the grown-up types, the card shows what arrived.
+  const [edited, setEdited] = useState<string | null>(null);
+  const seen = edited ?? picture ?? "";
   const ready = texts.some((t) => t.trim().length > 0);
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-5 py-6 lg:py-10" aria-label={t("check.label")}>
@@ -40,7 +42,7 @@ export function CheckPage({ pages, photos, picture, lang, childName, onConfirm, 
         <label className="panel block space-y-2 p-4 sm:p-5" data-testid="picture">
           <span className="field-label flex items-center gap-2"><ImageIcon size={18} strokeWidth={2.6} aria-hidden />{t("check.picture")}</span>
           <span className="block text-sm text-muted">{t("check.pictureNote")}</span>
-          <textarea className="input" rows={3} lang="en" maxLength={800} value={seen} onChange={(e) => setSeen(e.target.value)} aria-label={t("check.picture")} />
+          <textarea className="input" rows={3} lang="en" maxLength={800} value={seen} onChange={(e) => setEdited(e.target.value)} aria-label={t("check.picture")} />
         </label>
       )}
       <div className="flex flex-wrap gap-3">
