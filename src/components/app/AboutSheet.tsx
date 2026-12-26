@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Camera, Cpu, ExternalLink, FileText, Image as ImageIcon, Languages, Mic, Volume2, X } from "lucide-react";
+import { Camera, Cpu, ExternalLink, FileText, Heart, Image as ImageIcon, Languages, Mic, Volume2, X } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { useT, type MsgKey } from "@/lib/i18n";
 import { DEMO_URL, GITHUB_URL } from "@/lib/links";
@@ -14,6 +14,7 @@ const PRODUCTS: { icon: typeof Camera; name: string; job: MsgKey }[] = [
   { icon: ImageIcon, name: "Token Factory", job: "about.tokenFactory" },
   { icon: Cpu, name: "Sarvam 105B", job: "about.llm" },
   { icon: Volume2, name: "Bulbul", job: "about.bulbul" },
+  { icon: Heart, name: "Voice cloning", job: "about.voiceClone" },
   { icon: Mic, name: "Dictate", job: "about.dictate" },
   { icon: Mic, name: "Saaras", job: "about.saaras" },
   { icon: FileText, name: "Prism", job: "about.prism" },

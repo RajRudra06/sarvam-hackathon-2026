@@ -7,7 +7,7 @@
   &nbsp;·&nbsp;
   <a href="https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing"><b>🎬 Watch the demo (1:39)</b></a>
   &nbsp;·&nbsp;
-  Built on 8 Sarvam AI products
+  Built on 9 Sarvam AI products
   &nbsp;·&nbsp;
   11 languages
   &nbsp;·&nbsp;
@@ -56,7 +56,7 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 | 1. Scan | The photo of the page becomes text, in reading order. At the same moment, a vision model says what the page's picture shows | **Document AI**, **Token Factory** (Gemma 4) | ~2 s (picture ~4 s, alongside) |
 | 2. Check | "Is this the page?" A parent can fix a misread word, or what the picture shows | | |
 | 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz. For a page from a book, it also gets the story so far. With a picture, the hero points at what's drawn ("can you see me on the pot?") and one question asks the child to look at it | **Sarvam 105B** | 3–7 s |
-| 4. Hear it, four ways | **Tells** the story; **explains** what the page means and answers the child's own questions; **word for word**, the book page itself translated faithfully, with the original underneath for the parent; or **repeat after me**, sentence by sentence, with Saaras checking each one | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras** | ~1–2 s |
+| 4. Hear it, five ways | **Tells** the story; **explains** what the page means and answers the child's own questions; **word for word**, the book page itself translated faithfully, with the original underneath for the parent; **repeat after me**, sentence by sentence, with Saaras checking each one; or **Aai reads the page**: the same word-for-word page in a grown-up's own voice, recorded once in the grown-ups' area | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras**, **Voice cloning** | ~1–3 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
 | 6. Teach it back | The child retells the story by voice, to the family or to the hero (which "can't remember" its own story). Dictate writes it down, given the story's names as vocabulary; Aai reads the clean text, with the exact words one tap away. If Dictate is down, Saaras takes over | **Dictate** | ~1.4 s |
 | 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call. Prism checks the exact words Dictate heard, before its clean-up, so tidying can never earn credit. Missed parts become questions: for Aai, or asked aloud by the hero, with a note left on the shelf | **Sarvam Prism** | ~0.2 s |
@@ -87,6 +87,7 @@ The book and the child don't need to match. Tested live: English page → Marath
 - **Picking the translator by reading the output.** On the crow page, Mayura turned the crow into a pigeon (कबुतरा) in the last line, every time, and ran the paragraphs together; its colloquial mode left English words in. Sarvam-Translate, given the whole page at once, kept the crow and the paragraphs (though it made the crow a "she" in Marathi). So the app uses Sarvam-Translate, and Mayura only when the book's script is unknown, since only Mayura detects it. A live test checks for the pigeon.
 - **Choosing voices by measuring them.** Bulbul's speaker names don't say whether a voice is a woman's or a man's, and the hero should sound like the hero. We measured the pitch of every voice (YIN): the female voices sit at 202–350 Hz and the male ones at 95–140 Hz, so each language gets one of each, and a live test checks all 22.
 - **Translating the app's own words.** Sarvam Translate keeps one string per line, so 270 strings go in a few calls. It also translated our `{name}` placeholder (every child became `{नाम}`), so names now travel as `##1##` markers and numbers as sample numbers. Each string is translated back to English to catch drift. Hindi and Marathi were then fixed by hand, and for the other 8 languages Sarvam 105B rewrote the strings that came back wrong. One habit it had: "hero" became "heroine" in 8 languages, so a glossary sends those strings back to 105B and a test fails if one returns.
+- **A parent's voice, kept at home.** A grown-up records 10–15 s once, with their consent; the browser turns it into the WAV that voice cloning recommends and keeps it on the phone. It travels inline with each reading instead of being saved at Sarvam: the pay-as-you-go plan holds only 50 saved voices for a whole organisation, and this way no copy of a family's voice stays on a server. A page longer than the API's 1,000 characters is read in parts, played back to back with one read-along highlight. To try it without recording, a sample grown-up voice (made once with Bulbul, and labelled as no real person) is one tap away. Live, a Hindi clip read a Marathi line in 2.6 s, and Saaras heard it back word for word.
 - **A free hello.** On the landing page, tapping a language plays the crow's hello in it. The 11 clips were recorded once with Bulbul, so visitors cost no credits.
 - **Nothing stored on a server.** Pages and stories stay in the browser. The server only passes requests to Sarvam with the API key, which never reaches the browser.
 
@@ -94,9 +95,9 @@ The book and the child don't need to match. Tested live: English page → Marath
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (312) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
-| Live Sarvam (45) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate on a Marathi retelling, Gemma 4 on a page with and without a picture, a Hindi kit with a picture question, Prism on 4 retellings, translation | ✅ all pass |
-| End to end (32) | Chrome on a production build: full flow, four ways to hear, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
+| Unit (334) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice (WAV, storage, reading in parts), retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
+| Live Sarvam (46) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate on a Marathi retelling, Gemma 4 on a page with and without a picture, a Hindi kit with a picture question, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
+| End to end (34) | Chrome on a production build: full flow, five ways to hear, a grown-up recording their voice through a fake microphone, the sample voice, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 
 <details>
@@ -118,7 +119,7 @@ Tests: `npm test` (free), `npm run test:e2e` (free), `npm run test:live` and `np
 
 ```
 src/app/api/        scan, page-kit, speak, transcribe, check-retelling, translate
-src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, Token Factory (vision), 105B, Bulbul, Saaras, Dictate, Prism, Translate
+src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, Token Factory (vision), 105B, Bulbul, voice cloning, Saaras, Dictate, Prism, Translate
 src/lib/pagekit/    story kit schema, prompt, repairs and language checks
 src/lib/teachback/  the retelling check (Prism questions and cut-offs)
 src/lib/client/     on the phone: profiles, shelf, books, backup, settings, the sky
