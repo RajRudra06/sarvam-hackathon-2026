@@ -626,3 +626,37 @@ test("morning or night: a grown-up can fix the sky, it stays after a reload, and
   await page.getByRole("radio", { name: "Night" }).click();
   await expect(html).not.toHaveAttribute("data-theme", "morning");
 });
+
+test("landing: the top bar reaches every section, and tapping a language plays the crow's hello in it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { heard: string[] };
+    w.heard = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { w.heard.push(this.currentSrc || this.src); return play.call(this); };
+  });
+  await page.setViewportSize({ width: 1280, height: 800 }); // the full top bar
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Kahani Saathi" });
+  for (const [name, id] of [["How it works", "how"], ["Languages", "languages"], ["For parents", "parents"], ["Demo", "demo"]]) {
+    await expect(nav.getByRole("link", { name })).toHaveAttribute("href", `#${id}`);
+    await expect(page.locator(`section#${id}`)).toHaveCount(1);
+  }
+  await expect(nav.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/RajRudra06/sarvam-hackathon-2026");
+  await expect(page.getByRole("heading", { name: "Reading, together." })).toBeVisible();
+
+  await nav.getByRole("link", { name: "Languages" }).click();
+  const clip = page.waitForResponse((r) => r.url().endsWith("/hello/ta-IN.mp3"));
+  await page.getByRole("button", { name: "தமிழ்" }).click();
+  expect([200, 206]).toContain((await clip).status()); // 206: browsers fetch audio in ranges
+  await expect(page.getByTestId("hello-text")).toHaveText("வணக்கம் நண்பா! நான் காகம்.");
+  await expect(page.getByRole("button", { name: "தமிழ்" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([expect.stringMatching(/\/hello\/ta-IN\.mp3$/)]);
+
+  // On a phone the same links fold into a menu.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(nav.getByRole("link", { name: "For parents" })).toBeHidden();
+  await nav.getByRole("button", { name: "Open the menu" }).click();
+  await nav.getByRole("link", { name: "For parents" }).click();
+  await expect(page).toHaveURL(/#parents$/);
+  await expect(nav.getByRole("button", { name: "Open the menu" })).toBeVisible(); // the menu closed again
+});

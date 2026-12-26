@@ -1,0 +1,13 @@
+[
+  { "code": "mr-IN", "lang": "mr", "name": "मराठी", "text": "नमस्कार मित्रा! मी कावळा." },
+  { "code": "ta-IN", "lang": "ta", "name": "தமிழ்", "text": "வணக்கம் நண்பா! நான் காகம்." },
+  { "code": "hi-IN", "lang": "hi", "name": "हिन्दी", "text": "नमस्ते दोस्त! मैं कौआ हूँ।" },
+  { "code": "bn-IN", "lang": "bn", "name": "বাংলা", "text": "নমস্কার বন্ধু! আমি কাক।" },
+  { "code": "te-IN", "lang": "te", "name": "తెలుగు", "text": "నమస్తే మిత్రమా! నేను కాకిని." },
+  { "code": "kn-IN", "lang": "kn", "name": "ಕನ್ನಡ", "text": "ನಮಸ್ಕಾರ ಗೆಳೆಯ! ನಾನು ಕಾಗೆ." },
+  { "code": "ml-IN", "lang": "ml", "name": "മലയാളം", "text": "നമസ്കാരം കൂട്ടുകാരാ! ഞാൻ കാക്കയാണ്." },
+  { "code": "gu-IN", "lang": "gu", "name": "ગુજરાતી", "text": "નમસ્તે મિત્ર! હું કાગડો છું." },
+  { "code": "pa-IN", "lang": "pa", "name": "ਪੰਜਾਬੀ", "text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਦੋਸਤ! ਮੈਂ ਕਾਂ ਹਾਂ।" },
+  { "code": "od-IN", "lang": "or", "name": "ଓଡ଼ିଆ", "text": "ନମସ୍କାର ବନ୍ଧୁ! ମୁଁ କାଉ।" },
+  { "code": "en-IN", "lang": "en", "name": "English", "text": "Hello friend! I'm the crow." }
+]

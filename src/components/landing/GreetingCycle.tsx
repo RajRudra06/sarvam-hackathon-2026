@@ -2,30 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Volume2 } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
+import { HELLOS, playHello } from "./hellos";
 
-/** The crow says hello in each language in turn: the landing page's one moving moment. */
-const HELLOS: { lang: string; name: string; text: string }[] = [
-  { lang: "mr", name: "मराठी", text: "नमस्कार मित्रा! मी कावळा." },
-  { lang: "ta", name: "தமிழ்", text: "வணக்கம் நண்பா! நான் காகம்." },
-  { lang: "hi", name: "हिन्दी", text: "नमस्ते दोस्त! मैं कौआ हूँ।" },
-  { lang: "bn", name: "বাংলা", text: "নমস্কার বন্ধু! আমি কাক।" },
-  { lang: "te", name: "తెలుగు", text: "నమస్తే మిత్రమా! నేను కాకిని." },
-  { lang: "kn", name: "ಕನ್ನಡ", text: "ನಮಸ್ಕಾರ ಗೆಳೆಯ! ನಾನು ಕಾಗೆ." },
-  { lang: "ml", name: "മലയാളം", text: "നമസ്കാരം കൂട്ടുകാരാ! ഞാൻ കാക്കയാണ്." },
-  { lang: "gu", name: "ગુજરાતી", text: "નમસ્તે મિત્ર! હું કાગડો છું." },
-  { lang: "pa", name: "ਪੰਜਾਬੀ", text: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਦੋਸਤ! ਮੈਂ ਕਾਂ ਹਾਂ।" },
-  { lang: "or", name: "ଓଡ଼ିଆ", text: "ନମସ୍କାର ବନ୍ଧୁ! ମୁଁ କାଉ।" },
-  { lang: "en", name: "English", text: "Hello friend! I'm the crow." },
-];
-
+/** The crow says hello in each language in turn; "Hear it" plays the one showing (and holds it there). */
 export function GreetingCycle() {
   const [i, setI] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
+    if (speaking) return;
     const timer = setInterval(() => setI((n) => (n + 1) % HELLOS.length), 2600);
     return () => clearInterval(timer);
-  }, []);
+  }, [speaking]);
   const hello = HELLOS[i];
+  const hear = () => {
+    setSpeaking(true);
+    playHello(hello.code, () => setSpeaking(false));
+  };
 
   return (
     <div className="relative flex flex-col items-center">
@@ -33,7 +27,7 @@ export function GreetingCycle() {
       <div className="relative mt-24 w-full max-w-sm">
         <AnimatePresence mode="wait">
           <motion.p
-            key={hello.lang}
+            key={hello.code}
             lang={hello.lang}
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -45,9 +39,14 @@ export function GreetingCycle() {
             {hello.text}
           </motion.p>
         </AnimatePresence>
-        <p className="mt-2 text-center text-sm font-semibold text-muted">{hello.name}</p>
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <span className="text-sm font-semibold text-muted" lang={hello.lang}>{hello.name}</span>
+          <button className="chip min-h-9 px-3 text-sm" onClick={hear} aria-label="Hear the crow say it">
+            <Volume2 size={16} aria-hidden /> Hear it
+          </button>
+        </div>
       </div>
-      <Sticker emoji="🐦‍⬛" size={260} label="The crow from The Thirsty Crow" className="-mt-1" />
+      <Sticker emoji="🐦‍⬛" size={260} mood={speaking ? "happy" : "idle"} label="The crow from The Thirsty Crow" className="-mt-1" />
     </div>
   );
 }
