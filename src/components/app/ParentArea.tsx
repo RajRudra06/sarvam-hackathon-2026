@@ -9,6 +9,7 @@ import type { Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { HoldToOpen } from "./HoldToOpen";
+import { GrownUpVoiceSection } from "./GrownUpVoiceSection";
 import { useT } from "@/lib/i18n";
 
 const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === code)?.native ?? code;
@@ -91,6 +92,8 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
             </ul>
             <button className="btn btn-ghost btn-wide" onClick={onAdd}><Plus size={22} aria-hidden /> {t("common.addChild")}</button>
           </section>
+
+          <GrownUpVoiceSection />
 
           <section className="panel flex flex-wrap items-center gap-4 p-5" aria-labelledby="app-language-heading">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lamp text-on-lamp"><Languages size={24} aria-hidden /></span>
