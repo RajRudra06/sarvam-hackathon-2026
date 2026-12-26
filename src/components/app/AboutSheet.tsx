@@ -13,6 +13,7 @@ const PRODUCTS: { icon: typeof Camera; name: string; job: MsgKey }[] = [
   { icon: Camera, name: "Document AI", job: "about.docai" },
   { icon: Cpu, name: "Sarvam 105B", job: "about.llm" },
   { icon: Volume2, name: "Bulbul", job: "about.bulbul" },
+  { icon: Mic, name: "Dictate", job: "about.dictate" },
   { icon: Mic, name: "Saaras", job: "about.saaras" },
   { icon: FileText, name: "Prism", job: "about.prism" },
   { icon: Languages, name: "Sarvam Translate", job: "about.translate" },

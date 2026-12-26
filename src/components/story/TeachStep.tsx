@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Keyboard, Loader2, Mic, RotateCcw, Square, Users } from "lucide-react";
 import { motion } from "motion/react";
-import { ApiError, checkRetellingRemote, transcribePieces } from "@/lib/client/api";
+import { ApiError, checkRetellingRemote, writeDownRetelling } from "@/lib/client/api";
 import type { RetellingCheck } from "@/lib/teachback/check";
 import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
 import { Sticker } from "@/components/ui/Sticker";
@@ -19,15 +19,17 @@ type State =
   | { name: "recording"; seconds: number }
   | { name: "writing" }
   | { name: "typing" }
-  | { name: "done"; text: string; spoken: boolean; check: RetellingCheck | "checking" | "failed" };
+  /** `text` is what the grown-up reads; `heard` is the raw words Prism checks (only when Dictate cleaned them up). */
+  | { name: "done"; text: string; heard?: string; spoken: boolean; check: RetellingCheck | "checking" | "failed" };
 
 const MAX_SECONDS = 75;
 
 type Audience = "hero" | "family";
 
 /**
- * The core moment: the child becomes the teacher and tells the story back, by voice (Saaras writes it
- * down) or typing. Sarvam Prism then checks which parts they taught.
+ * The core moment: the child becomes the teacher and tells the story back, by voice (Dictate writes it
+ * down, with the story's names; Saaras if Dictate is down) or typing. Sarvam Prism then checks which
+ * parts they taught, from the raw words, so the clean-up can never add credit.
  *
  * Who listens is the child's choice. "My family": a grown-up hears it and gets questions about the parts
  * left out. "The hero": the hero can't remember its own story and the child teaches it alone (learning
@@ -50,17 +52,17 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
     return () => clearInterval(timer);
   }, [state.name]);
 
-  const check = async (text: string, spoken: boolean) => {
-    setState({ name: "done", text, spoken, check: "checking" });
+  const check = async (text: string, spoken: boolean, heard?: string) => {
+    setState({ name: "done", text, heard, spoken, check: "checking" });
     try {
-      const result = await checkRetellingRemote(text, kit.events);
+      const result = await checkRetellingRemote(heard ?? text, kit.events);
       onTrace(result.trace);
-      setState({ name: "done", text, spoken, check: result.check });
+      setState({ name: "done", text, heard, spoken, check: result.check });
       const told = new Set(result.check.onTopic ? result.check.events.filter((e) => e.told).map((e) => e.id) : []);
       onResult({ told: told.size, total: result.check.total, to: audience ?? "family", missed: kit.events.filter((e) => !told.has(e.id)).map((e) => e.id) });
     } catch (err) {
       if (err instanceof ApiError) onTrace(err.trace);
-      setState({ name: "done", text, spoken, check: "failed" });
+      setState({ name: "done", text, heard, spoken, check: "failed" });
     }
   };
 
@@ -73,13 +75,14 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
     }
     setState({ name: "writing" });
     try {
-      const { text, trace } = await transcribePieces(pieces, language);
+      const names = [host.name, ...kit.characters.map((c) => c.name)];
+      const { transcript, text, trace } = await writeDownRetelling(pieces, language, names, { onTrace });
       onTrace(trace);
-      if (!text) {
+      if (!transcript) {
         setError(t("teach.unclear"));
         return setState({ name: "ready" });
       }
-      void check(text, true);
+      void check(text || transcript, true, text && text !== transcript ? transcript : undefined);
     } catch (err) {
       if (err instanceof ApiError) onTrace(err.trace);
       setError(err instanceof ApiError && err.status === 402 ? t("error.credits") : err instanceof ApiError && err.status === 429 ? t("error.busy") : t("common.somethingWrong"));
@@ -180,12 +183,18 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
           <div>
             <p className="field-label">{state.spoken ? t("teach.youSaid") : t("teach.youWrote")}</p>
             <p className="panel story-text mt-1 p-4 text-lg" lang={lang} data-testid="retelling">{state.text}</p>
+            {state.heard && (
+              <details className="mt-2 text-muted" data-testid="exact-words">
+                <summary className="cursor-pointer font-bold">{t("teach.exactWords")}</summary>
+                <p className="story-text mt-1" lang={lang}>{state.heard}</p>
+              </details>
+            )}
           </div>
           {state.check === "checking" && <p className="flex items-center gap-3 text-lg font-bold" role="status"><Loader2 className="spin" aria-hidden /> {t("teach.checking")}</p>}
           {state.check === "failed" && (
             <div className="flex flex-wrap items-center gap-3">
               <p className="alert flex-1" role="alert">{t("teach.checkFailed")}</p>
-              <button className="btn btn-small" onClick={() => void check(state.text, state.spoken)}>{t("teach.checkAgain")}</button>
+              <button className="btn btn-small" onClick={() => void check(state.text, state.spoken, state.heard)}>{t("teach.checkAgain")}</button>
             </div>
           )}
           {typeof state.check === "object" && <Taught check={state.check} kit={kit} host={host} voice={voice} audience={audience} language={language} lang={lang} onTrace={onTrace} />}

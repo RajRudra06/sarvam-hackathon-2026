@@ -15,6 +15,8 @@ const kit: PageKit = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pageki
 const PAGE_PHOTO = "tests/fixtures/pages/thirsty-crow-en.png";
 const PAGE_TEXT = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty.";
 const RETELLING = "कौआ प्यासा था। उसने घड़े में कंकड़ डाले।";
+/** What Dictate's speech recognition heard, before the clean-up: Prism must check these words. */
+const RETELLING_RAW = "अं कौआ कौआ प्यासा था उसने घड़े में कंकड़ डाले";
 const TRANSLATED = "प्यासा कौआ\n\nगर्मी का दिन था। एक कौआ बहुत देर से उड़ रहा था, और उसे बहुत प्यास लगी थी।";
 const step = (product: string, endpoint: string, ms: number) => ({ product, endpoint, status: 200, ms, attempt: 1 });
 const ASHA = { id: "asha", name: "Asha", avatar: "🦊", language: "hi-IN", age: 8 };
@@ -35,6 +37,7 @@ interface Mocks {
   kitRequests: Record<string, unknown>[];
   speakRequests: Record<string, unknown>[];
   transcribeRequests: { language: string; audioBytes: number }[];
+  dictateRequests: { language: string; names: string[]; audioBytes: number }[];
   checkRequests: { retelling: string; events: { id: string }[] }[];
   translateRequests: Record<string, unknown>[];
 }
@@ -53,9 +56,9 @@ async function open(page: Page) {
   await expect(page.locator("[data-ready]")).toBeAttached();
 }
 
-async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[] } = {}): Promise<Mocks> {
+async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[]; dictateDown?: boolean } = {}): Promise<Mocks> {
   const heard = [...(options.heard ?? [])];
-  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [], translateRequests: [] };
+  const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], dictateRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
@@ -76,6 +79,13 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
     const language = /name="language"\r\n\r\n([^\r]+)/.exec(body.toString("latin1"))?.[1] ?? "";
     mocks.transcribeRequests.push({ language, audioBytes: body.length });
     return route.fulfill({ json: { text: heard.shift() ?? RETELLING, trace: [step("Saaras", "/speech-to-text", 400)] } });
+  });
+  await page.route("**/api/dictate", async (route: Route) => {
+    const body = (route.request().postDataBuffer() ?? Buffer.alloc(0)).toString("utf8");
+    const field = (name: string) => new RegExp(`name="${name}"\r\n\r\n([^\r]+)`).exec(body)?.[1];
+    mocks.dictateRequests.push({ language: field("language") ?? "", names: JSON.parse(field("names") ?? "[]"), audioBytes: body.length });
+    if (options.dictateDown) return route.fulfill({ status: 502, json: { error: "Dictate had a problem", trace: [step("Dictate", "/v2/dictate", 300)] } });
+    return route.fulfill({ json: { transcript: RETELLING_RAW, text: RETELLING, degraded: null, trace: [step("Dictate", "/v2/dictate", 700)] } });
   });
   await page.route("**/api/check-retelling", async (route: Route) => {
     const body = route.request().postDataJSON();
@@ -358,18 +368,24 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/);
   await page.getByRole("button", { name: /I'm done/ }).click();
 
+  // Dictate wrote it down, with the story's names; the grown-up reads the clean text, the raw words are one tap away.
   await expect(page.getByTestId("retelling")).toHaveText(RETELLING);
   await expect(page.getByTestId("retelling")).toHaveAttribute("lang", "hi");
-  expect(mocks.transcribeRequests).toHaveLength(1);
-  expect(mocks.transcribeRequests[0].language).toBe("hi-IN");
-  expect(mocks.transcribeRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
+  await page.getByTestId("exact-words").locator("summary").click();
+  await expect(page.getByTestId("exact-words")).toContainText(RETELLING_RAW);
+  expect(mocks.dictateRequests).toHaveLength(1);
+  expect(mocks.dictateRequests[0].language).toBe("hi-IN");
+  expect(mocks.dictateRequests[0].names).toContain(kit.host);
+  expect(mocks.dictateRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
+  expect(mocks.transcribeRequests).toHaveLength(0);
   // Prism's check: told parts get a tick, missed parts become questions for the grown-up.
   await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");
   await expect(page.getByTestId("ask-back")).toHaveCount(2);
   // Each question for the parent is in the home language first, with the English under it.
   await expect(page.getByTestId("ask-back").locator('[lang="hi"]')).toHaveCount(2);
   await expect(page.getByText(heroLines("hi-IN").askMissed)).toBeVisible();
-  expect(mocks.checkRequests[0].retelling).toBe(RETELLING);
+  // Prism checks the raw words, never the cleaned-up text.
+  expect(mocks.checkRequests[0].retelling).toBe(RETELLING_RAW);
   expect(mocks.checkRequests[0].events.map((e) => e.id)).toEqual(["e1", "e2", "e3", "e4"]);
 
   await page.getByRole("button", { name: "Finish" }).click();
@@ -581,6 +597,25 @@ test("explains: the hero says what the page means, and answers the child's own q
   await expect.poll(() => mocks.speakRequests.at(-1)).toEqual({ text: question.a, language: "hi-IN", gender: "male" });
 });
 
+test("if Dictate is down, Saaras writes the retelling down and the child's turn still works", async ({ page }) => {
+  const mocks = await mockApi(page, { dictateDown: true });
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+  await page.getByRole("button", { name: /Teach my family/ }).click();
+  await page.getByRole("button", { name: "Start telling" }).click();
+  await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/, { timeout: 15_000 });
+  await page.getByRole("button", { name: /I'm done/ }).click();
+  await expect(page.getByTestId("retelling")).toHaveText(RETELLING);
+  await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");
+  expect(mocks.dictateRequests).toHaveLength(1);
+  expect(mocks.transcribeRequests).toHaveLength(1);
+  expect(mocks.checkRequests[0].retelling).toBe(RETELLING);
+  await expect(page.getByTestId("exact-words")).toHaveCount(0); // Saaras has no separate clean text
+});
+
 test("repeat after me: the hero reads the book's own sentence, the child says it back, and gets a gentle check", async ({ page }) => {
   const mocks = await mockApi(page, { heard: ["it was a hot summer day", "it was a hot summer day"] });
   await seed(page);
@@ -605,6 +640,7 @@ test("repeat after me: the hero reads the book's own sentence, the child says it
   await sayIt();
   await expect(page.getByTestId("repeat-result")).toContainText("Perfect!");
   expect(mocks.transcribeRequests.at(-1)?.language).toBe("en-IN");
+  expect(mocks.dictateRequests).toHaveLength(0); // exact words matter here: Saaras, not Dictate
 
   // A sentence said quite differently is never "wrong": the hero asks for one more try.
   await page.getByRole("button", { name: "Next sentence" }).click();

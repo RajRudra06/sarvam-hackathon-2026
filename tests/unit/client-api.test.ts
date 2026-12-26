@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, buildKit, checkRetellingRemote, scanPages, transcribePieces, type ScanProgress } from "@/lib/client/api";
+import { ApiError, buildKit, checkRetellingRemote, dictatePieces, scanPages, transcribePieces, writeDownRetelling, type ScanProgress } from "@/lib/client/api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const step = (product: string, ms = 10) => ({ product, endpoint: "/x", status: 200, ms, attempt: 1 });
@@ -129,6 +129,61 @@ describe("transcribePieces", () => {
     const fetchImpl = vi.fn(async () => replies.shift()!);
     const result = await transcribePieces([new Blob(["a"]), new Blob(["b"])], "mr-IN", { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(result.text).toBe("हो");
+  });
+});
+
+describe("dictatePieces", () => {
+  it("keeps the raw words and the finished text apart, joined in recording order, and sends the names", async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      expect(String(url)).toBe("/api/dictate");
+      const form = init?.body as FormData;
+      expect(JSON.parse(String(form.get("names")))).toEqual(["कावळा"]);
+      if ((form.get("audio") as File).name === "piece-1") {
+        await new Promise((r) => setTimeout(r, 20)); // the first piece answers last
+        return json({ transcript: "अं कावला तहान", text: "कावळ्याला तहान लागली.", trace: [step("Dictate")] });
+      }
+      return json({ transcript: "खडे खडे टाकले", text: "त्याने खडे टाकले.", trace: [step("Dictate")] });
+    });
+    const result = await dictatePieces([new Blob(["a"]), new Blob(["b"])], "mr-IN", ["कावळा"], { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toEqual({
+      transcript: "अं कावला तहान खडे खडे टाकले",
+      text: "कावळ्याला तहान लागली. त्याने खडे टाकले.",
+      trace: [step("Dictate"), step("Dictate")],
+    });
+  });
+
+  it("leaves the names out when there are none", async () => {
+    const fetchImpl = vi.fn(async (_u: string | URL | Request, init?: RequestInit) => {
+      expect((init?.body as FormData).has("names")).toBe(false);
+      return json({ transcript: "हो", text: "हो." });
+    });
+    await dictatePieces([new Blob(["a"])], "mr-IN", [], { fetchImpl: fetchImpl as unknown as typeof fetch });
+  });
+});
+
+describe("writeDownRetelling", () => {
+  it("uses Dictate when it works", async () => {
+    const fetchImpl = vi.fn(async () => json({ transcript: "raw", text: "Clean.", trace: [step("Dictate")] }));
+    const result = await writeDownRetelling([new Blob(["a"])], "mr-IN", [], { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toMatchObject({ transcript: "raw", text: "Clean.", by: "Dictate" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to Saaras when Dictate fails, keeping Dictate's failed trace", async () => {
+    const seen: unknown[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request) =>
+      String(url) === "/api/dictate" ? json({ error: "Dictate had a problem", trace: [step("Dictate")] }, 502) : json({ text: "कावळा", trace: [step("Saaras")] }),
+    );
+    const result = await writeDownRetelling([new Blob(["a"])], "mr-IN", ["कावळा"], { fetchImpl: fetchImpl as unknown as typeof fetch, onTrace: (t) => seen.push(...t) });
+    expect(result).toEqual({ transcript: "कावळा", text: "कावळा", trace: [step("Saaras")], by: "Saaras" });
+    expect(seen).toEqual([step("Dictate")]);
+    expect(fetchImpl.mock.calls.map((c) => String(c[0]))).toEqual(["/api/dictate", "/api/transcribe"]);
+  });
+
+  it.each([402, 429])("does not fall back when the answer is %i (credits or too busy)", async (status) => {
+    const fetchImpl = vi.fn(async () => json({ error: "no" }, status));
+    await expect(writeDownRetelling([new Blob(["a"])], "mr-IN", [], { fetchImpl: fetchImpl as unknown as typeof fetch })).rejects.toBeInstanceOf(ApiError);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
 

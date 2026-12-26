@@ -179,6 +179,57 @@ export async function transcribePieces(pieces: Blob[], language: string, options
   };
 }
 
+/**
+ * Writes down the child's retelling with Dictate: every piece in parallel, joined in recording order.
+ * The raw words (for Prism) and the finished text (for the grown-up) stay apart. The story's names go
+ * along so Dictate spells them the book's way.
+ */
+export async function dictatePieces(
+  pieces: Blob[],
+  language: string,
+  names: readonly string[],
+  options: Deps = {},
+): Promise<{ transcript: string; text: string; trace: TraceEntry[] }> {
+  const { fetchImpl = fetch } = options;
+  const results = await Promise.all(
+    pieces.map(async (piece, i) => {
+      const form = new FormData();
+      form.append("audio", piece, `piece-${i + 1}`);
+      form.append("language", language);
+      if (names.length) form.append("names", JSON.stringify(names));
+      return readJson<{ transcript: string; text: string }>(await fetchImpl("/api/dictate", { method: "POST", body: form }));
+    }),
+  );
+  const join = (parts: string[]) => parts.map((p) => (p ?? "").trim()).filter(Boolean).join(" ");
+  return {
+    transcript: join(results.map((r) => r.transcript)),
+    text: join(results.map((r) => r.text)),
+    trace: results.flatMap((r) => r.trace ?? []),
+  };
+}
+
+/**
+ * The retelling, written down: Dictate first; if Dictate itself fails, Saaras writes the same pieces down
+ * so the child's turn never breaks. Running out of credits or being too busy is not retried elsewhere.
+ */
+export async function writeDownRetelling(
+  pieces: Blob[],
+  language: string,
+  names: readonly string[],
+  options: Deps & { onTrace?: (t: TraceEntry[]) => void } = {},
+): Promise<{ transcript: string; text: string; trace: TraceEntry[]; by: "Dictate" | "Saaras" }> {
+  try {
+    return { ...(await dictatePieces(pieces, language, names, options)), by: "Dictate" };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      options.onTrace?.(err.trace);
+      if (err.status === 402 || err.status === 429) throw err;
+    }
+    const saaras = await transcribePieces(pieces, language, options);
+    return { transcript: saaras.text, text: saaras.text, trace: saaras.trace, by: "Saaras" };
+  }
+}
+
 /** Asks Prism which story events the child's retelling covered. */
 export async function checkRetellingRemote(
   retelling: string,
