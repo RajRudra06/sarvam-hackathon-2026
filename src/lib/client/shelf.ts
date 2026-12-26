@@ -14,6 +14,8 @@ export interface ShelfEntry {
   bookLanguage: string;
   /** The page text, so the story can be retold in another language. */
   pages: string[];
+  /** What the page's picture shows (Token Factory, checked by the grown-up), for retelling too. */
+  picture?: string;
   kit: PageKit;
   /** The book this page belongs to (see books.ts), and its page number if a grown-up gave one. */
   bookId?: string;

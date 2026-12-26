@@ -56,14 +56,15 @@ async function open(page: Page) {
   await expect(page.locator("[data-ready]")).toBeAttached();
 }
 
-async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[]; dictateDown?: boolean } = {}): Promise<Mocks> {
+async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[]; dictateDown?: boolean; picture?: string; kit?: PageKit } = {}): Promise<Mocks> {
   const heard = [...(options.heard ?? [])];
   const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], dictateRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
     mocks.scanCalls++;
     if (options.scanError) return route.fulfill({ status: options.scanError.status, json: { error: options.scanError.error, trace: [] } });
-    return route.fulfill({ json: { jobId: "job_e2e", trace: [step("Document AI", "/doc-ai/v1/job/parse", 400)] } });
+    const seen = options.picture ? { picture: options.picture } : {};
+    return route.fulfill({ json: { jobId: "job_e2e", ...seen, trace: [step("Document AI", "/doc-ai/v1/job/parse", 400)] } });
   });
   await page.route("**/api/scan/job_e2e", async (route: Route) => {
     polls++;
@@ -72,7 +73,7 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
   });
   await page.route("**/api/page-kit", async (route: Route) => {
     mocks.kitRequests.push(route.request().postDataJSON());
-    return route.fulfill({ json: { kit, attempts: 1, trace: [step("Sarvam 105B", "/v2/chat/completions", 2600)] } });
+    return route.fulfill({ json: { kit: options.kit ?? kit, attempts: 1, trace: [step("Sarvam 105B", "/v2/chat/completions", 2600)] } });
   });
   await page.route("**/api/transcribe", async (route: Route) => {
     const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
@@ -247,6 +248,50 @@ test("word for word: the book page itself in the child's language, read aloud, w
   // Bulbul reads the translated page.
   await page.getByRole("button", { name: "Listen to the page" }).click();
   await expect.poll(() => mocks.speakRequests.some((r) => r.text === TRANSLATED && r.language === "hi-IN")).toBe(true);
+});
+
+test("the picture: the check screen shows what Token Factory saw, a grown-up's fix reaches 105B, and the picture question points at the book", async ({ page }) => {
+  const firstEasy = questionsFor(kit.quiz, "easy")[0];
+  const pictureKit: PageKit = { ...kit, quiz: kit.quiz.map((q) => (q.id === firstEasy.id ? { ...q, kind: "picture" } : q)) };
+  const mocks = await mockApi(page, { picture: "A black crow sits on a brown pitcher with a pebble in its beak.", kit: pictureKit });
+  await seed(page);
+  await open(page);
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+
+  const seen = page.getByRole("textbox", { name: "In the picture" });
+  await expect(seen).toHaveValue("A black crow sits on a brown pitcher with a pebble in its beak.");
+  await seen.fill("A black crow sits on a clay pot with a pebble in its beak.");
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  expect(mocks.kitRequests[0]).toMatchObject({ pages: [PAGE_TEXT], picture: "A black crow sits on a clay pot with a pebble in its beak." });
+
+  await throughStory(page);
+  await page.getByRole("button", { name: /That's wrong!/ }).click();
+  await page.getByRole("button", { name: "Quiz time" }).click();
+  await page.getByRole("button", { name: "Easy", exact: true }).click();
+  await expect(page.getByText(firstEasy.question)).toBeVisible();
+  await expect(page.getByTestId("look-at-picture")).toHaveText(/Look at the picture in your book!/);
+  await page.getByRole("button", { name: firstEasy.options[firstEasy.answer], exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByTestId("look-at-picture")).toHaveCount(0);
+});
+
+test("a page with no picture shows no picture card and sends 105B no picture", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await expect(page.getByLabel("Text of page 1")).toHaveValue(PAGE_TEXT);
+  await expect(page.getByTestId("picture")).toHaveCount(0);
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  await expect(page.getByTestId("greeting")).toBeVisible();
+  expect(mocks.kitRequests[0]).not.toHaveProperty("picture");
 });
 
 test("a wrong quiz answer gets an amber hint and a second try, then the answer is shown", async ({ page }) => {

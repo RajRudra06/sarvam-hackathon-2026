@@ -75,6 +75,7 @@ export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onN
       <p className="font-bold text-muted">{t("quiz.questionOf", { n: index + 1, total: questions.length })}</p>
       <AnimatePresence mode="wait">
         <motion.div key={question.id} className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}>
+          {question.kind === "picture" && <p className="chip self-start" data-testid="look-at-picture">🖼️ {t("quiz.lookAtPicture")}</p>}
           <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={question.question} language={language} lang={lang} onTrace={onTrace} mood={right ? "happy" : tries.length ? "thinking" : "idle"} />
           <div className="grid gap-3">
             {question.options.map((option, i) => {

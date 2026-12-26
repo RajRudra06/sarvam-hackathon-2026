@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
-/** "Is this the page?" For the grown-up: fix any misread word before the story is written. */
-export function CheckPage({ pages, photos, lang, childName, onConfirm, onBack }: { pages: string[]; photos: string[]; lang: string; childName: string; onConfirm: (pages: string[]) => void; onBack: () => void }) {
+/**
+ * "Is this the page?" For the grown-up: fix any misread word before the story is written. When Token
+ * Factory saw a picture on the page, it shows here too, in English, so a wrong guess can be fixed or cleared.
+ */
+export function CheckPage({ pages, photos, picture, lang, childName, onConfirm, onBack }: { pages: string[]; photos: string[]; picture?: string | null; lang: string; childName: string; onConfirm: (pages: string[], picture?: string) => void; onBack: () => void }) {
   const t = useT();
   const [texts, setTexts] = useState(pages);
+  const [seen, setSeen] = useState(picture ?? "");
   const ready = texts.some((t) => t.trim().length > 0);
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-5 py-6 lg:py-10" aria-label={t("check.label")}>
@@ -32,8 +36,15 @@ export function CheckPage({ pages, photos, lang, childName, onConfirm, onBack }:
           </label>
         </div>
       ))}
+      {picture && (
+        <label className="panel block space-y-2 p-4 sm:p-5" data-testid="picture">
+          <span className="field-label flex items-center gap-2"><ImageIcon size={18} strokeWidth={2.6} aria-hidden />{t("check.picture")}</span>
+          <span className="block text-sm text-muted">{t("check.pictureNote")}</span>
+          <textarea className="input" rows={3} lang="en" maxLength={800} value={seen} onChange={(e) => setSeen(e.target.value)} aria-label={t("check.picture")} />
+        </label>
+      )}
       <div className="flex flex-wrap gap-3">
-        <button className="btn flex-1" disabled={!ready} onClick={() => onConfirm(texts.filter((t) => t.trim()))}>{t("check.confirm", { name: childName })}</button>
+        <button className="btn flex-1" disabled={!ready} onClick={() => onConfirm(texts.filter((t) => t.trim()), seen.trim() || undefined)}>{t("check.confirm", { name: childName })}</button>
         <button className="btn btn-ghost" onClick={onBack}>{t("check.retake")}</button>
       </div>
     </main>

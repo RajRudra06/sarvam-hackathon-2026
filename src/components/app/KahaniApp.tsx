@@ -33,8 +33,8 @@ type Screen =
   | { name: "home" }
   | { name: "snap"; typing?: boolean }
   | { name: "scanning"; progress: ScanProgress; photos: string[] }
-  | { name: "check"; pages: string[]; bookLanguage: string; photos: string[] }
-  | { name: "which-book"; pages: string[]; bookLanguage: string }
+  | { name: "check"; pages: string[]; bookLanguage: string; photos: string[]; picture?: string | null }
+  | { name: "which-book"; pages: string[]; bookLanguage: string; picture?: string }
   | { name: "book"; bookId: string }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
   | { name: "story"; entry: ShelfEntry };
@@ -219,7 +219,7 @@ export function KahaniApp() {
       const shrunk = await Promise.all(files.map(async (f, i) => ({ name: f.name || `page-${i + 1}.jpg`, data: await shrinkImage(f) })));
       const result = await scanPages(shrunk, bookLanguage, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
       addTrace(result.trace);
-      setScreen({ name: "check", pages: result.pages.map((p) => p.text), bookLanguage, photos });
+      setScreen({ name: "check", pages: result.pages.map((p) => p.text), bookLanguage, photos, picture: result.picture });
     } catch (err) {
       fail(err, { name: "snap" });
     }
@@ -227,9 +227,10 @@ export function KahaniApp() {
 
   /**
    * Writes the story kit in the child's language. With `entryId`, retells an existing shelf story. With
-   * `place`, the page goes into that book, and 105B hears the story so far.
+   * `place`, the page goes into that book, and 105B hears the story so far. `picture`: what the page's
+   * picture shows, if Token Factory saw one.
    */
-  const build = async (pages: string[], pageLanguage: string, language: string, entryId?: string, place?: { book: Book; pageNumber?: number }) => {
+  const build = async (pages: string[], pageLanguage: string, language: string, entryId?: string, place?: { book: Book; pageNumber?: number }, picture?: string) => {
     if (!profile) return;
     setError(null);
     setScreen({ name: "building", pages, bookLanguage: pageLanguage, entryId });
@@ -238,38 +239,38 @@ export function KahaniApp() {
     const pageNumber = place ? place.pageNumber : old?.pageNumber;
     try {
       const context = book ? bookContext(book, shelf, { entryId, pageNumber }) : undefined;
-      const result = await buildKit({ pages, childLanguage: language, childAge: profile.age, bookLanguage: pageLanguage, ...(context ? { book: context } : {}) });
+      const result = await buildKit({ pages, childLanguage: language, childAge: profile.age, bookLanguage: pageLanguage, ...(context ? { book: context } : {}), ...(picture ? { picture } : {}) });
       addTrace(result.trace);
       const entry: ShelfEntry = old
         ? { ...old, language, kit: result.kit, taught: undefined, quiz: undefined }
-        : { id: newId(), profileId: profile.id, createdAt: Date.now(), language, bookLanguage: pageLanguage, pages, kit: result.kit, ...(book ? { bookId: book.id, pageNumber } : {}) };
+        : { id: newId(), profileId: profile.id, createdAt: Date.now(), language, bookLanguage: pageLanguage, pages, kit: result.kit, ...(book ? { bookId: book.id, pageNumber } : {}), ...(picture ? { picture } : {}) };
       setNextBook(null);
       setShelf((list) => upsertInList(list, entry));
       void saveEntry(entry);
       setScreen({ name: "story", entry });
     } catch (err) {
-      fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [] });
+      fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [], picture });
     }
   };
 
   /** After "Is this the page?": straight on for a book's next page, else ask whether it is from a book. */
-  const confirmPage = (pages: string[], pageLanguage: string) => {
+  const confirmPage = (pages: string[], pageLanguage: string, picture?: string) => {
     if (!profile) return;
     const book = nextBook && books.find((b) => b.id === nextBook.bookId);
-    if (book) return void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: nextBook!.pageNumber });
-    setScreen({ name: "which-book", pages, bookLanguage: pageLanguage });
+    if (book) return void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: nextBook!.pageNumber }, picture);
+    setScreen({ name: "which-book", pages, bookLanguage: pageLanguage, picture });
   };
 
-  const chooseBook = async (choice: BookChoice | null, pages: string[], pageLanguage: string) => {
+  const chooseBook = async (choice: BookChoice | null, pages: string[], pageLanguage: string, picture?: string) => {
     if (!profile) return;
-    if (!choice) return void build(pages, pageLanguage, profile.language);
+    if (!choice) return void build(pages, pageLanguage, profile.language, undefined, undefined, picture);
     let book = books.find((b) => b.id === choice.bookId);
     if (!book && choice.newTitle) {
       book = { id: newId(), profileId: profile.id, title: choice.newTitle, createdAt: Date.now() };
       setBooks((list) => [book!, ...list]);
       await saveBook(book);
     }
-    if (book) void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: choice.pageNumber });
+    if (book) void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: choice.pageNumber }, picture);
   };
 
   const updateBook = (book: Book) => {
@@ -304,7 +305,7 @@ export function KahaniApp() {
     if (!profile || code === profile.language) return;
     updateProfile({ ...profile, language: code });
     // In the middle of a story, the hero retells it in the new language.
-    if (screen.name === "story") void build(screen.entry.pages, screen.entry.bookLanguage, code, screen.entry.id);
+    if (screen.name === "story") void build(screen.entry.pages, screen.entry.bookLanguage, code, screen.entry.id, undefined, screen.entry.picture);
   };
 
   const wrap = (node: ReactNode) => (
@@ -430,7 +431,7 @@ export function KahaniApp() {
         {screen.name === "scanning" && <Working stage="read" photo={screen.photos[0]} seconds={seconds} />}
 
         {screen.name === "check" && (
-          <CheckPage pages={screen.pages} photos={screen.photos} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages) => confirmPage(pages, screen.bookLanguage)} onBack={() => setScreen({ name: "snap" })} />
+          <CheckPage pages={screen.pages} photos={screen.photos} picture={screen.picture} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages, picture) => confirmPage(pages, screen.bookLanguage, picture)} onBack={() => setScreen({ name: "snap" })} />
         )}
 
         {screen.name === "which-book" && (
@@ -440,8 +441,8 @@ export function KahaniApp() {
             suggestedTitle={suggestTitle(screen.pages)}
             nextPage={(id) => nextPageNumber(id, shelf)}
             childName={profile.name}
-            onChoose={(choice) => void chooseBook(choice, screen.pages, screen.bookLanguage)}
-            onBack={() => setScreen({ name: "check", pages: screen.pages, bookLanguage: screen.bookLanguage, photos: [] })}
+            onChoose={(choice) => void chooseBook(choice, screen.pages, screen.bookLanguage, screen.picture)}
+            onBack={() => setScreen({ name: "check", pages: screen.pages, bookLanguage: screen.bookLanguage, photos: [], picture: screen.picture })}
           />
         )}
 

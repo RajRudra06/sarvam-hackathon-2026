@@ -32,6 +32,14 @@ describe("POST /api/page-kit", () => {
     expect((await post({ pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN", book: { ...book, title: " " } })).status).toBe(400);
   });
 
+  it("passes what the picture shows on to the kit, and refuses an essay", async () => {
+    buildPageKit.mockResolvedValue({ kit: { title: "T" }, attempts: 1 });
+    const body = { pages: ["p"], childLanguage: "hi-IN", childAge: 9, bookLanguage: "en-IN" };
+    expect((await post({ ...body, picture: "A crow on a pot." })).status).toBe(200);
+    expect(buildPageKit.mock.calls[0][0]).toMatchObject({ picture: "A crow on a pot." });
+    expect((await post({ ...body, picture: "x".repeat(801) })).status).toBe(400);
+  });
+
   it("refuses a body with missing fields as 400", async () => {
     const response = await post({ pages: ["p"] });
     expect(response.status).toBe(400);
