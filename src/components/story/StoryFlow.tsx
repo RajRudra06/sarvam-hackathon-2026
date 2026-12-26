@@ -60,7 +60,7 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
           {step === 1 && <StoryStep {...props} />}
           {step === 2 && <PlayStep {...props} />}
           {step === 3 && <QuizStep {...props} onScore={(score, total) => onUpdate({ ...entry, quiz: { score, total } })} />}
-          {step === 4 && <TeachStep {...props} onResult={(told, total) => onUpdate({ ...entry, taught: { told, total } })} />}
+          {step === 4 && <TeachStep {...props} onResult={(taught) => onUpdate({ ...entry, taught: { ...taught, at: Date.now() } })} />}
           {step >= 5 && <DoneStep {...props} onNext={onNextPage} onShelf={onExit} taught={entry.taught} quiz={entry.quiz} />}
         </motion.div>
       </AnimatePresence>

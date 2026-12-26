@@ -18,8 +18,21 @@ export interface ShelfEntry {
   /** The book this page belongs to (see books.ts), and its page number if a grown-up gave one. */
   bookId?: string;
   pageNumber?: number;
-  taught?: { told: number; total: number };
+  taught?: Taught;
   quiz?: { score: number; total: number };
+}
+
+/** What the child taught at the end of a story, and to whom. */
+export interface Taught {
+  told: number;
+  total: number;
+  /** "hero": the child taught the hero alone, so the grown-ups get a note on the shelf. */
+  to?: "hero" | "family";
+  /** Ids of the story events the child left out (the note's questions). */
+  missed?: string[];
+  at?: number;
+  /** A grown-up has read the note. */
+  seen?: boolean;
 }
 
 const KEY = "kahani-saathi:shelf";

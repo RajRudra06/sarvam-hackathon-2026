@@ -347,6 +347,9 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   await throughStory(page);
   await throughPlayAndQuiz(page);
 
+  // The hero asks whom the child will teach; here, the family listens.
+  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachWho}`)).toBeVisible();
+  await page.getByRole("button", { name: /Teach my family/ }).click();
   // The hero hands over in Hindi, by name.
   await expect(page.getByText(`Asha! ${heroLines("hi-IN").teach}`)).toBeVisible();
   await page.getByRole("button", { name: "Start telling" }).click();
@@ -387,12 +390,51 @@ test("a child without a mic can type the retelling instead", async ({ page }) =>
   await snapAndConfirm(page);
   await throughStory(page);
   await throughPlayAndQuiz(page);
+  await page.getByRole("button", { name: /Teach my family/ }).click();
   await page.getByRole("button", { name: "Type it instead" }).click();
   await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByTestId("retelling")).toHaveText("कौआ प्यासा था और उसने कंकड़ डाले।");
   expect(mocks.transcribeRequests).toHaveLength(0);
   await expect(page.getByTestId("told-count")).toContainText("2 of 4");
+});
+
+test("teach the hero: a child alone teaches the crow, the crow asks about the missed parts, and the grown-ups find a note", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+  const host = kit.characters.find((c) => c.name === kit.host)!;
+  await page.getByRole("button", { name: new RegExp(`Teach ${host.name}`) }).click();
+  // The hero is the student now: it can't remember its own story.
+  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachHero}`)).toBeVisible();
+  await page.getByRole("button", { name: "Type it instead" }).click();
+  await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");
+  // The crow asks the child about the two parts left out, in Hindi; no questions for a parent here.
+  const wonders = page.getByTestId("hero-wonders");
+  await expect(wonders).toContainText(heroLines("hi-IN").heroWonders);
+  for (const e of [kit.events[1], kit.events[3]]) await expect(wonders).toContainText(e.askBackHome!);
+  await expect(page.getByTestId("ask-back")).toHaveCount(0);
+  expect(mocks.checkRequests).toHaveLength(1);
+
+  // Back on the shelf: a note for the grown-ups, with the same two questions.
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("button", { name: "Back to the shelf" }).click();
+  const note = page.getByTestId("grown-up-note");
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText("Asha taught");
+  await expect(note).toContainText("2/4 parts");
+  await expect(note.locator('li [lang="hi"]')).toHaveText([kit.events[1].askBackHome!, kit.events[3].askBackHome!]);
+  // "Got it" puts it away, for good.
+  await note.getByRole("button", { name: "Got it" }).click();
+  await expect(note).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Asha!" })).toBeVisible();
+  await expect(page.getByTestId("grown-up-note")).toHaveCount(0);
 });
 
 test("two children on one phone: pick who is reading", async ({ page }) => {
@@ -511,7 +553,7 @@ test("the child can go back to any step reached, and forward again, even after t
   await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
   await page.getByRole("button", { name: "Go to Teach" }).click();
   await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Teach");
-  await expect(page.getByRole("button", { name: "Start telling" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Teach my family/ })).toBeVisible();
 });
 
 test("explains: the hero says what the page means, and answers the child's own questions aloud", async ({ page }) => {

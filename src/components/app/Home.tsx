@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, Keyboard } from "lucide-react";
+import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
+import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
@@ -38,7 +39,7 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
-export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void }) {
+export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void }) {
   const t = useT();
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
@@ -63,6 +64,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
           <button className="btn btn-ghost" onClick={onType}><Keyboard size={22} strokeWidth={2.4} aria-hidden /> {t("home.type")}</button>
         </div>
       </section>
+
+      <GrownUpNotes profile={profile} shelf={shelf} onSeen={onNoteSeen} />
 
       <section className="space-y-4">
         <h2 className="text-2xl font-extrabold">{t("home.shelf", { name: profile.name })}</h2>
@@ -118,5 +121,50 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook 
         )}
       </section>
     </main>
+  );
+}
+
+/**
+ * When the child taught the hero alone, the grown-ups find a note here: how much they taught, and
+ * questions about the parts they left out, in the home language. "Got it" puts the note away.
+ */
+function GrownUpNotes({ profile, shelf, onSeen }: { profile: Profile; shelf: ShelfEntry[]; onSeen?: (e: ShelfEntry) => void }) {
+  const t = useT();
+  const locale = useAppLanguage();
+  const notes = shelf.filter((e) => e.taught?.to === "hero" && !e.taught.seen).slice(0, 3);
+  if (notes.length === 0) return null;
+  return (
+    <section className="space-y-3" aria-labelledby="notes-heading">
+      <h2 id="notes-heading" className="flex items-center gap-2 text-2xl font-extrabold"><NotebookPen size={24} className="text-lamp-text" aria-hidden /> {t("home.notes")}</h2>
+      <ul className="space-y-3">
+        {notes.map((e) => {
+          const host = e.kit.characters.find((c) => c.name === e.kit.host) ?? e.kit.characters[0];
+          const lang = htmlLang(e.language);
+          const missed = e.kit.events.filter((ev) => e.taught?.missed?.includes(ev.id));
+          return (
+            <li key={e.id} className="panel space-y-3 p-5" data-testid="grown-up-note">
+              <div className="flex items-center gap-3">
+                <Sticker emoji={host.emoji} size={52} />
+                <p>
+                  <span className="block text-lg font-extrabold">{t.rich("home.noteTaught", { name: profile.name, host: <span lang={lang}>{host.name}</span>, told: String(e.taught!.told), total: String(e.taught!.total) })}</span>
+                  <span className="text-sm text-faint">{e.kit.title} · {when(e.taught!.at ?? e.createdAt, t, locale)}</span>
+                </p>
+              </div>
+              {missed.length > 0 ? (
+                <div className="hint space-y-1">
+                  <p className="font-bold">{t("home.noteAsk")}</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {missed.map((ev) => <AskBack key={ev.id} event={ev} language={e.language} lang={lang} />)}
+                  </ul>
+                </div>
+              ) : (
+                <p className="told">{t("home.noteAll", { name: profile.name })}</p>
+              )}
+              <button className="btn btn-small btn-ghost" onClick={() => onSeen?.(e)}><Check size={18} aria-hidden /> {t("home.noteDone")}</button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -41,6 +41,9 @@ const args = process.argv.slice(2);
 const repair = args.includes("--repair");
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : TARGETS;
 const force = args.includes("--force");
+// --keys a,b: send these strings to Sarvam 105B even if the back-check passed (for languages without
+// hand fixes). Back-translation can't see a missing case ending: "teach {name}" reads fine in English.
+const forceKeys = args.includes("--keys") ? args[args.indexOf("--keys") + 1].split(",") : [];
 
 const env = readFileSync(join(ROOT, ".env"), "utf8");
 const KEY = /^SARVAM_API_KEY=(.+)$/m.exec(env)?.[1]?.trim();
@@ -76,7 +79,7 @@ Rules:
 - Talk to the child informally (keys starting story, hear, events, words, repeat, play, quiz, teach, done, home, snap, working, meet). Talk to the parent politely (parent, picker, book, check, sheet, onboard, error).
 - Use everyday spoken ${language} a family uses at home, not textbook words. Common English words families use (page, quiz, hero, photo, app) may stay in ${language} script.
 - "hero" means the story's main character: any gender, and often an animal (a crow, a fox). Write it as ${hero}, the everyday borrowed word, never a word for "heroine" (${(GLOSSARY.heroine[target] ?? []).join(", ")}), and keep the verbs and pronouns about the hero gender-neutral (as for an animal, or a respectful plural).
-- Keep every {placeholder} exactly as it is, in braces, in English.
+- Keep every {placeholder} exactly as it is, in braces, in English. A {name} or {host} is a person or animal's name: put it where your language's word order wants it and add the case ending it needs right after the brace (for "Teach {name}", write the equivalent of "teach to {name}", e.g. Hindi "{name} को सिखाओ"). {told} and {total} are numbers.
 Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
   const user = JSON.stringify(rows.map((r) => ({ key: r.key, english: r.en, current: r.translated, back: r.back })), null, 1);
   calls++;
@@ -204,7 +207,8 @@ async function run(target) {
   // calls the hero a heroine.
   const repaired = [];
   const heroine = Object.keys(strings).filter((key) => saysHeroine(strings[key], target)).map((key) => ({ key, en: en[key], translated: strings[key], back: "" }));
-  const toRepair = [...(repair && !fixes[target] ? drifted : []), ...heroine.filter((h) => !drifted.some((d) => d.key === h.key && repair && !fixes[target]))];
+  const forced = fixes[target] ? [] : forceKeys.filter((key) => strings[key]).map((key) => ({ key, en: en[key], translated: strings[key], back: drifted.find((d) => d.key === key)?.back ?? "" }));
+  const toRepair = [...(repair && !fixes[target] ? drifted : []), ...heroine, ...forced].filter((row, i, all) => all.findIndex((r) => r.key === row.key) === i);
   if (toRepair.length) {
     const fixed = await repairWith105B(target, toRepair);
     for (const d of toRepair) {

@@ -209,7 +209,17 @@
     "about.code": "GitHub पर कोड",
     "about.made": "सर्वम AI ईयर-एंड हैकाथॉन 2026 के लिए बनाया गया।",
     "onboard.appLanguageOther": "कोई और भाषा",
-    "parent.lookAutoLabel": "घड़ी के हिसाब से: सुबह 6 बजे से सुबह, शाम 6 बजे से रात"
+    "parent.lookAutoLabel": "घड़ी के हिसाब से: सुबह 6 बजे से सुबह, शाम 6 बजे से रात",
+    "teach.who": "किसे सिखाना है?",
+    "teach.toHero": "{name} को सिखाओ",
+    "teach.toHeroNote": "{name} को कहानी याद नहीं!",
+    "teach.toFamily": "घरवालों को सिखाओ",
+    "teach.toFamilyNote": "घर में कोई सुनेगा",
+    "home.notes": "बड़ों के लिए नोट",
+    "home.noteTaught": "{name} ने {host} को कहानी सिखाई: {told}/{total} हिस्से",
+    "home.noteAsk": "खाने के समय पूछें:",
+    "home.noteAll": "{name} ने हर हिस्सा सिखाया। उनसे कहें कि आपको भी सुनाएँ!",
+    "home.noteDone": "ठीक है"
   },
   "mr-IN": {
     "common.listenTo": "{name}चं ऐक",
@@ -419,6 +429,16 @@
     "about.code": "GitHub वर कोड",
     "about.made": "सर्वम AI इयर-एंड हॅकेथॉन 2026 साठी बनवलं.",
     "onboard.appLanguageOther": "दुसरी भाषा",
-    "parent.lookAutoLabel": "घड्याळानुसार: सकाळी 6 पासून सकाळ, संध्याकाळी 6 पासून रात्र"
+    "parent.lookAutoLabel": "घड्याळानुसार: सकाळी 6 पासून सकाळ, संध्याकाळी 6 पासून रात्र",
+    "teach.who": "कोणाला शिकवणार?",
+    "teach.toHero": "{name}ला शिकव",
+    "teach.toHeroNote": "{name}ला गोष्ट आठवत नाही!",
+    "teach.toFamily": "घरच्यांना शिकव",
+    "teach.toFamilyNote": "घरात कोणीतरी ऐकेल",
+    "home.notes": "मोठ्यांसाठी नोट",
+    "home.noteTaught": "{name}ने {host}ला गोष्ट शिकवली: {told}/{total} भाग",
+    "home.noteAsk": "जेवताना विचारा:",
+    "home.noteAll": "{name}ने सगळे भाग शिकवले. तुम्हालाही सांगायला सांगा!",
+    "home.noteDone": "ठीक आहे"
   }
 }

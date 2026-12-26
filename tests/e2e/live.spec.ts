@@ -78,6 +78,7 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
   // The child teaches it back out loud: Chrome's fake microphone plays a 10 s Marathi retelling
   // (tests/fixtures/retelling-mr.wav: thirsty, found a pot, dropped pebbles), real Saaras writes it down
   // and real Prism checks it. This is the path that broke when Saaras refused "audio/webm;codecs=opus".
+  await page.getByRole("button", { name: /Teach my family/ }).click(); // Aai listens (the hero path calls the same APIs)
   await page.getByRole("button", { name: "Start telling" }).click();
   await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(12_000);

@@ -392,7 +392,11 @@ export function KahaniApp() {
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
         {screen.name === "home" && (
-          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} />
+          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onNoteSeen={(entry) => {
+            const seen = { ...entry, taught: { ...entry.taught!, seen: true } };
+            setShelf((list) => upsertInList(list, seen));
+            void saveEntry(seen);
+          }} />
         )}
 
         {screen.name === "book" && bookFor(screen.bookId) && (
