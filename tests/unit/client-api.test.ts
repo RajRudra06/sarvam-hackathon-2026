@@ -12,6 +12,23 @@ function fakeClock() {
 }
 
 describe("scanPages", () => {
+  it("returns what the page's picture shows, from the same upload", async () => {
+    const replies = [
+      json({ jobId: "job_p", picture: " A crow sits on a pot. ", trace: [step("Document AI"), step("Token Factory")] }),
+      json({ done: true, status: "completed", pages: [{ pageNum: 1, text: "A crow was thirsty." }] }),
+    ];
+    const fetchImpl = vi.fn(async () => replies.shift()!);
+    const result = await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...fakeClock() });
+    expect(result.picture).toBe("A crow sits on a pot.");
+    expect(result.trace.map((t) => t.product)).toEqual(["Document AI", "Token Factory"]);
+  });
+
+  it("has no picture when the scan route didn't send one", async () => {
+    const replies = [json({ jobId: "job_q" }), json({ done: true, status: "completed", pages: [] })];
+    const fetchImpl = vi.fn(async () => replies.shift()!);
+    expect((await scanPages([page], "en-IN", { fetchImpl: fetchImpl as unknown as typeof fetch, ...fakeClock() })).picture).toBeNull();
+  });
+
   it("uploads the pages with the language, polls until done, and returns text plus every Sarvam step", async () => {
     const clock = fakeClock();
     const progress: ScanProgress[] = [];

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { MAX_PAGES_PER_SCAN, startParseJob } from "@/lib/sarvam/docai";
+import { describePicture } from "@/lib/sarvam/vision";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { BOOK_LANGUAGE_CODES } from "@/lib/languages";
 import { errorResponse, InputError } from "@/lib/api/responses";
@@ -14,7 +15,9 @@ export const MAX_BYTES_PER_PAGE = 2_000_000;
 
 /**
  * POST /api/scan  (multipart: "pages" = 1–4 photos, "language" = book language code)
- * Starts a Document AI Parse job and returns its id. The browser then polls GET /api/scan/{jobId}.
+ * Starts a Document AI Parse job and returns its id, with what the page's picture shows (Gemma 4 on Token
+ * Factory, asked at the same time, so it adds no waiting). The browser then polls GET /api/scan/{jobId}.
+ * The picture is optional: if Gemma fails, `picture` is null and the scan goes on.
  */
 export async function POST(request: Request) {
   const trace: TraceEntry[] = [];
@@ -34,12 +37,16 @@ export async function POST(request: Request) {
       if (file.size > MAX_BYTES_PER_PAGE) throw new InputError(`"${file.name}" is too large. Please use a smaller photo.`);
     }
 
-    const jobId = await startParseJob(
-      files.map((file, index) => ({ name: file.name || `page-${index + 1}.jpg`, data: file })),
-      language,
-      { trace },
-    );
-    return NextResponse.json({ jobId, trace });
+    const pictureTrace: TraceEntry[] = [];
+    const [jobId, picture] = await Promise.all([
+      startParseJob(
+        files.map((file, index) => ({ name: file.name || `page-${index + 1}.jpg`, data: file })),
+        language,
+        { trace },
+      ),
+      describePicture(files, { trace: pictureTrace }).catch(() => null),
+    ]);
+    return NextResponse.json({ jobId, picture, trace: [...trace, ...pictureTrace] });
   } catch (error) {
     return errorResponse(error, trace);
   }

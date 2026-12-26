@@ -10,6 +10,9 @@ vi.mock("@/lib/sarvam/docai", () => ({
   checkParseJob: (...args: unknown[]) => checkParseJob(...args),
 }));
 
+const describePicture = vi.fn();
+vi.mock("@/lib/sarvam/vision", () => ({ describePicture: (...args: unknown[]) => describePicture(...args) }));
+
 const { POST } = await import("@/app/api/scan/route");
 const { GET } = await import("@/app/api/scan/[jobId]/route");
 
@@ -28,6 +31,8 @@ describe("POST /api/scan", () => {
   beforeEach(() => {
     resetRateLimits();
     startParseJob.mockReset();
+    describePicture.mockReset();
+    describePicture.mockResolvedValue(null);
   });
 
   it("starts a Document AI job with the pages and book language", async () => {
@@ -51,6 +56,22 @@ describe("POST /api/scan", () => {
     expect(response.status).toBe(400);
     expect((await response.json()).error).toMatch(message as RegExp);
     expect(startParseJob).not.toHaveBeenCalled();
+  });
+
+  it("asks Token Factory about the picture at the same time, and returns what it saw", async () => {
+    startParseJob.mockResolvedValue("job-7");
+    describePicture.mockResolvedValue("A black crow sits on a clay pot.");
+    const response = await POST(scanRequest([photo("a.jpg")]));
+    expect(await response.json()).toMatchObject({ jobId: "job-7", picture: "A black crow sits on a clay pot." });
+    expect((describePicture.mock.calls[0][0] as File[]).map((f) => f.name)).toEqual(["a.jpg"]);
+  });
+
+  it("still starts the scan when the picture can't be described", async () => {
+    startParseJob.mockResolvedValue("job-8");
+    describePicture.mockRejectedValue(new SarvamError("busy", 503, "Token Factory", "/v2/chat/completions"));
+    const response = await POST(scanRequest([photo()]));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ jobId: "job-8", picture: null });
   });
 
   it("defaults the book language to English", async () => {

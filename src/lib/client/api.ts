@@ -43,7 +43,7 @@ export async function scanPages(
   pages: { name: string; data: Blob }[],
   language: string,
   options: Deps & { onProgress?: (progress: ScanProgress) => void; pollMs?: number; maxWaitMs?: number } = {},
-): Promise<{ pages: ParsedPage[]; trace: TraceEntry[] }> {
+): Promise<{ pages: ParsedPage[]; picture: string | null; trace: TraceEntry[] }> {
   const { fetchImpl = fetch, sleep = realSleep, now = Date.now, onProgress, pollMs = 1500, maxWaitMs = 120_000 } = options;
   const trace: TraceEntry[] = [];
   const total = pages.reduce((sum, p) => sum + p.data.size, 0);
@@ -53,7 +53,8 @@ export async function scanPages(
   const form = new FormData();
   for (const page of pages) form.append("pages", page.data, page.name);
   form.append("language", language);
-  const started = await readJson<{ jobId: string }>(await fetchImpl("/api/scan", { method: "POST", body: form }));
+  const started = await readJson<{ jobId: string; picture?: string | null }>(await fetchImpl("/api/scan", { method: "POST", body: form }));
+  const picture = typeof started.picture === "string" && started.picture.trim() ? started.picture.trim() : null;
   trace.push(...(started.trace ?? []));
 
   const startedAt = now();
@@ -65,7 +66,7 @@ export async function scanPages(
       throw error;
     });
     trace.push(...(check.trace ?? []));
-    if (check.done) return { pages: check.pages ?? [], trace };
+    if (check.done) return { pages: check.pages ?? [], picture, trace };
 
     const waited = now() - startedAt;
     if (waited > maxWaitMs) throw new ApiError("Reading the page is taking too long. Please try again.", 504, trace);
