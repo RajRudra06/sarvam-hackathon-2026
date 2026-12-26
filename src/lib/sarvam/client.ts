@@ -14,7 +14,8 @@ export type SarvamProduct =
   | "Bulbul"
   | "Saaras"
   | "Sarvam Prism"
-  | "Mayura";
+  | "Mayura"
+  | "Dictate";
 
 export interface TraceEntry {
   product: SarvamProduct;
