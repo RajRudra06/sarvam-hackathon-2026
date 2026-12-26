@@ -25,7 +25,7 @@ const MAX_SECONDS = 75;
  * The core moment: the child becomes the teacher and tells the story back, by voice (Saaras writes it
  * down) or typing. Sarvam Prism then checks which parts they taught.
  */
-export function TeachStep({ kit, host, language, lang, childName, onTrace, onNext, onResult }: StepProps & { onResult: (told: number, total: number) => void }) {
+export function TeachStep({ kit, host, language, lang, voice, childName, onTrace, onNext, onResult }: StepProps & { onResult: (told: number, total: number) => void }) {
   const [state, setState] = useState<State>({ name: "ready" });
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +94,7 @@ export function TeachStep({ kit, host, language, lang, childName, onTrace, onNex
     <section className="flex flex-1 flex-col gap-5" aria-label="Teach it back">
       <h1 className="text-3xl font-extrabold">Now you teach!</h1>
       {state.name !== "done" && (
-        <HeroLine emoji={host.emoji} name={host.name} text={`${childName}! ${heroLines(language).teach}`} language={language} lang={lang} onTrace={onTrace} />
+        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${childName}! ${heroLines(language).teach}`} language={language} lang={lang} onTrace={onTrace} />
       )}
       {error && <p className="alert" role="alert">{error}</p>}
 

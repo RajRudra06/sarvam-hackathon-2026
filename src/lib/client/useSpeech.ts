@@ -10,10 +10,10 @@ export type SpeechState = "idle" | "loading" | "playing" | "error";
 let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
 
 /**
- * Plays one line in the hero's Bulbul voice. `progress` (0–1) follows the audio, so a screen can
+ * Plays one line in the hero's Bulbul voice (female, or male for a male character). `progress` (0–1) follows the audio, so a screen can
  * highlight the sentence being read.
  */
-export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => void) {
+export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => void, gender: "female" | "male" = "female") {
   const [state, setState] = useState<SpeechState>("idle");
   const [progress, setProgress] = useState(0);
   const mine = useRef<HTMLAudioElement | null>(null);
@@ -34,7 +34,7 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
       setState("loading");
       setProgress(0);
       try {
-        const { url, trace } = await fetchSpeech(text, language);
+        const { url, trace } = await fetchSpeech(text, language, { gender });
         if (trace.length) onTrace?.(trace);
         if (mineNow !== latest.current) return;
         if (current && current.audio !== mine.current) current.stop();
@@ -65,7 +65,7 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
         setState("error");
       }
     },
-    [language, onTrace, stop],
+    [language, gender, onTrace, stop],
   );
 
   const toggle = useCallback((text: string) => (state === "playing" ? stop() : play(text)), [state, play, stop]);

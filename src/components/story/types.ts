@@ -9,6 +9,8 @@ export interface StepProps {
   host: Character;
   language: string;
   lang: string;
+  /** The host's voice: male for a male character, female otherwise (including when the page doesn't say). */
+  voice: "female" | "male";
   childName: string;
   /** The book's own text, page by page, and the language it is printed in. */
   pages: string[];

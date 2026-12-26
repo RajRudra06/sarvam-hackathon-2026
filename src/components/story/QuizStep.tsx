@@ -12,7 +12,7 @@ import type { StepProps } from "./types";
  * The quiz, one question per screen. A wrong answer gets an amber "try again" (never red), and the
  * second miss shows the right answer. The score is counted on first tries.
  */
-export function QuizStep({ kit, host, language, lang, onTrace, onNext, onScore }: StepProps & { onScore: (score: number, total: number) => void }) {
+export function QuizStep({ kit, host, language, lang, voice, onTrace, onNext, onScore }: StepProps & { onScore: (score: number, total: number) => void }) {
   const [level, setLevel] = useState<QuizLevel | null>(null);
   const [index, setIndex] = useState(0);
   const [tries, setTries] = useState<number[]>([]);
@@ -26,7 +26,7 @@ export function QuizStep({ kit, host, language, lang, onTrace, onNext, onScore }
     return (
       <section className="flex flex-1 flex-col gap-5" aria-label="Quiz">
         <h1 className="text-3xl font-extrabold">Quiz time!</h1>
-        <HeroLine emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} />
+        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} />
         <div className="grid gap-3 sm:grid-cols-2">
           <button className="answer justify-center text-2xl" onClick={() => setLevel("easy")}>Easy</button>
           <button className="answer justify-center text-2xl" onClick={() => setLevel("tricky")}>Tricky</button>
@@ -69,7 +69,7 @@ export function QuizStep({ kit, host, language, lang, onTrace, onNext, onScore }
       <p className="font-bold text-muted">Question {index + 1} of {questions.length}</p>
       <AnimatePresence mode="wait">
         <motion.div key={question.id} className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}>
-          <HeroLine emoji={host.emoji} name={host.name} text={question.question} language={language} lang={lang} onTrace={onTrace} mood={right ? "happy" : tries.length ? "thinking" : "idle"} />
+          <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={question.question} language={language} lang={lang} onTrace={onTrace} mood={right ? "happy" : tries.length ? "thinking" : "idle"} />
           <div className="grid gap-3">
             {question.options.map((option, i) => {
               const state = revealed ? (i === question.answer ? "right" : "dim") : tries.includes(i) ? "try" : undefined;

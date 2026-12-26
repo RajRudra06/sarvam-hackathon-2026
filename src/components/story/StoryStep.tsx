@@ -19,20 +19,20 @@ import type { StepProps } from "./types";
  * what happened, one card at a time, then the new words. While the hero tells it, a switch shows the
  * book's own words instead, translated word for word (Mayura / Sarvam Translate) and read aloud.
  */
-export function StoryStep({ kit, host, language, lang, pages, bookLanguage, onTrace, onNext }: StepProps) {
+export function StoryStep({ kit, host, language, lang, voice, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const [part, setPart] = useState<"tell" | "events" | "words">("tell");
   const [card, setCard] = useState(0);
   const [english, setEnglish] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
-  const telling = useSpeech(language, onTrace);
-  const line = useSpeech(language, onTrace);
+  const telling = useSpeech(language, onTrace, voice);
+  const line = useSpeech(language, onTrace, voice);
   const event = kit.events[card];
 
   // "Word for word": the page itself, in the child's language.
   const [mode, setMode] = useState<"hero" | "exact">("hero");
   const [exact, setExact] = useState<{ state: "idle" | "loading" | "error"; text?: string }>({ state: "idle" });
   const [showBook, setShowBook] = useState(false);
-  const exactVoice = useSpeech(language, onTrace);
+  const exactVoice = useSpeech(language, onTrace, voice);
   const pageText = pages.join("\n\n");
   const samePage = bookLanguage === language;
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
@@ -51,7 +51,7 @@ export function StoryStep({ kit, host, language, lang, pages, bookLanguage, onTr
     setMode(next);
     if (next === "exact" && exact.text === undefined && exact.state !== "loading") void loadExact();
   };
-  const voice = mode === "hero" ? telling : exactVoice;
+  const reader = mode === "hero" ? telling : exactVoice;
   const spoken = mode === "hero" ? kit.explanation : exact.text;
 
   const afterEvents = () => (kit.hardWords.length ? setPart("words") : onNext());
@@ -62,10 +62,10 @@ export function StoryStep({ kit, host, language, lang, pages, bookLanguage, onTr
         {part === "tell" && (
           <motion.section key="tell" className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} aria-label="The story">
             <div className="flex items-center gap-3">
-              <Sticker emoji={host.emoji} size={76} mood={voice.state === "playing" ? "happy" : "idle"} label={host.name} />
+              <Sticker emoji={host.emoji} size={76} mood={reader.state === "playing" ? "happy" : "idle"} label={host.name} />
               <h1 className="flex-1 text-2xl font-extrabold" lang={lang}>{host.name}</h1>
               {spoken && spoken.length <= MAX_TTS_CHARACTERS && (
-                <SpeakButton state={voice.state} onClick={() => voice.toggle(spoken)} label={mode === "hero" ? `Listen to ${host.name}` : "Listen to the page"} />
+                <SpeakButton state={reader.state} onClick={() => reader.toggle(spoken)} label={mode === "hero" ? `Listen to ${host.name}` : "Listen to the page"} />
               )}
             </div>
             <div role="radiogroup" aria-label="How to read it" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-night-deep/60 p-1">
@@ -108,7 +108,7 @@ export function StoryStep({ kit, host, language, lang, pages, bookLanguage, onTr
                 )}
               </div>
             )}
-            <button className="btn btn-wide mt-auto" onClick={() => { voice.stop(); setPart("events"); }}>What happened?</button>
+            <button className="btn btn-wide mt-auto" onClick={() => { reader.stop(); setPart("events"); }}>What happened?</button>
           </motion.section>
         )}
 

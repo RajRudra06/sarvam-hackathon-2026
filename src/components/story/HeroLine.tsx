@@ -7,18 +7,19 @@ import type { TraceEntry } from "@/lib/sarvam/client";
 import { useEffect } from "react";
 
 /** The hero, small, saying one line in a bubble, with a button to hear it. */
-export function HeroLine({ emoji, name, text, language, lang, mood = "idle", autoPlay = false, onTrace, testId }: {
+export function HeroLine({ emoji, name, text, language, lang, voice = "female", mood = "idle", autoPlay = false, onTrace, testId }: {
   emoji: string;
   name: string;
   text: string;
   language: string;
   lang: string;
+  voice?: "female" | "male";
   mood?: "idle" | "happy" | "thinking";
   autoPlay?: boolean;
   onTrace: (t: TraceEntry[]) => void;
   testId?: string;
 }) {
-  const speech = useSpeech(language, onTrace);
+  const speech = useSpeech(language, onTrace, voice);
   useEffect(() => {
     if (autoPlay) void speech.play(text);
     // Play once when the line first appears.

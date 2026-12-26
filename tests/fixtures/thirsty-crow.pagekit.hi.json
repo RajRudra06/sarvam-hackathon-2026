@@ -1,6 +1,6 @@
 {
   "title": "The Thirsty Crow",
-  "characters": [{ "name": "कौआ", "emoji": "🐦‍⬛", "role": "एक प्यासा कौआ जो हार नहीं मानता" }],
+  "characters": [{ "name": "कौआ", "emoji": "🐦‍⬛", "role": "एक प्यासा कौआ जो हार नहीं मानता", "gender": "male" }],
   "host": "कौआ",
   "events": [
     { "id": "e1", "text": "The crow was very thirsty and looked for water.", "childText": "कौआ बहुत प्यासा था और पानी ढूँढ रहा था।", "emoji": "🥵", "askBack": "Why was the crow flying here and there?", "askBackHome": "कौआ इधर-उधर क्यों उड़ रहा था?" },

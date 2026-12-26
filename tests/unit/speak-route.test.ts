@@ -22,7 +22,14 @@ describe("POST /api/speak", () => {
     const response = await post({ text: "नमस्ते", language: "hi-IN" });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ audio: "UklGRg==" });
-    expect(speak).toHaveBeenCalledWith("नमस्ते", "hi-IN", expect.anything());
+    expect(speak).toHaveBeenCalledWith("नमस्ते", "hi-IN", expect.objectContaining({ gender: undefined }));
+  });
+
+  it("passes the character's voice on", async () => {
+    speak.mockResolvedValue("UklGRg==");
+    await post({ text: "मी कावळा", language: "mr-IN", gender: "male" });
+    expect(speak).toHaveBeenCalledWith("मी कावळा", "mr-IN", expect.objectContaining({ gender: "male" }));
+    expect((await post({ text: "hi", language: "mr-IN", gender: "robot" })).status).toBe(400);
   });
 
   it.each([

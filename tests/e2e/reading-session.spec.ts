@@ -259,7 +259,7 @@ test("the hero says hello by itself, and hearing it again costs nothing", async 
   await snapAndConfirm(page);
 
   await expect.poll(() => mocks.speakRequests.length).toBe(1);
-  expect(mocks.speakRequests[0]).toEqual({ text: kit.greeting, language: "hi-IN" });
+  expect(mocks.speakRequests[0]).toEqual({ text: kit.greeting, language: "hi-IN", gender: "male" }); // the crow is "he"
 
   // The 0.1 s clip ends, the button is ready again, and replaying uses the saved audio.
   const listen = page.getByRole("button", { name: `Listen to ${kit.host}` });
@@ -275,16 +275,17 @@ test("leaving a screen while the hero's voice is still loading keeps it quiet", 
     const w = window as unknown as { plays: number };
     w.plays = 0;
     const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () { w.plays++; return play.call(this); };
+    // Count voices only: the camera's live <video> also calls play() on the snap screen.
+    HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLAudioElement) w.plays++; return play.call(this); };
   });
-  const mocks = await mockApi(page, { speakDelayMs: 1500 });
+  const mocks = await mockApi(page, { speakDelayMs: 4000 }); // long enough that closing always wins, even on a busy machine
   await seed(page);
   await open(page);
   await snapAndConfirm(page);
   await expect.poll(() => mocks.speakRequests.length).toBe(1);
   await page.getByRole("button", { name: "Close the story" }).click();
   await expect(page.getByRole("heading", { name: "Asha!" })).toBeVisible();
-  await page.waitForTimeout(2500); // the slow voice has arrived by now
+  await page.waitForTimeout(5000); // the slow voice has arrived by now
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
 });
 

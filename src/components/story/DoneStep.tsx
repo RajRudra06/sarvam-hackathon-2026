@@ -10,7 +10,7 @@ import { AskBack } from "./AskBack";
 import type { StepProps } from "./types";
 
 /** The end: confetti, what the child did, a teaser for the next page, and a card for the grown-up. */
-export function DoneStep({ kit, host, language, lang, childName, onTrace, onNext, onShelf, taught, quiz }: StepProps & {
+export function DoneStep({ kit, host, language, lang, voice, childName, onTrace, onNext, onShelf, taught, quiz }: StepProps & {
   onShelf: () => void;
   taught?: { told: number; total: number };
   quiz?: { score: number; total: number };
@@ -33,7 +33,7 @@ export function DoneStep({ kit, host, language, lang, childName, onTrace, onNext
         </div>
       </div>
 
-      <HeroLine emoji={host.emoji} name={host.name} text={kit.nextHook} language={language} lang={lang} onTrace={onTrace} />
+      <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={kit.nextHook} language={language} lang={lang} onTrace={onTrace} />
 
       <details className="panel p-5">
         <summary className="story-text cursor-pointer text-lg font-extrabold" lang={lang}>{lines.grownUps}</summary>

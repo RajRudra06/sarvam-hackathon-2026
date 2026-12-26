@@ -6,7 +6,7 @@ import { HeroLine } from "./HeroLine";
 import type { StepProps } from "./types";
 
 /** Spot the mix-up: the hero gets one detail wrong on purpose, and the child catches it. */
-export function PlayStep({ kit, host, language, lang, onTrace, onNext }: StepProps) {
+export function PlayStep({ kit, host, language, lang, voice, onTrace, onNext }: StepProps) {
   const [answer, setAnswer] = useState<"agree" | "catch" | null>(null);
   return (
     <section className="flex flex-1 flex-col gap-5" aria-label="Spot the mix-up">
@@ -14,7 +14,7 @@ export function PlayStep({ kit, host, language, lang, onTrace, onNext }: StepPro
         <h1 className="text-3xl font-extrabold">Spot the mix-up</h1>
         <p className="text-muted">Listen carefully. Is {host.name} right?</p>
       </div>
-      <HeroLine emoji={host.emoji} name={host.name} text={kit.mixUp.line} language={language} lang={lang} onTrace={onTrace} autoPlay mood={answer === "catch" ? "happy" : answer === "agree" ? "thinking" : "idle"} />
+      <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={kit.mixUp.line} language={language} lang={lang} onTrace={onTrace} autoPlay mood={answer === "catch" ? "happy" : answer === "agree" ? "thinking" : "idle"} />
       {answer === null ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <button className="answer justify-center text-xl" onClick={() => setAnswer("agree")}><ThumbsUp className="text-mint" aria-hidden /> That&apos;s right</button>

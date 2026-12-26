@@ -43,6 +43,8 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     // Aai's questions come in Marathi too, one per event; and the crow is drawn as a crow, not an eagle.
     expect(kit.events.every((e) => e.askBackHome && DEVANAGARI.test(e.askBackHome))).toBe(true);
     expect(kit.characters.map((c) => c.emoji)).not.toContain("🦅");
+    // The page calls the crow "he", so the hero speaks in the male voice.
+    expect(kit.characters.find((c) => c.name === kit.host)?.gender).toBe("male");
     console.log("Marathi parent questions:", kit.events.map((e) => e.askBackHome), "hero:", kit.characters.map((c) => c.emoji));
   });
 
@@ -53,5 +55,19 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     expect(childFields(kit)).toMatch(TAMIL);
     expect(kit.events.length).toBeGreaterThanOrEqual(3);
     expect(kit.events.every((e) => e.askBackHome && TAMIL.test(e.askBackHome))).toBe(true);
+  });
+
+  it("a page with no character still gets a kid-friendly host who speaks for it (typed text → Hindi)", async () => {
+    const page = "The Water Cycle\n\nThe sun heats the water in rivers, lakes and seas. The water turns into vapour and rises into the sky. High up, the vapour cools and becomes tiny drops that make clouds. When the drops get heavy, they fall as rain.";
+    const started = Date.now();
+    const { kit, attempts } = await buildPageKit({ pages: [page], childLanguage: "hi-IN", childAge: 8, bookLanguage: "en-IN" });
+    recordTiming("Sarvam 105B: page kit (water cycle, no character → hi-IN)", Date.now() - started, { attempts });
+    writeFileSync("test-results/pagekit-water-cycle-hi-IN.json", JSON.stringify(kit, null, 2));
+    // Something from the page speaks for it (seen: the Sun, "मैं सूरज हूँ"), or a guide animal if nothing fits.
+    const host = kit.characters.find((c) => c.name === kit.host)!;
+    expect(host.name).toMatch(DEVANAGARI);
+    expect(kit.greeting).toContain(host.name);
+    expect(kit.characters.filter((c) => c.guide).length).toBeLessThanOrEqual(1);
+    expect(englishFields(kit)).toMatch(/rain|cloud|vapou?r/);
   });
 });

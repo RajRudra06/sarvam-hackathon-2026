@@ -115,8 +115,9 @@ export async function shrinkImage(file: File, maxSide = 1600, quality = 0.85): P
 const spoken = new Map<string, Promise<{ url: string; trace: TraceEntry[] }>>();
 
 /** Gets the host's voice for one line (Bulbul via /api/speak) as a playable URL. */
-export function fetchSpeech(text: string, language: string, options: Deps = {}): Promise<{ url: string; trace: TraceEntry[] }> {
-  const key = `${language}\n${text}`;
+export function fetchSpeech(text: string, language: string, options: Deps & { gender?: "female" | "male" } = {}): Promise<{ url: string; trace: TraceEntry[] }> {
+  const gender = options.gender ?? "female";
+  const key = `${language}\n${gender}\n${text}`;
   const cached = spoken.get(key);
   if (cached) return cached.then(({ url }) => ({ url, trace: [] }));
   const { fetchImpl = fetch } = options;
@@ -124,7 +125,7 @@ export function fetchSpeech(text: string, language: string, options: Deps = {}):
     const response = await fetchImpl("/api/speak", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, language }),
+      body: JSON.stringify({ text, language, gender }),
     });
     const body = await readJson<{ audio: string }>(response);
     const bytes = Uint8Array.from(atob(body.audio), (c) => c.charCodeAt(0));

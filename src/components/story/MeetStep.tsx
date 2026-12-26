@@ -8,8 +8,8 @@ import { useSpeech } from "@/lib/client/useSpeech";
 import type { StepProps } from "./types";
 
 /** The hero appears: a pop, their name, and a hello in the child's language, spoken straight away. */
-export function MeetStep({ kit, host, language, lang, onTrace, onNext }: StepProps) {
-  const speech = useSpeech(language, onTrace);
+export function MeetStep({ kit, host, language, lang, voice, onTrace, onNext }: StepProps) {
+  const speech = useSpeech(language, onTrace, voice);
   useEffect(() => {
     void speech.play(kit.greeting);
   }, [kit.greeting]); // eslint-disable-line react-hooks/exhaustive-deps

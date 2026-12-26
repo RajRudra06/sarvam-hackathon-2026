@@ -12,6 +12,10 @@ export const CharacterSchema = z.object({
   emoji: z.string().min(1).max(16),
   /** One short line: who they are in the story. */
   role: z.string().min(1),
+  /** Picks the host's voice: male for a male character, otherwise the female voice. Old kits have none. */
+  gender: z.enum(["female", "male", "unknown"]).optional(),
+  /** A friendly guide animal the kit adds when nothing on the page can host it (a page of facts with no one in it). */
+  guide: z.boolean().optional(),
 });
 
 export const EventSchema = z.object({

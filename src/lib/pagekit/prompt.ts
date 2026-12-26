@@ -14,7 +14,7 @@ export interface PageKitRequest {
 function shape(child: string): string {
   return `{
   "title": "<the title as written in the book>",
-  "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji showing exactly this animal or person>", "role": "<who they are, in ${child}>" }],
+  "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji showing exactly this animal or person>", "role": "<who they are, in ${child}>", "gender": "female" | "male" | "unknown", "guide": false }],
   "host": "<exactly one of characters[].name>",
   "events": [{ "id": "e1", "text": "<ENGLISH, one sentence, at most 15 words>", "childText": "<the same event, in ${child}>", "emoji": "<one emoji>", "askBack": "<ENGLISH question about this event>", "askBackHome": "<the same question, in ${child}>" }],
   "hardWords": [{ "word": "<the word as written in the book>", "meaning": "<simple meaning, in ${child}>" }],
@@ -35,12 +35,12 @@ export function buildPageKitMessages(request: PageKitRequest): ChatMessage[] {
   const system = `You create a "page kit" for Kahani Saathi, a reading companion for Indian children. A child aged ${age} has just read the page(s) below, written in ${book}. The app will talk to the child in ${child}.
 
 Rules:
-1. Use ONLY what is on the page(s). Never add events, characters or facts that are not there, and never reveal what happens after the page.
+1. Use ONLY what is on the page(s). Never add events, characters or facts that are not there, and never reveal what happens after the page. The one exception is rule 6's guide.
 2. Write every character's name and role, greeting, explanation, every childText, every hardWords meaning, mixUp, every quiz question and option, and nextHook in ${child}, in the simple everyday spoken style a parent uses at home with a ${age}-year-old. Keep common English school words where that is natural. Use the ${child} script.
 3. Write events[].text and events[].askBack in simple English. Each events[].text is ONE short sentence in your own words (at most 15 words), never copied from the page. events[].askBack is a question a parent can ask the child about that event; events[].askBackHome is the same question in ${child}, for a parent who does not read English.
 4. events: 3 to 6 of the most important things that happen, in story order, one sentence each, ids "e1", "e2", ...
-5. Each character's emoji shows exactly that animal or person. A crow has no emoji of its own: use 🐦‍⬛ (black bird) for a crow, never 🦅.
-6. host: just the NAME of the main character (an animal or person on the page), copied exactly from characters[].name, e.g. "Crow". Never a sentence. greeting and explanation are spoken by the host in the first person ("I"), warm and playful, never scary. The explanation retells the page simply in 3 to 5 short sentences.
+5. Each character's emoji shows exactly that animal or person. A crow has no emoji of its own: use 🐦‍⬛ (black bird) for a crow, never 🦅. gender is how the page (or the story's language) refers to the character: "male" for he, "female" for she, "unknown" when it never says. In ${child}, a crow, a lion or a fox the story calls "he" is "male".
+6. host: just the NAME of the main character (an animal or person on the page), copied exactly from characters[].name, e.g. "Crow". Never a sentence. If the page has no animal or person in it (a poem, a lesson, a page of facts), the host is something from the page that can speak for it in a kid-friendly way (the Sun on a page about the water cycle, the river in a poem about a river), with "guide": false. Only if nothing on the page fits, add exactly ONE guide to characters: a cheerful young animal that fits the topic (an owl for a science page), with a short, easy, kid-friendly name in ${child}, role "your reading friend" in ${child}, gender "female", "guide": true, and make the guide the host. Otherwise every "guide" is false. greeting and explanation are spoken by the host in the first person ("I"), warm and playful, never scary. The explanation retells the page simply in 3 to 5 short sentences.
 7. hardWords: up to 6 words from the page that a ${age}-year-old may not know, each with a simple meaning in ${child}. ${
     sameLanguage
       ? "The book is already in the child's language, so explain the meaning simply rather than translating."
