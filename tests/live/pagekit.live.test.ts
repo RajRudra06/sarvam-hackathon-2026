@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parsePages } from "@/lib/sarvam/docai";
 import { buildPageKit } from "@/lib/pagekit/build";
+import { describePicture } from "@/lib/sarvam/vision";
 import type { PageKit } from "@/lib/pagekit/schema";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { recordTiming } from "./timings";
@@ -85,5 +86,25 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     expect(kit.characters.map((c) => c.name)).toContain("कौआ");
     // Events stay on this page: the sparrow, not the crow's drink from before.
     expect(englishFields(kit)).toMatch(/sparrow/);
+  });
+});
+
+/** The illustrated crow page: its words, as printed (so this skips Document AI and its cost). */
+const PICTURE_PAGE = "The Thirsty Crow\n\nIt was a hot summer day. A crow had been flying for a long time, and he was very thirsty. He flew here and there, looking for water, but every pond and river had dried up.\n\nAt last he saw a pitcher in a garden. There was only a little water at the bottom, and his beak could not reach it. So, one by one, he dropped pebbles into the pitcher until the water came up to the top.";
+
+describe("Page kit with the page's picture (live: Token Factory → Sarvam 105B)", () => {
+  it("Gemma 4 describes the picture, and 105B asks one Hindi question about it", async () => {
+    const picture = await describePicture([samplePage("thirsty-crow-picture-en.png").data]);
+    expect(picture).toMatch(/crow|bird/i);
+    const started = Date.now();
+    const { kit, attempts } = await buildPageKit({ pages: [PICTURE_PAGE], childLanguage: "hi-IN", childAge: 7, bookLanguage: "en-IN", picture: picture! });
+    recordTiming("Sarvam 105B: page kit with a picture (crow → hi-IN)", Date.now() - started, { attempts });
+    writeFileSync("test-results/pagekit-picture-hi-IN.json", JSON.stringify({ picture, kit }, null, 2));
+    const asked = kit.quiz.filter((q) => q.kind === "picture");
+    expect(asked).toHaveLength(1);
+    expect(asked[0].question).toMatch(DEVANAGARI);
+    expect(asked[0].options).toHaveLength(3);
+    // The words still lead: the events are the page's, not the drawing's.
+    expect(englishFields(kit)).toMatch(/pebble|stone/);
   });
 });
