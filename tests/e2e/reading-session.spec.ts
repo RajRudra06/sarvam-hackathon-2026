@@ -432,6 +432,14 @@ test("teach the hero: a child alone teaches the crow, the crow asks about the mi
   // "Got it" puts it away, for good.
   await note.getByRole("button", { name: "Got it" }).click();
   await expect(note).toHaveCount(0);
+  // Saved on the phone (IndexedDB) before the page goes away.
+  await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open("keyval-store");
+    open.onsuccess = () => {
+      const read = open.result.transaction("keyval").objectStore("keyval").get("kahani-saathi:shelf");
+      read.onsuccess = () => resolve((read.result ?? []).map((e: { taught?: { seen?: boolean } }) => e.taught?.seen ?? null));
+    };
+  })), { timeout: 5000 }).toEqual([true]);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Asha!" })).toBeVisible();
   await expect(page.getByTestId("grown-up-note")).toHaveCount(0);
@@ -794,4 +802,41 @@ test("sidebar on wide screens: this child's books open from it, the sky switches
   await openGrownUps(page);
   await page.getByRole("button", { name: "About Kahani Saathi" }).click();
   await expect(page.getByRole("dialog", { name: "About Kahani Saathi" })).toBeVisible();
+});
+
+test("older readers (9+): the story starts at the telling, opens on 'explains', and offers the tricky quiz first", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 10 }], "asha");
+  await open(page);
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Story");
+  await expect(page.getByRole("radio", { name: /explains the page/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("meaning-text")).toBeVisible();
+  // The hello is still there, one tap back.
+  await page.getByRole("button", { name: "Go to Meet" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  await page.getByRole("button", { name: "Go to Story" }).click();
+  await page.getByRole("button", { name: "What happened?" }).click();
+  for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "New words" }).click();
+  await page.getByRole("button", { name: "Let's play" }).click();
+  await page.getByRole("button", { name: /That's wrong!/ }).click();
+  await page.getByRole("button", { name: "Quiz time" }).click();
+  const levels = page.locator("button.answer");
+  await expect(levels).toHaveText(["Tricky", "Easy"]);
+  await expect(levels.first()).toHaveAttribute("data-suggested", "true");
+});
+
+test("younger readers keep the full flow: the hello first, then the story as told", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 6 }], "asha");
+  await open(page);
+  await snapAndConfirm(page);
+  await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Meet");
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await expect(page.getByRole("radio", { name: /tells the story/ })).toHaveAttribute("aria-checked", "true");
 });

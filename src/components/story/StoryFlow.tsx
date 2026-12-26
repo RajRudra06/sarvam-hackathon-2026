@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isOlderReader } from "@/lib/age";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, Languages, X } from "lucide-react";
 import { StepStrip } from "@/components/ui/StepStrip";
@@ -19,9 +20,10 @@ import { useT, type MsgKey } from "@/lib/i18n";
 const STEPS = ["Meet", "Story", "Play", "Quiz", "Teach"];
 
 /** One story session, one step per screen, with the step strip and the language always at hand. */
-export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextPage, onLanguage }: {
+export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExit, onNextPage, onLanguage }: {
   entry: ShelfEntry;
   childName: string;
+  childAge?: number;
   onTrace: (t: TraceEntry[]) => void;
   onUpdate: (e: ShelfEntry) => void;
   onExit: () => void;
@@ -29,9 +31,11 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   onLanguage: () => void;
 }) {
   const t = useT();
-  const [step, setStep] = useState(0);
+  // Older readers start at the telling; the hello stays one tap back on the step bar.
+  const older = isOlderReader(childAge);
+  const [step, setStep] = useState(older ? 1 : 0);
   // The furthest step reached: the step bar lets the child go back, and forward again up to here.
-  const [furthest, setFurthest] = useState(0);
+  const [furthest, setFurthest] = useState(older ? 1 : 0);
   const go = (next: number) => {
     setStep(next);
     setFurthest((f) => Math.max(f, Math.min(next, STEPS.length - 1)));
@@ -40,7 +44,7 @@ export function StoryFlow({ entry, childName, onTrace, onUpdate, onExit, onNextP
   const host = kit.characters.find((c) => c.name === kit.host) ?? kit.characters[0];
   const lang = htmlLang(language);
   const voice = host.gender === "male" ? ("male" as const) : ("female" as const);
-  const props = { kit, host, language, lang, voice, childName, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => go(step + 1) };
+  const props = { kit, host, language, lang, voice, childName, older, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => go(step + 1) };
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
 
   return (

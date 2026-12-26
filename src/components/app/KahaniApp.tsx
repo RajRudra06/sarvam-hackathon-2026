@@ -452,6 +452,7 @@ export function KahaniApp() {
             key={`${screen.entry.id}-${screen.entry.language}`}
             entry={screen.entry}
             childName={profile.name}
+            childAge={profile.age}
             onTrace={addTrace}
             onUpdate={(entry) => {
               setShelf((list) => upsertInList(list, entry));

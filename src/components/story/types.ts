@@ -12,6 +12,8 @@ export interface StepProps {
   /** The host's voice: male for a male character, female otherwise (including when the page doesn't say). */
   voice: "female" | "male";
   childName: string;
+  /** The child reads on their own (9 and up, see src/lib/age.ts): less hand-holding. */
+  older: boolean;
   /** The book's own text, page by page, and the language it is printed in. */
   pages: string[];
   bookLanguage: string;

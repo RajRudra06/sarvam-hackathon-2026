@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n";
  * The quiz, one question per screen. A wrong answer gets an amber "try again" (never red), and the
  * second miss shows the right answer. The score is counted on first tries.
  */
-export function QuizStep({ kit, host, language, lang, voice, onTrace, onNext, onScore }: StepProps & { onScore: (score: number, total: number) => void }) {
+export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onNext, onScore }: StepProps & { onScore: (score: number, total: number) => void }) {
   const t = useT();
   const [level, setLevel] = useState<QuizLevel | null>(null);
   const [index, setIndex] = useState(0);
@@ -29,9 +29,13 @@ export function QuizStep({ kit, host, language, lang, voice, onTrace, onNext, on
       <section className="flex flex-1 flex-col gap-5" aria-label={t("quiz.label")}>
         <h1 className="text-3xl font-extrabold">{t("quiz.title")}</h1>
         <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} />
+        {/* Older readers see the tricky quiz first, lit up; the easy one is still there. */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <button className="answer justify-center text-2xl" onClick={() => setLevel("easy")}>{t("quiz.easy")}</button>
-          <button className="answer justify-center text-2xl" onClick={() => setLevel("tricky")}>{t("quiz.tricky")}</button>
+          {(older ? (["tricky", "easy"] as const) : (["easy", "tricky"] as const)).map((l) => (
+            <button key={l} className={`answer justify-center text-2xl ${older && l === "tricky" ? "border-lamp" : ""}`} data-suggested={(older && l === "tricky") || undefined} onClick={() => setLevel(l)}>
+              {l === "easy" ? t("quiz.easy") : t("quiz.tricky")}
+            </button>
+          ))}
         </div>
       </section>
     );

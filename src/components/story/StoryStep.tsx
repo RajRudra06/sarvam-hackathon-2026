@@ -30,7 +30,7 @@ export type HearMode = "tells" | "explains" | "exact" | "repeat";
  * - exact: the book's own words, translated word for word (Sarvam Translate) and read aloud;
  * - repeat: the book's sentences in the book's language; the hero reads one, the child says it back.
  */
-export function StoryStep({ kit, host, language, lang, voice, pages, bookLanguage, onTrace, onNext }: StepProps) {
+export function StoryStep({ kit, host, language, lang, voice, older, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const t = useT();
   const [part, setPart] = useState<"tell" | "events" | "words">("tell");
   const [card, setCard] = useState(0);
@@ -43,7 +43,7 @@ export function StoryStep({ kit, host, language, lang, voice, pages, bookLanguag
   const line = useSpeech(language, onTrace, voice);
   const event = kit.events[card];
 
-  const [mode, setMode] = useState<HearMode>("tells");
+  const [mode, setMode] = useState<HearMode>(older ? "explains" : "tells");
   const [exact, setExact] = useState<{ state: "idle" | "loading" | "error"; text?: string }>({ state: "idle" });
   const [showBook, setShowBook] = useState(false);
   const exactVoice = useSpeech(language, onTrace, voice);
