@@ -45,6 +45,7 @@
   "about.privacy": "Children, stories and books stay on this phone, with no sign-up. Photos and recordings go to Sarvam AI only to read the page and to listen to your child.",
   "about.builtOn": "Built on Sarvam AI",
   "about.docai": "reads the page",
+  "about.tokenFactory": "looks at the page's picture (Gemma 4)",
   "about.llm": "writes the story, the game and the quiz",
   "about.bulbul": "gives the hero a voice",
   "about.saaras": "listens when your child repeats a line",

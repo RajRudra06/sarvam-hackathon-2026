@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Camera, Cpu, ExternalLink, FileText, Languages, Mic, Volume2, X } from "lucide-react";
+import { Camera, Cpu, ExternalLink, FileText, Image as ImageIcon, Languages, Mic, Volume2, X } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { useT, type MsgKey } from "@/lib/i18n";
 import { DEMO_URL, GITHUB_URL } from "@/lib/links";
@@ -11,6 +11,7 @@ import { DEMO_URL, GITHUB_URL } from "@/lib/links";
 /** Which Sarvam product does which job (product names stay in English: they are names). */
 const PRODUCTS: { icon: typeof Camera; name: string; job: MsgKey }[] = [
   { icon: Camera, name: "Document AI", job: "about.docai" },
+  { icon: ImageIcon, name: "Token Factory", job: "about.tokenFactory" },
   { icon: Cpu, name: "Sarvam 105B", job: "about.llm" },
   { icon: Volume2, name: "Bulbul", job: "about.bulbul" },
   { icon: Mic, name: "Dictate", job: "about.dictate" },

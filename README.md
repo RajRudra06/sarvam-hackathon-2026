@@ -7,7 +7,7 @@
   &nbsp;·&nbsp;
   <a href="https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing"><b>🎬 Watch the demo (1:39)</b></a>
   &nbsp;·&nbsp;
-  Built on 6 Sarvam AI products
+  Built on 8 Sarvam AI products
   &nbsp;·&nbsp;
   11 languages
   &nbsp;·&nbsp;
@@ -53,15 +53,15 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 
 | Step | What happens | Sarvam product | Time |
 |---|---|---|---|
-| 1. Scan | The photo of the page becomes text, in reading order | **Document AI** | ~2 s |
-| 2. Check | "Is this the page?" A parent can fix a misread word | | |
-| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz. For a page from a book, it also gets the story so far | **Sarvam 105B** | 3–7 s |
+| 1. Scan | The photo of the page becomes text, in reading order. At the same moment, a vision model says what the page's picture shows | **Document AI**, **Token Factory** (Gemma 4) | ~2 s (picture ~4 s, alongside) |
+| 2. Check | "Is this the page?" A parent can fix a misread word, or what the picture shows | | |
+| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz. For a page from a book, it also gets the story so far. With a picture, the hero points at what's drawn ("can you see me on the pot?") and one question asks the child to look at it | **Sarvam 105B** | 3–7 s |
 | 4. Hear it, four ways | **Tells** the story; **explains** what the page means and answers the child's own questions; **word for word**, the book page itself translated faithfully, with the original underneath for the parent; or **repeat after me**, sentence by sentence, with Saaras checking each one | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras** | ~1–2 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
-| 6. Teach it back | The child retells the story by voice, to the family or to the hero (which "can't remember" its own story) | **Saaras** v4 | ~0.4 s |
-| 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call. Missed parts become questions: for Aai, or asked aloud by the hero, with a note left on the shelf | **Sarvam Prism** | ~0.2 s |
+| 6. Teach it back | The child retells the story by voice, to the family or to the hero (which "can't remember" its own story). Dictate writes it down, given the story's names as vocabulary; Aai reads the clean text, with the exact words one tap away. If Dictate is down, Saaras takes over | **Dictate** | ~1.4 s |
+| 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call. Prism checks the exact words Dictate heard, before its clean-up, so tidying can never earn credit. Missed parts become questions: for Aai, or asked aloud by the hero, with a note left on the shelf | **Sarvam Prism** | ~0.2 s |
 
-The times are from the live app. A full session (scan to checked retelling) makes 9 Sarvam calls, plus one translation if the child asks for the page word for word.
+The times are from the live app. A full session (scan to checked retelling) makes 10 Sarvam calls, plus one translation if the child asks for the page word for word.
 
 ### Languages
 
@@ -94,9 +94,9 @@ The book and the child don't need to match. Tested live: English page → Marath
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (256) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
-| Live Sarvam (41) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Prism on 4 retellings, translation | ✅ all pass |
-| End to end (29) | Chrome on a production build: full flow, four ways to hear, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone | ✅ all pass |
+| Unit (312) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
+| Live Sarvam (45) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate on a Marathi retelling, Gemma 4 on a page with and without a picture, a Hindi kit with a picture question, Prism on 4 retellings, translation | ✅ all pass |
+| End to end (32) | Chrome on a production build: full flow, four ways to hear, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 
 <details>
@@ -118,7 +118,7 @@ Tests: `npm test` (free), `npm run test:e2e` (free), `npm run test:live` and `np
 
 ```
 src/app/api/        scan, page-kit, speak, transcribe, check-retelling, translate
-src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, 105B, Bulbul, Saaras, Prism, Translate
+src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, Token Factory (vision), 105B, Bulbul, Saaras, Dictate, Prism, Translate
 src/lib/pagekit/    story kit schema, prompt, repairs and language checks
 src/lib/teachback/  the retelling check (Prism questions and cut-offs)
 src/lib/client/     on the phone: profiles, shelf, books, backup, settings, the sky
