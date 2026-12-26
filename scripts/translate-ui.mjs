@@ -62,14 +62,20 @@ function inScript(text, target) {
 }
 
 /** Sarvam 105B fixes flagged strings, knowing where each one appears. Returns { key: fixed }. */
+const GLOSSARY = JSON.parse(readFileSync(join(ROOT, "src/lib/i18n/glossary.json"), "utf8"));
+/** True if a string calls the hero a heroine (see src/lib/i18n/glossary.json). */
+const saysHeroine = (value, target) => (GLOSSARY.heroine[target] ?? []).some((w) => value.includes(w));
+
 async function repairWith105B(target, rows) {
   const language = LANGUAGE_NAMES[target];
+  const hero = GLOSSARY.hero[target];
   const system = `You fix the ${language} translation of the buttons and labels of Kahani Saathi, a bedtime reading app for Indian children aged 5 to 11. Each item has its key (the part before the dot says the screen: common, onboard, home, snap, check, picker, book, parent, sheet, story, hear, events, words, repeat, play, quiz, teach, done, error), the English, the current ${language}, and that ${language} translated back to English.
 Rules:
 - If the current ${language} already means the English (the back-translation is only a synonym), return it unchanged.
 - If the meaning is wrong, write a better one. Short labels are buttons: "Listen" means listen to the voice; "Back" means go back; "Keep" means don't delete.
 - Talk to the child informally (keys starting story, hear, events, words, repeat, play, quiz, teach, done, home, snap, working, meet). Talk to the parent politely (parent, picker, book, check, sheet, onboard, error).
 - Use everyday spoken ${language} a family uses at home, not textbook words. Common English words families use (page, quiz, hero, photo, app) may stay in ${language} script.
+- "hero" means the story's main character: any gender, and often an animal (a crow, a fox). Write it as ${hero}, the everyday borrowed word, never a word for "heroine" (${(GLOSSARY.heroine[target] ?? []).join(", ")}), and keep the verbs and pronouns about the hero gender-neutral (as for an animal, or a respectful plural).
 - Keep every {placeholder} exactly as it is, in braces, in English.
 Reply with only a JSON object: { "<key>": "<${language}>" } for every item.`;
   const user = JSON.stringify(rows.map((r) => ({ key: r.key, english: r.en, current: r.translated, back: r.back })), null, 1);
@@ -194,14 +200,17 @@ async function run(target) {
     .map((k, i) => ({ key: k, en: en[k], translated: strings[k], back: back[i] ?? "", score: Number(overlap(protect(en[k], stand(k)), back[i] ?? "").toFixed(2)) }))
     .filter((r) => r.score < 0.5);
 
-  // Repair what drifted, for languages without hand fixes.
+  // Repair what drifted (with --repair, for languages without hand fixes), and always any string that
+  // calls the hero a heroine.
   const repaired = [];
-  if (repair && !fixes[target] && drifted.length) {
-    const fixed = await repairWith105B(target, drifted);
-    for (const d of drifted) {
+  const heroine = Object.keys(strings).filter((key) => saysHeroine(strings[key], target)).map((key) => ({ key, en: en[key], translated: strings[key], back: "" }));
+  const toRepair = [...(repair && !fixes[target] ? drifted : []), ...heroine.filter((h) => !drifted.some((d) => d.key === h.key && repair && !fixes[target]))];
+  if (toRepair.length) {
+    const fixed = await repairWith105B(target, toRepair);
+    for (const d of toRepair) {
       const value = typeof fixed[d.key] === "string" ? fixed[d.key].trim() : "";
       if (!value || value === strings[d.key]) continue;
-      if (JSON.stringify(placeholders(value)) !== JSON.stringify(placeholders(en[d.key])) || !inScript(value, target)) continue;
+      if (JSON.stringify(placeholders(value)) !== JSON.stringify(placeholders(en[d.key])) || !inScript(value, target) || saysHeroine(value, target)) continue;
       repaired.push({ key: d.key, en: en[d.key], before: strings[d.key], after: value });
       strings[d.key] = value;
     }
@@ -211,7 +220,8 @@ async function run(target) {
   mkdirSync(dirname(sourceFile), { recursive: true });
   writeFileSync(file, JSON.stringify(ordered(strings), null, 2) + "\n");
   writeFileSync(sourceFile, JSON.stringify(ordered(sources), null, 2) + "\n");
-  return { target, translated: todo.length - failed.length, failed, drifted, repaired };
+  const stillHeroine = Object.keys(strings).filter((key) => saysHeroine(strings[key], target));
+  return { target, translated: todo.length - failed.length, failed, drifted, repaired, stillHeroine };
 }
 
 const report = [];
@@ -220,5 +230,5 @@ for (let i = 0; i < only.length; i += 2) {
 }
 mkdirSync(join(ROOT, "test-results"), { recursive: true });
 writeFileSync(join(ROOT, "test-results/i18n-backcheck.json"), JSON.stringify(report, null, 2));
-console.table(report.map((r) => ({ language: r.target, translated: r.translated, failed: r.failed.length, "drifted (back-check < 50%)": r.drifted.length, "repaired by 105B": r.repaired.length })));
+console.table(report.map((r) => ({ language: r.target, translated: r.translated, failed: r.failed.length, "drifted (back-check < 50%)": r.drifted.length, "repaired by 105B": r.repaired.length, "still 'heroine'": r.stillHeroine.length })));
 console.log(`${calls} Sarvam Translate calls. Drifts listed in test-results/i18n-backcheck.json`);

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Camera, Info, Languages, Moon, Plus, Sun, SunMoon, UserCog } from "lucide-react";
+import { BookOpen, Camera, Info, Languages, Plus, UserCog } from "lucide-react";
+import { SkySwitch, type useSky } from "@/components/ui/SkySwitch";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import type { Book } from "@/lib/client/books";
-import type { ThemeSetting } from "@/lib/client/theme";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { useT } from "@/lib/i18n";
@@ -27,13 +27,10 @@ export interface ShellProps {
   onBook?: (book: Book) => void;
   /** What is open: "shelf", or a book's id (marked in the sidebar). */
   current?: string;
-  theme?: ThemeSetting;
-  onTheme?: (t: ThemeSetting) => void;
+  sky?: ReturnType<typeof useSky>;
   onAbout?: () => void;
   children: React.ReactNode;
 }
-
-const SKIES = [["auto", SunMoon, "parent.lookAuto"], ["morning", Sun, "parent.lookMorning"], ["night", Moon, "parent.lookNight"]] as const;
 
 const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === code)?.native ?? code;
 
@@ -41,7 +38,7 @@ const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === cod
  * Sidebar on wide screens: new page, the shelf and this child's books, children, the sky, grown-ups,
  * about, and the hero's language. On phones, a slim top bar (the rest lives in the grown-ups' area).
  */
-export function Shell({ profile, profiles, mode = "app", onNew, onHome, onPick, onAdd, onLanguage, onWho, onGrownUps, books = [], onBook, current, theme = "auto", onTheme, onAbout, children }: ShellProps) {
+export function Shell({ profile, profiles, mode = "app", onNew, onHome, onPick, onAdd, onLanguage, onWho, onGrownUps, books = [], onBook, current, sky, onAbout, children }: ShellProps) {
   const t = useT();
   return (
     <div className="min-h-dvh lg:pl-72">
@@ -79,19 +76,7 @@ export function Shell({ profile, profiles, mode = "app", onNew, onHome, onPick, 
           <button onClick={onAdd} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left font-bold text-muted hover:bg-surface hover:text-ink"><Plus size={20} aria-hidden /> {t("common.addChild")}</button>
         </div>
         <div className="mt-auto space-y-3">
-          {onTheme && (
-            <div className="flex items-center justify-between gap-2 px-3">
-              <span id="sidebar-sky" className="text-sm font-bold text-faint">{t("parent.look")}</span>
-              <div className="flex gap-1 rounded-full bg-surface p-1" role="radiogroup" aria-labelledby="sidebar-sky">
-                {SKIES.map(([value, Icon, key]) => (
-                  <button key={value} role="radio" aria-checked={theme === value} aria-label={t(key)} title={t(key)} onClick={() => onTheme(value)}
-                    className={`grid h-9 w-9 place-items-center rounded-full transition-colors ${theme === value ? "bg-lamp text-on-lamp" : "text-muted hover:text-ink"}`}>
-                    <Icon size={18} aria-hidden />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          {sky && <SkySwitch setting={sky.setting} shown={sky.shown} onChange={sky.choose} className="px-1" />}
           <button onClick={onGrownUps} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-bold text-muted hover:bg-surface hover:text-ink"><UserCog size={22} aria-hidden /> {t("common.grownUps")}</button>
           {onAbout && <button onClick={onAbout} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-bold text-muted hover:bg-surface hover:text-ink"><Info size={22} aria-hidden /> {t("shell.about")}</button>}
           <button onClick={onLanguage} className="panel flex w-full items-center gap-3 p-3 text-left">

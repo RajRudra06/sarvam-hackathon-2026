@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { BookOpen, BookText, Check, Hand, Lightbulb, Mic, ThumbsUp } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 
@@ -35,50 +35,71 @@ function MeetMock() {
   );
 }
 
+/**
+ * Counts 0, 1, 2… at the given times (ms) once the element is in view, and back to 0 when it leaves.
+ * Colours then come from classes, so the mocks follow the morning or night sky.
+ */
+function useStages(times: number[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { amount: 0.6 });
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    if (!seen) {
+      setStage(0);
+      return;
+    }
+    const timers = times.map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each mock passes fixed times
+  }, [seen]);
+  return [ref, stage] as const;
+}
+
 /** 3. Four ways to hear it, lighting up one after another. */
 function HearMock() {
   const modes = [[BookOpen, "Tells the story"], [Lightbulb, "Explains the page"], [BookText, "Word for word"], [Mic, "Repeat after me"]] as const;
+  const [ref, stage] = useStages([200, 750, 1300, 1850]);
   return (
-    <motion.div {...inView} className="grid grid-cols-2 gap-2">
+    <div ref={ref} className="grid grid-cols-2 gap-2">
       {modes.map(([Icon, label], i) => (
-        <motion.span key={label} className="flex min-h-14 items-center gap-2 rounded-2xl border-2 border-line bg-night-deep/60 px-3 py-2 text-sm font-bold"
-          variants={{ hidden: { backgroundColor: "rgba(20,23,57,0.6)", color: "#b9bbe0" }, shown: { backgroundColor: ["rgba(20,23,57,0.6)", "#ffc94a", "#ffc94a", i === 3 ? "#ffc94a" : "rgba(20,23,57,0.6)"], color: ["#b9bbe0", "#1c2050", "#1c2050", i === 3 ? "#1c2050" : "#b9bbe0"], transition: { delay: 0.2 + i * 0.55, duration: 0.9, times: [0, 0.15, 0.85, 1] } } }}>
+        <span key={label} className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-sm font-bold transition-colors duration-300 ${stage - 1 === i ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted"}`}>
           <Icon size={18} className="shrink-0" aria-hidden /> {label}
-        </motion.span>
+        </span>
       ))}
-    </motion.div>
+    </div>
   );
 }
 
 /** 4. The hero gets one detail wrong on purpose; the child catches it. */
 function PlayMock() {
+  const [ref, stage] = useStages([800, 1300]);
   return (
-    <motion.div {...inView} className="space-y-3">
+    <div ref={ref} className="space-y-3">
       <p className="bubble text-lg">So I threw the stones at a lion, right?</p>
       <div className="grid grid-cols-2 gap-2">
         <span className="answer min-h-0 justify-center py-3 text-base"><ThumbsUp size={18} className="text-mint" aria-hidden /> That&apos;s right</span>
-        <motion.span className="answer min-h-0 justify-center py-3 text-base" variants={{ hidden: { borderColor: "rgba(255,255,255,0.13)" }, shown: { borderColor: "#ffc94a", scale: [1, 0.95, 1], transition: { delay: 0.8 } } }}>
-          <Hand size={18} className="text-lamp" aria-hidden /> That&apos;s wrong!
-        </motion.span>
+        <span className={`answer min-h-0 justify-center py-3 text-base transition-colors duration-300 ${stage >= 1 ? "border-lamp" : ""}`}>
+          <Hand size={18} className="text-lamp-text" aria-hidden /> That&apos;s wrong!
+        </span>
       </div>
-      <motion.p className="told font-bold" variants={{ hidden: { opacity: 0 }, shown: { opacity: 1, transition: { delay: 1.3 } } }}>You caught me! Into the pot, not at a lion.</motion.p>
-    </motion.div>
+      <p className={`told font-bold transition-opacity duration-500 ${stage >= 2 ? "opacity-100" : "opacity-0"}`}>You caught me! Into the pot, not at a lion.</p>
+    </div>
   );
 }
 
-/** 5. A quiz question: the right answer turns mint. */
+/** 5. A quiz question: the right answer turns mint, the others fade. */
 function QuizMock() {
+  const [ref, stage] = useStages([700, 900]);
   return (
-    <motion.div {...inView} className="space-y-2">
+    <div ref={ref} className="space-y-2">
       <p className="font-bold">What did the crow drop into the pot?</p>
       {["Pebbles", "Leaves", "Sticks"].map((o, i) => (
-        <motion.span key={o} className="answer min-h-0 py-3 text-base"
-          variants={i === 0 ? { hidden: {}, shown: { backgroundColor: "rgba(127,224,181,0.22)", borderColor: "#7fe0b5", transition: { delay: 0.7 } } } : { hidden: {}, shown: { opacity: 0.5, transition: { delay: 0.9 } } }}>
-          {i === 0 && <motion.span variants={{ hidden: { scale: 0 }, shown: { scale: 1, transition: { delay: 0.8 } } }}><Check size={18} className="text-mint" strokeWidth={3} aria-hidden /></motion.span>}
+        <span key={o} className="answer min-h-0 py-3 text-base transition-all duration-300" data-state={i === 0 ? (stage >= 1 ? "right" : undefined) : stage >= 2 ? "dim" : undefined}>
+          {i === 0 && stage >= 1 && <Check size={18} className="text-mint" strokeWidth={3} aria-hidden />}
           {o}
-        </motion.span>
+        </span>
       ))}
-    </motion.div>
+    </div>
   );
 }
 
@@ -145,7 +166,7 @@ export function StoryPath() {
     <div className="relative">
       {/* The trail, and the crow on it. */}
       <div className="absolute bottom-0 left-6 top-0 w-1 -translate-x-1/2 md:left-1/2" aria-hidden>
-        <div className="h-full w-full bg-[radial-gradient(circle,var(--color-lamp)_45%,transparent_50%)] bg-[length:4px_16px] bg-repeat-y opacity-50" />
+        <div className="h-full w-full bg-[radial-gradient(circle,var(--color-lamp-text)_45%,transparent_50%)] bg-[length:4px_16px] bg-repeat-y opacity-50" />
         <motion.div className="absolute left-1/2 z-10 -translate-x-1/2" style={{ top }}>
           <motion.div style={{ y: hop, rotate: tilt }}><Sticker emoji={CROW} size={72} /></motion.div>
         </motion.div>
@@ -155,7 +176,7 @@ export function StoryPath() {
         {MOMENTS.map((m, i) => (
           <li key={m.title} className="relative grid items-center gap-6 pl-16 md:grid-cols-2 md:gap-20 md:pl-0">
             {/* The stop on the trail. */}
-            <span className="absolute left-6 top-2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border-2 border-lamp bg-night text-sm font-extrabold text-lamp md:left-1/2 md:top-1/2 md:-translate-y-1/2" aria-hidden>{i + 1}</span>
+            <span className="absolute left-6 top-2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border-2 border-lamp bg-night text-sm font-extrabold text-lamp-text md:left-1/2 md:top-1/2 md:-translate-y-1/2" aria-hidden>{i + 1}</span>
             <motion.div className={i % 2 ? "md:order-2" : "md:text-right"} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.45 }}>
               <h3 className="text-3xl font-extrabold">{m.title}</h3>
               <p className="mt-2 text-lg text-muted">{m.text}</p>

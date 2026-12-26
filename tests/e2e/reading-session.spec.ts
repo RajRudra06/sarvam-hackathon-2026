@@ -5,6 +5,7 @@ import { questionsFor } from "@/lib/quiz";
 import type { PageKit } from "@/lib/pagekit/schema";
 import mr from "@/lib/i18n/messages/mr-IN.json";
 import hi from "@/lib/i18n/messages/hi-IN.json";
+import ta from "@/lib/i18n/messages/ta-IN.json";
 
 /**
  * Offline: the app's own API routes are replaced with recorded replies, so these check the screens'
@@ -166,6 +167,22 @@ test("first visit: a grown-up can keep the app in English while the hero speaks 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Start reading" }).click();
   await expect(page.getByText("No stories yet.")).toBeVisible();
+});
+
+test("first visit: the app-language choice stays when English is the home language, and any language can be picked", async ({ page }) => {
+  await open(page);
+  await page.getByPlaceholder("Aarav").fill("Meera");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const app = page.getByRole("radiogroup", { name: "App language" });
+  await page.getByRole("radiogroup", { name: "Home language" }).getByRole("radio", { name: "English" }).click();
+  await expect(app).toBeVisible(); // it used to vanish here
+  await expect(app.getByRole("radio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await app.getByRole("button", { name: "Another language" }).click();
+  await page.getByRole("dialog", { name: "Show the app in…" }).getByRole("radio", { name: /தமிழ்/ }).click();
+  await expect(app.getByRole("radio", { name: "தமிழ்" })).toHaveAttribute("aria-checked", "true");
+  await expect(app.getByRole("radio", { name: "English" })).toBeVisible(); // both choices stay
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: ta["onboard.age"].replace("{name}", "Meera") })).toBeVisible();
 });
 
 test("snap → check → the hero tells the story in the child's language → mix-up → full quiz", async ({ page }) => {
@@ -441,6 +458,11 @@ test("grown-ups can change a child and remove one, behind a hold-to-open gate", 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kahani-saathi:profiles") ?? "[]"));
   expect(saved.map((p: { name: string }) => p.name)).toEqual(["Ravi K"]);
   await page.getByRole("button", { name: "Close the grown-ups' area" }).click();
+  // The lock closes again behind them: the next visit needs the hold again.
+  await page.getByRole("button", { name: "Grown-ups" }).first().click();
+  await expect(page.getByRole("button", { name: "Hold for two seconds to open" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Children" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close the grown-ups' area" }).click();
   await expect(page.getByRole("heading", { name: "Ravi K!" })).toBeVisible();
   await expect(page.getByText("No stories yet")).toBeVisible();
   expect(mocks.kitRequests).toHaveLength(1);
@@ -610,21 +632,46 @@ test("grown-ups can change the app language, and the whole app follows", async (
   await expect(page.getByRole("heading", { name: hi["home.which"] })).toBeVisible();
 });
 
-test("morning or night: a grown-up can fix the sky, it stays after a reload, and the landing page stays at night", async ({ page }) => {
+test("morning or night: a grown-up can fix the sky, it stays after a reload, and the landing page follows it", async ({ page }) => {
   await seed(page);
   await open(page);
   await openGrownUps(page);
   const html = page.locator("html");
   await page.getByRole("radio", { name: "Morning" }).click();
   await expect(html).toHaveAttribute("data-theme", "morning");
+  await expect(page.getByRole("button", { name: /Follow the clock/ })).toHaveAttribute("aria-pressed", "false");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "morning"); // set before the first paint
   await page.goto("/");
-  await expect(html).not.toHaveAttribute("data-theme", "morning");
-  await open(page);
-  await openGrownUps(page);
+  await expect(html).toHaveAttribute("data-theme", "morning"); // the landing page follows the same choice
+  await page.getByRole("button", { name: "Open the menu" }).click();
   await page.getByRole("radio", { name: "Night" }).click();
   await expect(html).not.toHaveAttribute("data-theme", "morning");
+  await open(page);
+  await expect(html).not.toHaveAttribute("data-theme", "morning");
+});
+
+test("by the clock: morning at 8:30 am and night at 8:30 pm, in the app and on the landing page", async ({ page }) => {
+  await seed(page);
+  const html = page.locator("html");
+  await page.clock.setFixedTime(new Date("2026-12-26T08:30:00"));
+  await open(page);
+  await expect(html).toHaveAttribute("data-theme", "morning");
+  await page.goto("/");
+  await expect(html).toHaveAttribute("data-theme", "morning");
+  await page.clock.setFixedTime(new Date("2026-12-26T20:30:00"));
+  await page.reload();
+  await expect(html).not.toHaveAttribute("data-theme", "morning");
+  // Picking a look turns the clock off; the clock button turns it back on.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const clock = page.getByRole("button", { name: /Follow the clock/ });
+  await expect(clock).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("radio", { name: "Morning" }).click();
+  await expect(clock).toHaveAttribute("aria-pressed", "false");
+  await expect(html).toHaveAttribute("data-theme", "morning");
+  await clock.click();
+  await expect(clock).toHaveAttribute("aria-pressed", "true");
+  await expect(html).not.toHaveAttribute("data-theme", "morning"); // 8:30 pm: night again
 });
 
 test("landing: the top bar reaches every section, and tapping a language plays the crow's hello in it", async ({ page }) => {

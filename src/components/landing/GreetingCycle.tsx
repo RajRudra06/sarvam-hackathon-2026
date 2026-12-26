@@ -23,7 +23,7 @@ export function GreetingCycle() {
 
   return (
     <div className="relative flex flex-col items-center">
-      <div className="absolute -top-4 right-4 h-16 w-16 rounded-full bg-[#ffe9a8] shadow-[0_0_80px_30px_rgb(255_233_168/0.22)] sm:h-20 sm:w-20" aria-hidden />
+      <div className="moon absolute -top-4 right-4 h-16 w-16 rounded-full bg-[#ffe9a8] shadow-[0_0_80px_30px_rgb(255_233_168/0.22)] sm:h-20 sm:w-20" aria-hidden />
       <div className="relative mt-24 w-full max-w-sm">
         <AnimatePresence mode="wait">
           <motion.p

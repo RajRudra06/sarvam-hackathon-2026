@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import en from "@/lib/i18n/en.json";
 import fixes from "@/lib/i18n/fixes.json";
+import glossary from "@/lib/i18n/glossary.json";
 import { format, translator, APP_LANGUAGES } from "@/lib/i18n";
 import { scriptShare } from "@/lib/pagekit/language-check";
 
@@ -62,6 +63,12 @@ describe("the app's words in 11 languages", () => {
         expect(messages(code)[key], `${code} ${key} is applied`).toBe(value);
       }
     }
+  });
+
+  it.each(INDIAN)("%s: the hero is never a heroine (Sarvam Translate's habit, see glossary.json)", (code) => {
+    const m = JSON.parse(readFileSync(`src/lib/i18n/messages/${code}.json`, "utf8")) as Record<string, string>;
+    const words: string[] = glossary.heroine[code as keyof typeof glossary.heroine] ?? [];
+    expect(Object.keys(m).filter((key) => words.some((w) => m[key].includes(w)))).toEqual([]);
   });
 
   it("every English string is used somewhere in the app", () => {

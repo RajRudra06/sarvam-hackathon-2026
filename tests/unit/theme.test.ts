@@ -26,7 +26,7 @@ describe("morning or night", () => {
     expect(resolveTheme("morning", 22)).toBe("morning");
   });
 
-  it("the before-paint script picks the same sky as the app, every hour, for every setting, on /read only", () => {
+  it("the before-paint script picks the same sky as the app, every hour, for every setting, on every page", () => {
     for (const setting of [undefined, "auto", "morning", "night"] as (ThemeSetting | undefined)[]) {
       for (let hour = 0; hour < 24; hour++) {
         for (const path of ["/read", "/"]) {
@@ -38,7 +38,7 @@ describe("morning or night", () => {
             Date: class { getHours() { return hour; } },
           };
           new Function("location", "localStorage", "document", "Date", THEME_SCRIPT)(env.location, env.localStorage, env.document, env.Date);
-          const expected = path === "/read" && resolveTheme(setting, hour) === "morning" ? "morning" : undefined;
+          const expected = resolveTheme(setting, hour) === "morning" ? "morning" : undefined;
           expect(root.dataset.theme, `${setting} ${hour}h ${path}`).toBe(expected);
         }
       }

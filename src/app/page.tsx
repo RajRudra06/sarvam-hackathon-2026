@@ -25,19 +25,18 @@ const UNDER_THE_HOOD = [
 
 export default function Landing() {
   return (
+    <>
+    <LandingNav />
     <div className="mx-auto max-w-6xl px-5">
-      <LandingNav />
 
       <section className="grid items-center gap-10 pb-16 pt-6 md:grid-cols-[1.1fr_0.9fr] md:pt-12">
         <div>
           <h1 className="text-5xl font-extrabold leading-[1.05] sm:text-6xl lg:text-7xl">
-            Reading, <span className="text-lamp">together.</span>
+            Reading, <span className="text-lamp-text">together.</span>
           </h1>
           <p className="mt-6 max-w-xl text-xl text-muted">
-            Some pages are hard. Some are in a language nobody at home reads. Kahani Saathi turns any page, in any of
-            11 languages, into a conversation: the story&apos;s own character tells it aloud in your family&apos;s language,
-            explains what it means, asks your child questions along the way, and listens while they explain it back.
-            Reading becomes something you do together.
+            Some pages are hard. Some are in a language nobody at home reads. Kahani Saathi lets the story&apos;s own
+            character tell it in your family&apos;s language, then listens while your child explains it back.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/read" className="btn">Start reading</Link>
@@ -96,7 +95,7 @@ export default function Landing() {
             <ul className="mt-3 space-y-3">
               {UNDER_THE_HOOD.map(({ icon: Icon, product, job }) => (
                 <li key={product} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-lamp"><Icon size={18} aria-hidden /></span>
+                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-lamp-text"><Icon size={18} aria-hidden /></span>
                   <span><b>{product}</b> <span className="text-muted">{job}</span></span>
                 </li>
               ))}
@@ -116,5 +115,6 @@ export default function Landing() {
         <a className="underline" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">Code on GitHub</a>
       </footer>
     </div>
+    </>
   );
 }

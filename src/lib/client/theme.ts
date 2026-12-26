@@ -24,7 +24,7 @@ export function applyTheme(theme: Theme | null): void {
 }
 
 /**
- * Runs before the first paint on /read (from the root layout), so a morning visit never flashes the
- * night sky. Mirrors resolveTheme; kept tiny and dependency-free.
+ * Runs before the first paint on every page (from the root layout), so a morning visit never flashes
+ * the night sky. Mirrors resolveTheme; kept tiny and dependency-free.
  */
-export const THEME_SCRIPT = `try{if(location.pathname.indexOf("/read")===0){var s=JSON.parse(localStorage.getItem("kahani-saathi:settings")||"{}").theme,h=new Date().getHours();if(s==="morning"||(s!=="night"&&h>=${MORNING_FROM}&&h<${NIGHT_FROM}))document.documentElement.dataset.theme="morning"}}catch(e){}`;
+export const THEME_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("kahani-saathi:settings")||"{}").theme,h=new Date().getHours();if(s==="morning"||(s!=="night"&&h>=${MORNING_FROM}&&h<${NIGHT_FROM}))document.documentElement.dataset.theme="morning"}catch(e){}`;

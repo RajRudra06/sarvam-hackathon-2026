@@ -31,7 +31,8 @@ export function Sticker({ emoji, size = 140, label, mood = "idle", className = "
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <div className="absolute inset-[12%] rounded-full bg-lamp/25 blur-2xl" aria-hidden />
+      {/* A soft lamp glow: a gradient, not a blur, so it never shows a clipped edge on the light morning sky. */}
+      <div className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-lamp)_32%,transparent),transparent)]" aria-hidden />
       <div className="breathe relative h-full w-full">
         {!mounted ? null : tried < sources.length ? (
           // eslint-disable-next-line @next/next/no-img-element

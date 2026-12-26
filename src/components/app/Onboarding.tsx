@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Languages } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { AGES, AVATARS, type Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { useT } from "@/lib/i18n";
+import { LanguageSheet } from "./LanguageSheet";
 
 type Draft = Omit<Profile, "id">;
 
@@ -18,14 +19,20 @@ type Draft = Omit<Profile, "id">;
  * app's own words should be in, the home language unless the grown-up picks English; the app switches
  * to it straight away, so the last question is already in it.
  */
+const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === code)?.native ?? code;
+
 export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDone: (draft: Draft) => void; onCancel?: () => void; initial?: Draft; onAppLanguage?: (code: string) => void }) {
   const t = useT();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(initial ?? { name: "", avatar: AVATARS[0], language: "hi-IN", age: 8 });
-  const [appInEnglish, setAppInEnglish] = useState(false);
+  // The app's own language at first setup: null follows the home language until a grown-up picks one.
+  const [appChoice, setAppChoice] = useState<string | null>(null);
+  const [appSheet, setAppSheet] = useState(false);
+  const appLanguage = appChoice ?? draft.language;
+  // Always at least two choices: the home language (unless it is English), English, and whatever else was picked.
+  const appOptions = [...new Set([draft.language, "en-IN", appLanguage])];
   const editing = !!initial;
   const name = draft.name.trim() || t("onboard.yourChild");
-  const homeNative = SPOKEN_LANGUAGES.find((l) => l.code === draft.language)?.native ?? draft.language;
 
   const back = () => (step === 0 ? onCancel?.() : setStep(step - 1));
 
@@ -90,16 +97,23 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
                     </button>
                   ))}
                 </div>
-                {onAppLanguage && draft.language !== "en-IN" && (
+                {onAppLanguage && (
                   <div className="space-y-2 border-t border-line pt-4">
                     <p className="field-label">{t("onboard.appLanguage")}</p>
                     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("onboard.appLanguageGroup")}>
-                      <button role="radio" aria-checked={!appInEnglish} className="chip" onClick={() => setAppInEnglish(false)}><span lang={htmlLang(draft.language)}>{homeNative}</span></button>
-                      <button role="radio" aria-checked={appInEnglish} className="chip" onClick={() => setAppInEnglish(true)}>English</button>
+                      {appOptions.map((code) => (
+                        <button key={code} role="radio" aria-checked={appLanguage === code} className="chip" onClick={() => setAppChoice(code)}>
+                          <span lang={htmlLang(code)}>{nativeName(code)}</span>
+                        </button>
+                      ))}
+                      <button className="chip" onClick={() => setAppSheet(true)}><Languages size={18} aria-hidden /> {t("onboard.appLanguageOther")}</button>
                     </div>
                   </div>
                 )}
-                <button className="btn btn-wide" onClick={() => { onAppLanguage?.(appInEnglish ? "en-IN" : draft.language); setStep(2); }}>{t("common.next")}</button>
+                <button className="btn btn-wide" onClick={() => { onAppLanguage?.(appLanguage); setStep(2); }}>{t("common.next")}</button>
+                {appSheet && (
+                  <LanguageSheet title={t("sheet.appLanguage")} value={appLanguage} onChoose={(code) => { setAppChoice(code); setAppSheet(false); }} onClose={() => setAppSheet(false)} />
+                )}
               </>
             )}
             {step === 2 && (

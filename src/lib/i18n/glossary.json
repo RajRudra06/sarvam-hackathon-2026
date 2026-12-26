@@ -1,0 +1,5 @@
+{
+  "_why": "\"hero\" is the story's main character, any gender and often an animal. Sarvam Translate wrote the word for 'heroine' in 8 languages (26 Dec), so the translate script sends any string with one of these words to Sarvam 105B, and tests/unit/i18n.test.tsx fails if one comes back.",
+  "hero": { "hi-IN": "हीरो", "mr-IN": "हिरो", "bn-IN": "হিরো", "ta-IN": "ஹீரோ", "te-IN": "హీరో", "kn-IN": "ಹೀರೋ", "ml-IN": "ഹീറോ", "gu-IN": "હીરો", "pa-IN": "ਹੀਰੋ", "od-IN": "ହିରୋ" },
+  "heroine": { "hi-IN": ["नायिका"], "mr-IN": ["नायिका"], "bn-IN": ["নায়িকা"], "ta-IN": ["நாயகி"], "te-IN": ["నాయిక"], "kn-IN": ["ನಾಯಕಿ"], "ml-IN": ["നായിക"], "gu-IN": ["નાયિકા"], "pa-IN": ["ਨਾਇਕਾ"], "od-IN": ["ନାୟିକା"] }
+}

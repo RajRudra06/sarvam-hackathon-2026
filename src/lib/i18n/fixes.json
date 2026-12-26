@@ -207,7 +207,9 @@
     "about.howItWorks": "यह कैसे काम करता है",
     "about.demo": "डेमो वीडियो",
     "about.code": "GitHub पर कोड",
-    "about.made": "सर्वम AI ईयर-एंड हैकाथॉन 2026 के लिए बनाया गया।"
+    "about.made": "सर्वम AI ईयर-एंड हैकाथॉन 2026 के लिए बनाया गया।",
+    "onboard.appLanguageOther": "कोई और भाषा",
+    "parent.lookAutoLabel": "घड़ी के हिसाब से: सुबह 6 बजे से सुबह, शाम 6 बजे से रात"
   },
   "mr-IN": {
     "common.listenTo": "{name}चं ऐक",
@@ -415,6 +417,8 @@
     "about.howItWorks": "हे कसं चालतं",
     "about.demo": "डेमो व्हिडिओ",
     "about.code": "GitHub वर कोड",
-    "about.made": "सर्वम AI इयर-एंड हॅकेथॉन 2026 साठी बनवलं."
+    "about.made": "सर्वम AI इयर-एंड हॅकेथॉन 2026 साठी बनवलं.",
+    "onboard.appLanguageOther": "दुसरी भाषा",
+    "parent.lookAutoLabel": "घड्याळानुसार: सकाळी 6 पासून सकाळ, संध्याकाळी 6 पासून रात्र"
   }
 }

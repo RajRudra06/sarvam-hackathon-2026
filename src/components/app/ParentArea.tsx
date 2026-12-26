@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Download, Info, Languages, Moon, Pencil, Plus, ShieldCheck, Sun, SunMoon, Trash2, Upload, X } from "lucide-react";
-import type { ThemeSetting } from "@/lib/client/theme";
+import { Download, Info, Languages, Pencil, Plus, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { SkySwitch, type useSky } from "@/components/ui/SkySwitch";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
@@ -30,8 +30,7 @@ export interface ParentAreaProps {
   appLanguage: string;
   onAppLanguage: () => void;
   /** Morning or night sky. */
-  theme: ThemeSetting;
-  onTheme: (t: ThemeSetting) => void;
+  sky: ReturnType<typeof useSky>;
   onAbout: () => void;
 }
 
@@ -39,7 +38,7 @@ export interface ParentAreaProps {
  * The grown-ups' area, behind a press-and-hold gate: change or remove a child, add one, and save or
  * restore a backup. The parent sets things up here; the story screens belong to the child.
  */
-export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, theme, onTheme, onAbout }: ParentAreaProps) {
+export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, sky, onAbout }: ParentAreaProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<Profile | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -105,11 +104,7 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
           <section className="panel space-y-3 p-5" aria-labelledby="look-heading">
             <h2 id="look-heading" className="text-xl font-extrabold">{t("parent.look")}</h2>
             <p className="text-sm text-muted">{t("parent.lookNote")}</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="look-heading">
-              {([["auto", SunMoon, "parent.lookAuto"], ["morning", Sun, "parent.lookMorning"], ["night", Moon, "parent.lookNight"]] as const).map(([value, Icon, key]) => (
-                <button key={value} role="radio" aria-checked={theme === value} className="chip" onClick={() => onTheme(value)}><Icon size={18} aria-hidden /> {t(key)}</button>
-              ))}
-            </div>
+            <SkySwitch setting={sky.setting} shown={sky.shown} onChange={sky.choose} size="large" className="flex-wrap" />
           </section>
 
           <section className="panel space-y-3 p-5" aria-labelledby="backup-heading">

@@ -21,7 +21,7 @@ import { CheckPage } from "./CheckPage";
 import { BookPicker, type BookChoice } from "./BookPicker";
 import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
-import { applyTheme, resolveTheme, type ThemeSetting } from "@/lib/client/theme";
+import { useSky } from "@/components/ui/SkySwitch";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 
 type Screen =
@@ -68,28 +68,18 @@ export function KahaniApp() {
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
   const [parentUnlocked, setParentUnlocked] = useState(false);
+  // The grown-ups' lock closes again whenever they leave (changing a child counts as staying in).
+  useEffect(() => {
+    if (screen.name !== "parent" && screen.name !== "edit") setParentUnlocked(false);
+  }, [screen.name]);
   const [storyCounts, setStoryCounts] = useState<Record<string, number>>({});
   // The app's own words: English until a grown-up picks another app language.
   const [appLanguage, setAppLanguage] = useState("en-IN");
   const [messages, setMessages] = useState<Messages>({});
   const t = useMemo(() => translator(messages), [messages]);
-  // Morning or night sky. "auto" follows the clock, checked again every few minutes.
-  const [themeSetting, setThemeSetting] = useState<ThemeSetting>("auto");
-  useEffect(() => {
-    setThemeSetting(loadSettings().theme ?? "auto");
-  }, []);
-  useEffect(() => {
-    const update = () => applyTheme(resolveTheme(themeSetting, new Date().getHours()));
-    update();
-    const timer = setInterval(update, 5 * 60_000);
-    return () => clearInterval(timer);
-  }, [themeSetting]);
-  // Leaving the app (e.g. for the landing page) goes back to the night sky.
-  useEffect(() => () => applyTheme(null), []);
-  const chooseTheme = (setting: ThemeSetting) => {
-    setThemeSetting(setting);
-    saveSettings({ ...loadSettings(), theme: setting });
-  };
+  // Morning or night sky: by the clock unless a grown-up fixed one (src/components/ui/SkySwitch.tsx).
+  const sky = useSky();
+
   // Every Sarvam call of this visit, kept for the "How it works" page.
   const trace = useRef<TraceEntry[]>([]);
   const addTrace = useCallback((t: TraceEntry[]) => void trace.current.push(...t), []);
@@ -340,8 +330,7 @@ export function KahaniApp() {
           onRestore={restoreBackup}
           appLanguage={appLanguage}
           onAppLanguage={() => setSheet("app")}
-          theme={themeSetting}
-          onTheme={chooseTheme}
+          sky={sky}
           onAbout={() => setSheet("about")}
         />
         {sheet === "about" && <AboutSheet onClose={() => setSheet(null)} />}
@@ -397,8 +386,7 @@ export function KahaniApp() {
           .filter(({ pages }) => pages > 0)}
         onBook={(book) => { setError(null); setScreen({ name: "book", bookId: book.id }); }}
         current={screen.name === "home" ? "shelf" : screen.name === "book" ? screen.bookId : undefined}
-        theme={themeSetting}
-        onTheme={chooseTheme}
+        sky={sky}
         onAbout={() => setSheet("about")}
       >
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
