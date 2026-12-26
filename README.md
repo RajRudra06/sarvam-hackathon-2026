@@ -7,7 +7,7 @@
   &nbsp;·&nbsp;
   <a href="https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing"><b>🎬 Watch the demo (1:39)</b></a>
   &nbsp;·&nbsp;
-  Built on 9 Sarvam AI products
+  Built on 10 Sarvam AI products
   &nbsp;·&nbsp;
   11 languages
   &nbsp;·&nbsp;
@@ -63,6 +63,8 @@ Real screens from the live app: an English page of *The Thirsty Crow*, for a Mar
 
 The times are from the live app. A full session (scan to checked retelling) makes 10 Sarvam calls, plus one translation if the child asks for the page word for word.
 
+**Outside the story: the voice buddy.** On home, the child's own animal (the 🦊 they picked at setup) says "Talk with me!". It talks out loud, in the child's home language, about everything on their shelf: it can quiz them, read them a page, play a spelling game with the new words, or tell a book's story so far. It runs on **Sarvam Voice Agents**: the browser SDK talks to Sarvam directly, and the app's server only hands it a signed link (adding the key, and the agent's ids from its own settings). Chats are capped at 3 minutes and 5 a day per phone. How the agent is set up, with its full prompt: [docs/voice-buddy.md](docs/voice-buddy.md).
+
 ### Languages
 
 - **The book:** English or any of 10 Indian languages (Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia).
@@ -88,6 +90,7 @@ The book and the child don't need to match. Tested live: English page → Marath
 - **Choosing voices by measuring them.** Bulbul's speaker names don't say whether a voice is a woman's or a man's, and the hero should sound like the hero. We measured the pitch of every voice (YIN): the female voices sit at 202–350 Hz and the male ones at 95–140 Hz, so each language gets one of each, and a live test checks all 22.
 - **Translating the app's own words.** Sarvam Translate keeps one string per line, so 270 strings go in a few calls. It also translated our `{name}` placeholder (every child became `{नाम}`), so names now travel as `##1##` markers and numbers as sample numbers. Each string is translated back to English to catch drift. Hindi and Marathi were then fixed by hand, and for the other 8 languages Sarvam 105B rewrote the strings that came back wrong. One habit it had: "hero" became "heroine" in 8 languages, so a glossary sends those strings back to 105B and a test fails if one returns.
 - **A parent's voice, kept at home.** A grown-up records 10–15 s once, with their consent; the browser turns it into the WAV that voice cloning recommends and keeps it on the phone. It travels inline with each reading instead of being saved at Sarvam: the pay-as-you-go plan holds only 50 saved voices for a whole organisation, and this way no copy of a family's voice stays on a server. A page longer than the API's 1,000 characters is read in parts, played back to back with one read-along highlight. To try it without recording, a sample grown-up voice (made once with Bulbul, and labelled as no real person) is one tap away. Live, a Hindi clip read a Marathi line in 2.6 s, and Saaras heard it back word for word.
+- **A voice buddy without a key in the browser.** The Voice Agents SDK makes one HTTP call (for a single-use signed WebSocket URL) before it talks to Sarvam directly, so a small route can add the key and swap in the real agent ids: the browser sends placeholders, and the key can only ever open this one agent. The buddy gets the shelf as six agent variables at the start of a chat (at most 6,000 characters, newest stories first). The browser tests run a whole chat through the real SDK against a faked socket, so the shelf, language, transcript and daily count are checked without spending credits.
 - **A free hello.** On the landing page, tapping a language plays the crow's hello in it. The 11 clips were recorded once with Bulbul, so visitors cost no credits.
 - **Nothing stored on a server.** Pages and stories stay in the browser. The server only passes requests to Sarvam with the API key, which never reaches the browser.
 
@@ -95,9 +98,9 @@ The book and the child don't need to match. Tested live: English page → Marath
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (334) | Sarvam mocked: retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice (WAV, storage, reading in parts), retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
+| Unit (361) | Sarvam mocked: the voice buddy (shelf summary, signed-URL proxy, daily limits, the SDK wrapper), retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice (WAV, storage, reading in parts), retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies | ✅ all pass |
 | Live Sarvam (46) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate on a Marathi retelling, Gemma 4 on a page with and without a picture, a Hindi kit with a picture question, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
-| End to end (34) | Chrome on a production build: full flow, five ways to hear, a grown-up recording their voice through a fake microphone, the sample voice, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
+| End to end (37) | Chrome on a production build: full flow, five ways to hear, the voice buddy (a whole chat against a faked Sarvam socket, not set up, no chats left), a grown-up recording their voice through a fake microphone, the sample voice, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 
 <details>
