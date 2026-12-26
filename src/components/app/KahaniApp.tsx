@@ -14,6 +14,7 @@ import { ParentArea } from "./ParentArea";
 import { Home } from "./Home";
 import { Shell } from "./Shell";
 import { LanguageSheet } from "./LanguageSheet";
+import { AboutSheet } from "./AboutSheet";
 import { Snap } from "./Snap";
 import { Working } from "./Working";
 import { CheckPage } from "./CheckPage";
@@ -63,7 +64,7 @@ export function KahaniApp() {
   const [nextBook, setNextBook] = useState<{ bookId: string; pageNumber?: number } | null>(null);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "language" | "book" | "app">(null);
+  const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about">(null);
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
   const [parentUnlocked, setParentUnlocked] = useState(false);
@@ -341,7 +342,9 @@ export function KahaniApp() {
           onAppLanguage={() => setSheet("app")}
           theme={themeSetting}
           onTheme={chooseTheme}
+          onAbout={() => setSheet("about")}
         />
+        {sheet === "about" && <AboutSheet onClose={() => setSheet(null)} />}
         {sheet === "app" && (
           <LanguageSheet title={t("sheet.appLanguage")} value={appLanguage} onChoose={(code) => { setSheet(null); void chooseAppLanguage(code); }} onClose={() => setSheet(null)} />
         )}
@@ -382,6 +385,21 @@ export function KahaniApp() {
         onWho={() => setScreen({ name: "who" })}
         onLanguage={() => setSheet("language")}
         onGrownUps={openParent}
+        books={books
+          .filter((b) => b.profileId === profile.id)
+          .map((book) => {
+            const pages = bookPages(book.id, shelf);
+            const latest = pages.at(-1)?.kit;
+            // The book's chosen hero, else the newest page's host (as on the shelf).
+            const emoji = book.hero?.emoji ?? (latest && (latest.characters.find((c) => c.name === latest.host) ?? latest.characters[0])?.emoji);
+            return { book, pages: pages.length, emoji };
+          })
+          .filter(({ pages }) => pages > 0)}
+        onBook={(book) => { setError(null); setScreen({ name: "book", bookId: book.id }); }}
+        current={screen.name === "home" ? "shelf" : screen.name === "book" ? screen.bookId : undefined}
+        theme={themeSetting}
+        onTheme={chooseTheme}
+        onAbout={() => setSheet("about")}
       >
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
@@ -458,6 +476,7 @@ export function KahaniApp() {
       {sheet === "book" && (
         <LanguageSheet kind="book" title={t("sheet.bookIn")} note={t("sheet.bookNote")} value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />
       )}
+      {sheet === "about" && <AboutSheet onClose={() => setSheet(null)} />}
       {sheet === "language" && (
         <LanguageSheet title={t("sheet.heroSpeaks")} note={t("sheet.heroNote", { name: profile.name })} value={profile.language} onChoose={changeLanguage} onClose={() => setSheet(null)} />
       )}

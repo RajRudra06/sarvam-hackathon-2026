@@ -660,3 +660,49 @@ test("landing: the top bar reaches every section, and tapping a language plays t
   await expect(page).toHaveURL(/#parents$/);
   await expect(nav.getByRole("button", { name: "Open the menu" })).toBeVisible(); // the menu closed again
 });
+
+test("sidebar on wide screens: this child's books open from it, the sky switches, and About opens; phones find About with the grown-ups", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const sidebar = page.getByRole("complementary", { name: "Kahani Saathi" });
+  await expect(sidebar.getByRole("group", { name: "Books" })).toHaveCount(0); // no books yet
+
+  await sidebar.getByRole("button", { name: "New page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "A new book" }).click();
+  await page.getByLabel("Page number").fill("1");
+  await page.getByRole("button", { name: "Tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Close the story" }).click();
+
+  const book = sidebar.getByRole("group", { name: "Books" }).getByRole("button", { name: /The Thirsty Crow/ });
+  await expect(book).toContainText("1 page");
+  await expect(sidebar.getByRole("button", { name: "Asha's shelf" })).toHaveAttribute("aria-current", "page");
+  await book.click();
+  await expect(page.getByRole("button", { name: "Read the next page" })).toBeVisible();
+  await expect(book).toHaveAttribute("aria-current", "page");
+
+  const html = page.locator("html");
+  await sidebar.getByRole("radio", { name: "Night" }).click();
+  await expect(html).not.toHaveAttribute("data-theme", "morning");
+  await sidebar.getByRole("radio", { name: "Morning" }).click();
+  await expect(html).toHaveAttribute("data-theme", "morning");
+
+  await sidebar.getByRole("button", { name: "About Kahani Saathi" }).click();
+  const about = page.getByRole("dialog", { name: "About Kahani Saathi" });
+  await expect(about).toContainText("Bulbul");
+  await expect(about.getByRole("link", { name: "Code on GitHub" })).toHaveAttribute("href", "https://github.com/RajRudra06/sarvam-hackathon-2026");
+  await page.keyboard.press("Escape");
+  await expect(about).toHaveCount(0);
+
+  // Phones have no sidebar: About sits at the end of the grown-ups' area.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toBeHidden();
+  await open(page); // back to the shelf, where the phone's top bar is
+  await openGrownUps(page);
+  await page.getByRole("button", { name: "About Kahani Saathi" }).click();
+  await expect(page.getByRole("dialog", { name: "About Kahani Saathi" })).toBeVisible();
+});

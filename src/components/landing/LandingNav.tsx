@@ -4,8 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
-export const DEMO_URL = "https://drive.google.com/file/d/1boKE9T9yCeT2zppzzfpWhdIj5R61MneJ/view?usp=sharing";
-export const GITHUB_URL = "https://github.com/RajRudra06/sarvam-hackathon-2026";
+import { GITHUB_URL } from "@/lib/links";
 
 const LINKS = [
   { href: "#how", label: "How it works" },

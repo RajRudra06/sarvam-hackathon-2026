@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Camera, Cpu, FileText, HeartHandshake, Languages, Lock, MessageCircleQuestion, Mic, PlayCircle, ShieldCheck, Volume2 } from "lucide-react";
 import { GreetingCycle } from "@/components/landing/GreetingCycle";
 import { HelloLanguages } from "@/components/landing/HelloLanguages";
-import { DEMO_URL, GITHUB_URL, LandingNav } from "@/components/landing/LandingNav";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { DEMO_URL, GITHUB_URL } from "@/lib/links";
 import { StoryPath } from "@/components/landing/StoryPath";
 
 const FOR_PARENTS = [

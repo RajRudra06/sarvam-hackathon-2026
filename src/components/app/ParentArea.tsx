@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Download, Languages, Moon, Pencil, Plus, ShieldCheck, Sun, SunMoon, Trash2, Upload, X } from "lucide-react";
+import { Download, Info, Languages, Moon, Pencil, Plus, ShieldCheck, Sun, SunMoon, Trash2, Upload, X } from "lucide-react";
 import type { ThemeSetting } from "@/lib/client/theme";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
@@ -32,13 +32,14 @@ export interface ParentAreaProps {
   /** Morning or night sky. */
   theme: ThemeSetting;
   onTheme: (t: ThemeSetting) => void;
+  onAbout: () => void;
 }
 
 /**
  * The grown-ups' area, behind a press-and-hold gate: change or remove a child, add one, and save or
  * restore a backup. The parent sets things up here; the story screens belong to the child.
  */
-export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, theme, onTheme }: ParentAreaProps) {
+export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, theme, onTheme, onAbout }: ParentAreaProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<Profile | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -136,6 +137,7 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
             <ShieldCheck className="mt-1 shrink-0 text-mint" size={22} aria-hidden />
             <p>{t("parent.privacy")}</p>
           </section>
+          <button className="btn btn-small btn-ghost" onClick={onAbout}><Info size={20} aria-hidden /> {t("shell.about")}</button>
         </motion.div>
       )}
     </main>

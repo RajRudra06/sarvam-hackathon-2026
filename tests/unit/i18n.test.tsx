@@ -47,8 +47,8 @@ describe("the app's words in 11 languages", () => {
     const wrong: string[] = [];
     for (const [key, english] of Object.entries(en)) {
       expect.soft(placeholders(m[key]), key).toEqual(placeholders(english));
-      // "English" stays in Latin letters on purpose (the button for the English lines).
-      const letters = m[key].replace(/\{\w+\}/g, "").replace(/English|AI/g, "");
+      // Names stay in Latin letters on purpose: "English" (the button for the English lines), AI, GitHub.
+      const letters = m[key].replace(/\{\w+\}/g, "").replace(/English|AI|GitHub/g, "");
       if (/\p{L}{3}/u.test(letters) && scriptShare(letters, script) < 0.5) wrong.push(key);
     }
     expect(wrong).toEqual([]);
