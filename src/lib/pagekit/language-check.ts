@@ -65,6 +65,8 @@ export function languageIssues(kit: PageKit, childLanguage: string): LanguageIss
     ["characters[].name", kit.characters.map((c) => c.name), childOk, `${child} (${script.name} script)`],
     ["greeting", [kit.greeting], childOk, `${child} (${script.name} script)`],
     ["explanation", [kit.explanation], childOk, `${child} (${script.name} script)`],
+    ["meaning", [kit.meaning ?? ""], (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
+    ["wonder", kit.wonder?.length ? kit.wonder : [""], (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
     ["mixUp.line", [kit.mixUp.line], childOk, `${child} (${script.name} script)`],
     ["nextHook", [kit.nextHook], childOk, `${child} (${script.name} script)`],
   ];

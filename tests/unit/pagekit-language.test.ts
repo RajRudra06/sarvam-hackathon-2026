@@ -49,9 +49,16 @@ describe("languageIssues", () => {
     expect(languageIssues(english, "hi-IN").map((i) => i.field)).toEqual(["events[].askBackHome"]);
   });
 
+  it("needs the explanation (meaning) and the child's questions in the child's language", () => {
+    const kit = { ...hindiKit(), meaning: undefined, wonder: ["Why did the crow not break the pot?"] };
+    expect(languageIssues(kit, "hi-IN").map((i) => i.field)).toEqual(["meaning", "wonder"]);
+  });
+
   it("still loads a kit saved before parent questions were translated", () => {
     const old = JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8"));
     for (const e of old.events) delete e.askBackHome;
+    delete old.meaning;
+    delete old.wonder;
     expect(PageKitSchema.safeParse(old).success).toBe(true);
   });
 

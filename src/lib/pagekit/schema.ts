@@ -61,8 +61,12 @@ export const PageKitSchema = z
     hardWords: z.array(HardWordSchema).max(10),
     /** The host greets the child, in character, in the child's language. */
     greeting: z.string().min(3),
-    /** The host explains the page simply, in the first person, in the child's language. */
+    /** The host tells the page simply, as a story, in the first person, in the child's language ("tells it" mode). */
     explanation: z.string().min(10),
+    /** The host explains what the page means and why things happen, simply ("explains" mode). Old kits have none. */
+    meaning: z.string().min(10).optional(),
+    /** Two or three questions a curious child might ask the host about this page, in the child's language. */
+    wonder: z.array(z.string().min(3)).max(4).optional(),
     /** The host retells one detail wrongly on purpose, for "spot the mix-up". */
     mixUp: z.object({
       line: z.string().min(3),

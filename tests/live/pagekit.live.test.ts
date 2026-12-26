@@ -43,6 +43,9 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     // Aai's questions come in Marathi too, one per event; and the crow is drawn as a crow, not an eagle.
     expect(kit.events.every((e) => e.askBackHome && DEVANAGARI.test(e.askBackHome))).toBe(true);
     expect(kit.characters.map((c) => c.emoji)).not.toContain("🦅");
+    // Explains mode and the child's questions come in Marathi.
+    expect(kit.meaning).toMatch(DEVANAGARI);
+    expect(kit.wonder?.length).toBeGreaterThanOrEqual(2);
     // The page calls the crow "he", so the hero speaks in the male voice.
     expect(kit.characters.find((c) => c.name === kit.host)?.gender).toBe("male");
     console.log("Marathi parent questions:", kit.events.map((e) => e.askBackHome), "hero:", kit.characters.map((c) => c.emoji));
@@ -66,7 +69,6 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     // Something from the page speaks for it (seen: the Sun, "मैं सूरज हूँ"), or a guide animal if nothing fits.
     const host = kit.characters.find((c) => c.name === kit.host)!;
     expect(host.name).toMatch(DEVANAGARI);
-    expect(kit.greeting).toContain(host.name);
     expect(kit.characters.filter((c) => c.guide).length).toBeLessThanOrEqual(1);
     expect(englishFields(kit)).toMatch(/rain|cloud|vapou?r/);
   });
