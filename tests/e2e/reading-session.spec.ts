@@ -50,7 +50,8 @@ async function open(page: Page) {
   await expect(page.locator("[data-ready]")).toBeAttached();
 }
 
-async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number } = {}): Promise<Mocks> {
+async function mockApi(page: Page, options: { scanError?: { status: number; error: string }; speakDelayMs?: number; heard?: string[] } = {}): Promise<Mocks> {
+  const heard = [...(options.heard ?? [])];
   const mocks: Mocks = { scanCalls: 0, kitRequests: [], speakRequests: [], transcribeRequests: [], checkRequests: [], translateRequests: [] };
   let polls = 0;
   await page.route("**/api/scan", async (route: Route) => {
@@ -71,7 +72,7 @@ async function mockApi(page: Page, options: { scanError?: { status: number; erro
     const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
     const language = /name="language"\r\n\r\n([^\r]+)/.exec(body.toString("latin1"))?.[1] ?? "";
     mocks.transcribeRequests.push({ language, audioBytes: body.length });
-    return route.fulfill({ json: { text: RETELLING, trace: [step("Saaras", "/speech-to-text", 400)] } });
+    return route.fulfill({ json: { text: heard.shift() ?? RETELLING, trace: [step("Saaras", "/speech-to-text", 400)] } });
   });
   await page.route("**/api/check-retelling", async (route: Route) => {
     const body = route.request().postDataJSON();
@@ -180,7 +181,7 @@ test("word for word: the book page itself in the child's language, read aloud, w
   await open(page);
   await snapAndConfirm(page);
   await page.getByRole("button", { name: "Tell me the story" }).click();
-  await expect(page.getByRole("radio", { name: /tells it/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /tells the story/ })).toHaveAttribute("aria-checked", "true");
 
   await page.getByRole("radio", { name: "Word for word" }).click();
   const exact = page.getByTestId("exact-text");
@@ -193,7 +194,7 @@ test("word for word: the book page itself in the child's language, read aloud, w
   await expect(page.getByTestId("book-text")).toHaveAttribute("lang", "en");
 
   // Switching back and forth translates only once.
-  await page.getByRole("radio", { name: /tells it/ }).click();
+  await page.getByRole("radio", { name: /tells the story/ }).click();
   await page.getByRole("radio", { name: "Word for word" }).click();
   await expect(exact).toBeVisible();
   expect(mocks.translateRequests).toHaveLength(1);
@@ -469,4 +470,57 @@ test("the child can go back to any step reached, and forward again, even after t
   await page.getByRole("button", { name: "Go to Teach" }).click();
   await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Teach");
   await expect(page.getByRole("button", { name: "Start telling" })).toBeVisible();
+});
+
+test("explains: the hero says what the page means, and answers the child's own questions aloud", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await page.getByRole("radio", { name: `${kit.host} explains the page` }).click();
+  await expect(page.getByTestId("meaning-text")).toContainText(kit.meaning!.split("।")[0]);
+  await page.getByRole("button", { name: `Listen to ${kit.host}` }).click();
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.meaning)).toBe(true);
+
+  const question = kit.wonder![0];
+  await page.getByRole("button", { name: question.q }).click();
+  await expect(page.getByTestId("wonder-answer")).toContainText(question.a);
+  await expect.poll(() => mocks.speakRequests.at(-1)).toEqual({ text: question.a, language: "hi-IN", gender: "male" });
+});
+
+test("repeat after me: the hero reads the book's own sentence, the child says it back, and gets a gentle check", async ({ page }) => {
+  const mocks = await mockApi(page, { heard: ["it was a hot summer day", "it was a hot summer day"] });
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await page.getByRole("radio", { name: "Repeat after me" }).click();
+
+  // The book is English, so the hero reads in English (the title line is skipped).
+  const sentence = page.getByTestId("repeat-sentence");
+  await expect(sentence).toHaveText("It was a hot summer day.");
+  await expect(sentence).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: `${kit.host} reads it` }).click();
+  await expect.poll(() => mocks.speakRequests.at(-1)).toEqual({ text: "It was a hot summer day.", language: "en-IN", gender: "male" });
+
+  const sayIt = async () => {
+    await page.getByRole("button", { name: "Say it" }).click();
+    await expect(page.getByText("Listening…")).toBeVisible();
+    await page.waitForTimeout(1200);
+    await page.getByRole("button", { name: "I'm done" }).click();
+  };
+  await sayIt();
+  await expect(page.getByTestId("repeat-result")).toContainText("Perfect!");
+  expect(mocks.transcribeRequests.at(-1)?.language).toBe("en-IN");
+
+  // A sentence said quite differently is never "wrong": the hero asks for one more try.
+  await page.getByRole("button", { name: "Next sentence" }).click();
+  await expect(sentence).toHaveText("A crow had been flying for a long time, and he was very thirsty.");
+  await sayIt();
+  await expect(page.getByTestId("repeat-result")).toContainText("Let's listen again and try once more.");
+
+  // Then the event cards show the book's own sentence each event comes from.
+  await page.getByRole("button", { name: "What happened?" }).click();
+  await expect(page.getByTestId("book-line")).toContainText("very thirsty");
 });

@@ -46,6 +46,7 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     // Explains mode and the child's questions come in Marathi.
     expect(kit.meaning).toMatch(DEVANAGARI);
     expect(kit.wonder?.length).toBeGreaterThanOrEqual(2);
+    for (const w of kit.wonder ?? []) expect(w.a).toMatch(DEVANAGARI);
     // The page calls the crow "he", so the hero speaks in the male voice.
     expect(kit.characters.find((c) => c.name === kit.host)?.gender).toBe("male");
     console.log("Marathi parent questions:", kit.events.map((e) => e.askBackHome), "hero:", kit.characters.map((c) => c.emoji));

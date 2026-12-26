@@ -66,7 +66,7 @@ export function languageIssues(kit: PageKit, childLanguage: string): LanguageIss
     ["greeting", [kit.greeting], childOk, `${child} (${script.name} script)`],
     ["explanation", [kit.explanation], childOk, `${child} (${script.name} script)`],
     ["meaning", [kit.meaning ?? ""], (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
-    ["wonder", kit.wonder?.length ? kit.wonder : [""], (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
+    ["wonder", kit.wonder?.length ? kit.wonder.flatMap((w) => [w.q, w.a]) : [""], (t) => t.length > 0 && childOk(t), `${child} (${script.name} script)`],
     ["mixUp.line", [kit.mixUp.line], childOk, `${child} (${script.name} script)`],
     ["nextHook", [kit.nextHook], childOk, `${child} (${script.name} script)`],
   ];
@@ -86,4 +86,20 @@ export function pageKitSchemaFor(childLanguage: string) {
       ctx.addIssue({ code: "custom", path: [issue.field], message: issue.message });
     }
   });
+}
+
+/**
+ * The language of a page whose script wasn't given ("indic"), from its letters: the script with the most
+ * letters wins. Hindi and Marathi share Devanagari, so Devanagari goes to the child's language when that
+ * is one of the two, else Hindi.
+ */
+export function guessLanguage(text: string, childLanguage: string): string {
+  let best = { code: "en", share: 0 };
+  for (const [code, script] of Object.entries(SCRIPTS)) {
+    if (code === "mr") continue;
+    const share = scriptShare(text, script.range);
+    if (share > best.share) best = { code, share };
+  }
+  if (best.code === "hi" && childLanguage === "mr-IN") return "mr-IN";
+  return `${best.code}-IN`;
 }

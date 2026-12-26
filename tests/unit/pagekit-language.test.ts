@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { languageIssues, pageKitSchemaFor, scriptShare } from "@/lib/pagekit/language-check";
+import { languageIssues, pageKitSchemaFor, scriptShare, guessLanguage } from "@/lib/pagekit/language-check";
 import { PageKitSchema, type PageKit } from "@/lib/pagekit/schema";
 import { buildPageKitMessages } from "@/lib/pagekit/prompt";
 
@@ -50,7 +50,7 @@ describe("languageIssues", () => {
   });
 
   it("needs the explanation (meaning) and the child's questions in the child's language", () => {
-    const kit = { ...hindiKit(), meaning: undefined, wonder: ["Why did the crow not break the pot?"] };
+    const kit = { ...hindiKit(), meaning: undefined, wonder: [{ q: "Why did you not break the pot?", a: "घड़ा तोड़ता तो पानी बह जाता।" }] };
     expect(languageIssues(kit, "hi-IN").map((i) => i.field)).toEqual(["meaning", "wonder"]);
   });
 
@@ -81,5 +81,14 @@ describe("page kit prompt language labels", () => {
   it("ends the user message with a reminder naming both languages", () => {
     expect(user.content.trim().endsWith("Reply with only the JSON object.")).toBe(true);
     expect(user.content).toMatch(/the page is in Hindi, but write every child-facing field in Tamil/);
+  });
+});
+
+describe("guessLanguage: a page whose script wasn't given", () => {
+  it("goes by the script with the most letters, and Devanagari by the child's language", () => {
+    expect(guessLanguage("এক কাক খুব তৃষ্ণার্ত ছিল।", "hi-IN")).toBe("bn-IN");
+    expect(guessLanguage("एक कौआ प्यासा था।", "mr-IN")).toBe("mr-IN");
+    expect(guessLanguage("एक कौआ प्यासा था।", "ta-IN")).toBe("hi-IN");
+    expect(guessLanguage("A crow was thirsty.", "hi-IN")).toBe("en-IN");
   });
 });
