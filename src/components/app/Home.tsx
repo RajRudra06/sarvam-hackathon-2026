@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
@@ -41,33 +41,49 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
 /**
- * The child's own animal from setup, calling them over: it bobs, and a speech bubble pops up above it
- * ("Talk with me!") and gives a little wiggle every few seconds. Tapping either opens the voice buddy.
+ * The child's own animal from setup, in a round button in the bottom corner: it bobs gently, and
+ * "Talk with me!" pops out beside it for a few seconds when home opens (and on hover), then tucks away.
+ * Tapping it opens the voice buddy.
  */
 function BuddyCall({ emoji, label, onTap }: { emoji: string; label: string; onTap: () => void }) {
+  const [hint, setHint] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setHint(false), 4500);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <motion.button
-      type="button"
-      onClick={onTap}
-      aria-label={label}
-      data-testid="talk-to-buddy"
-      className="relative shrink-0 rounded-full outline-offset-4"
-      whileHover={{ scale: 1.06 }}
-      whileTap={{ scale: 0.92 }}
-    >
-      <motion.div animate={{ y: [0, -7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
-        <Sticker emoji={emoji} size={84} />
-      </motion.div>
-      <motion.span
-        aria-hidden
-        className="absolute -top-8 left-1/2 whitespace-nowrap rounded-2xl rounded-bl-sm bg-lamp px-3 py-1.5 text-sm font-extrabold text-on-lamp shadow-lg"
-        initial={{ opacity: 0, scale: 0.4, y: 10 }}
-        animate={{ opacity: 1, scale: [0.4, 1.12, 1], y: 0, rotate: [0, 0, -4, 4, 0] }}
-        transition={{ delay: 0.5, duration: 0.6, rotate: { delay: 3, duration: 0.6, repeat: Infinity, repeatDelay: 4 } }}
+    <div className="fixed bottom-5 right-5 z-30 flex items-center gap-3 lg:bottom-8 lg:right-8">
+      <AnimatePresence>
+        {hint && (
+          <motion.span
+            aria-hidden
+            className="rounded-2xl rounded-br-sm bg-lamp px-3 py-1.5 text-sm font-extrabold text-on-lamp shadow-lg"
+            initial={{ opacity: 0, x: 14, scale: 0.8 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 14, scale: 0.8 }}
+            transition={{ duration: 0.3 }}
+          >
+            {label}
+          </motion.span>
+        )}
+      </AnimatePresence>
+      <motion.button
+        type="button"
+        onClick={onTap}
+        onHoverStart={() => setHint(true)}
+        onHoverEnd={() => setHint(false)}
+        aria-label={label}
+        data-testid="talk-to-buddy"
+        className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full border-2 border-lamp bg-surface shadow-xl"
+        whileHover={{ scale: 1.08 }}
+        whileTap={{ scale: 0.92 }}
       >
-        {label}
-      </motion.span>
-    </motion.button>
+        {/* Only the animal bobs: the button itself stays put, so it is easy to tap. */}
+        <motion.span className="block" animate={{ y: [0, -4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
+          <Sticker emoji={emoji} size={54} />
+        </motion.span>
+      </motion.button>
+    </div>
   );
 }
 
@@ -78,9 +94,10 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-10 px-5 py-8 lg:py-12">
+    <main className="mx-auto max-w-4xl space-y-10 px-5 pb-28 pt-8 lg:pt-12">
+      {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} />}
       <section className="flex items-center gap-4">
-        {onBuddy ? <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} /> : <Sticker emoji={profile.avatar} size={84} />}
+        <Sticker emoji={profile.avatar} size={84} />
         <div className="min-w-0 flex-1">
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
