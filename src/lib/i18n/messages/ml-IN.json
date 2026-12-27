@@ -199,6 +199,7 @@
   "sheet.bookNote": "അതുകൊണ്ട് പേജ് ശരിയായ ലിപിയിൽ വായിക്കുന്നു.",
   "sheet.appLanguage": "ആപ്പ് ഇതിൽ കാണിക്കുക...",
   "story.close": "കഥ അവസാനിപ്പിക്കുക",
+  "story.switching": "{name} {language} ലേക്ക് മാറുകയാണ്…",
   "story.label": "കഥ",
   "story.steps.Meet": "കാണാം",
   "story.steps.Story": "കഥ",

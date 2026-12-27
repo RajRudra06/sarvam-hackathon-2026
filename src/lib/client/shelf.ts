@@ -17,6 +17,8 @@ export interface ShelfEntry {
   /** What the page's picture shows (Token Factory, checked by the grown-up), for retelling too. */
   picture?: string;
   kit: PageKit;
+  /** Every language this page has been told in so far, so switching back to one costs no new call. */
+  kits?: Record<string, PageKit>;
   /** The book this page belongs to (see books.ts), and its page number if a grown-up gave one. */
   bookId?: string;
   pageNumber?: number;

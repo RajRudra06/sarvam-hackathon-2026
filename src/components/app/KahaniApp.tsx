@@ -22,6 +22,8 @@ import { CheckPage } from "./CheckPage";
 import { BookPicker, type BookChoice } from "./BookPicker";
 import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
+import { Switching } from "../story/Switching";
+import type { PageKit } from "@/lib/pagekit/schema";
 import { useSky } from "@/components/ui/SkySwitch";
 import { startOver } from "@/lib/client/reset";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
@@ -66,6 +68,8 @@ export function KahaniApp() {
   const [nextBook, setNextBook] = useState<{ bookId: string; pageNumber?: number } | null>(null);
   const [bookLanguage, setBookLanguage] = useState("en-IN");
   const [error, setError] = useState<string | null>(null);
+  /** The language a story is switching to, while its new kit is made. */
+  const [switching, setSwitching] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about" | "buddy">(null);
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
@@ -310,12 +314,42 @@ export function KahaniApp() {
   };
   const bookFor = (bookId?: string) => books.find((b) => b.id === bookId);
 
+  /**
+   * In the middle of a story, the hero retells it in another language on the same step: from the page's
+   * saved kit for that language if it has been told in it before, else from one new kit (the story stays
+   * on screen meanwhile, under a small "switching" note). If that fails, the story stays as it was.
+   */
+  const retell = async (entry: ShelfEntry, language: string) => {
+    if (!profile) return;
+    const kits = { ...entry.kits, [entry.language]: entry.kit };
+    const show = (kit: PageKit) => {
+      const next: ShelfEntry = { ...entry, language, kit, kits: { ...kits, [language]: kit }, taught: undefined, quiz: undefined };
+      setShelf((list) => upsertInList(list, next));
+      void saveEntry(next);
+      setScreen({ name: "story", entry: next });
+    };
+    setError(null);
+    if (kits[language]) return show(kits[language]);
+    setSwitching(language);
+    try {
+      const book = books.find((b) => b.id === entry.bookId);
+      const context = book ? bookContext(book, shelf, { entryId: entry.id, pageNumber: entry.pageNumber }) : undefined;
+      const result = await buildKit({ pages: entry.pages, childLanguage: language, childAge: profile.age, bookLanguage: entry.bookLanguage, ...(context ? { book: context } : {}), ...(entry.picture ? { picture: entry.picture } : {}) });
+      addTrace(result.trace);
+      show(result.kit);
+    } catch (err) {
+      if (err instanceof ApiError) addTrace(err.trace);
+      setError(errorText(err, t));
+    } finally {
+      setSwitching(null);
+    }
+  };
+
   const changeLanguage = (code: string) => {
     setSheet(null);
     if (!profile || code === profile.language) return;
     updateProfile({ ...profile, language: code });
-    // In the middle of a story, the hero retells it in the new language.
-    if (screen.name === "story") void build(screen.entry.pages, screen.entry.bookLanguage, code, screen.entry.id, undefined, screen.entry.picture);
+    if (screen.name === "story") void retell(screen.entry, code);
   };
 
   const wrap = (node: ReactNode) => (
@@ -462,9 +496,10 @@ export function KahaniApp() {
 
         {screen.name === "building" && <Working stage="write" seconds={seconds} />}
 
+        {screen.name === "story" && switching && <Switching entry={screen.entry} language={switching} />}
         {screen.name === "story" && (
           <StoryFlow
-            key={`${screen.entry.id}-${screen.entry.language}`}
+            key={screen.entry.id}
             entry={screen.entry}
             childName={profile.name}
             childAge={profile.age}

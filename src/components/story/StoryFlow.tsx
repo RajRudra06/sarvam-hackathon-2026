@@ -59,7 +59,8 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
       </header>
 
       <AnimatePresence mode="wait">
-        <motion.div key={step} className="flex flex-1 flex-col" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
+        {/* A new language remakes the step (fresh text and voices) but keeps the child on it. */}
+        <motion.div key={`${step}-${language}`} className="flex flex-1 flex-col" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
           {step === 0 && <MeetStep {...props} />}
           {step === 1 && <StoryStep {...props} />}
           {step === 2 && <PlayStep {...props} />}

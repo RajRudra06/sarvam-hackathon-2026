@@ -199,6 +199,7 @@
   "sheet.bookNote": "కాబట్టి పేజీ సరైన లిపిలో చదవబడుతుంది.",
   "sheet.appLanguage": "యాప్‌ను చూపించు...",
   "story.close": "కథను మూసివేయి",
+  "story.switching": "{name} {language} కి మారుతోంది…",
   "story.label": "కథ",
   "story.steps.Meet": "కలుసుకోండి",
   "story.steps.Story": "కథ",

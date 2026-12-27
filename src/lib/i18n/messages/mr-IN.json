@@ -199,6 +199,7 @@
   "sheet.bookNote": "म्हणजे पान योग्य लिपीत वाचलं जाईल.",
   "sheet.appLanguage": "ॲप कोणत्या भाषेत दाखवायचं?",
   "story.close": "गोष्ट बंद कर",
+  "story.switching": "{name} {language} वर स्विच करत आहे…",
   "story.label": "गोष्ट",
   "story.steps.Meet": "भेट",
   "story.steps.Story": "गोष्ट",

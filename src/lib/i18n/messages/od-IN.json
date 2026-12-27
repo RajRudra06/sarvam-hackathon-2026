@@ -199,6 +199,7 @@
   "sheet.bookNote": "ତେଣୁ ପୃଷ୍ଠାଟି ସଠିକ୍ ଲିପିରେ ପଢ଼ାଯାଏ।",
   "sheet.appLanguage": "ଆପ୍ କୁ ଦେଖାନ୍ତୁ...",
   "story.close": "କାହାଣୀ ବନ୍ଦ କରନ୍ତୁ",
+  "story.switching": "{name} {language} କୁ ବଦଳାଉଛନ୍ତି…",
   "story.label": "କାହାଣୀ",
   "story.steps.Meet": "ଭେଟ",
   "story.steps.Story": "କାହାଣୀ",

@@ -199,6 +199,7 @@
   "sheet.bookNote": "எனவே பக்கம் சரியான எழுத்துருவில் படிக்கப்படுகிறது.",
   "sheet.appLanguage": "செயலியை இதில் காட்டு...",
   "story.close": "கதையை மூடு",
+  "story.switching": "{name} {language}-க்கு மாறுறாங்க…",
   "story.label": "கதை",
   "story.steps.Meet": "சந்தி",
   "story.steps.Story": "கதை",

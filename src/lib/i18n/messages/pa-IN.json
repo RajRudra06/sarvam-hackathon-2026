@@ -199,6 +199,7 @@
   "sheet.bookNote": "ਇਸ ਲਈ ਪੰਨਾ ਸਹੀ ਲਿਪੀ ਵਿੱਚ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ।",
   "sheet.appLanguage": "ਐਪ ਨੂੰ ਵਿੱਚ ਦਿਖਾਓ...",
   "story.close": "ਕਹਾਣੀ ਬੰਦ ਕਰੋ",
+  "story.switching": "{name} {language} ਵਿੱਚ ਸਵਿੱਚ ਕਰ ਰਿਹਾ/ਰਹੀ ਹੈ…",
   "story.label": "ਕਹਾਣੀ",
   "story.steps.Meet": "ਮਿਲੋ",
   "story.steps.Story": "ਕਹਾਣੀ",

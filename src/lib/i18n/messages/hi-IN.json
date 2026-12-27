@@ -199,6 +199,7 @@
   "sheet.bookNote": "ताकि पेज सही लिपि में पढ़ा जाए।",
   "sheet.appLanguage": "ऐप किस भाषा में दिखे?",
   "story.close": "कहानी बंद करो",
+  "story.switching": "{name} {language} में स्विच कर रहा है…",
   "story.label": "कहानी",
   "story.steps.Meet": "मिलो",
   "story.steps.Story": "कहानी",

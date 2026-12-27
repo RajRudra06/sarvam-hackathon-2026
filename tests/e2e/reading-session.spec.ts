@@ -615,6 +615,37 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   expect(mocks.dictateRequests[0].language).toBe("hi-IN");
   expect(mocks.dictateRequests[0].names).toContain(kit.host);
   expect(mocks.dictateRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
+test("changing the language keeps the child on the same step, and switching back costs no new call", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  const onStory = page.locator("main[data-step='Story']");
+  await expect(onStory).toBeVisible();
+
+  // The new kit takes a moment: the story stays underneath a small note, not the full "getting ready" screen.
+  await page.route("**/api/page-kit", async (route) => {
+    await new Promise((r) => setTimeout(r, 800));
+    return route.fallback();
+  });
+  await page.getByRole("button", { name: /^Language: / }).click();
+  await page.getByRole("radio", { name: /தமிழ்/ }).click();
+  await expect(page.getByTestId("switching")).toBeVisible();
+  await expect(onStory).toBeVisible();
+  await expect(page.getByTestId("switching")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Language: தமிழ்/ })).toBeVisible();
+  await expect(onStory).toBeVisible();
+  expect(mocks.kitRequests).toHaveLength(2);
+
+  // Back to Hindi: the page's Hindi kit was kept, so no new call.
+  await page.getByRole("button", { name: /^Language: / }).click();
+  await page.getByRole("radio", { name: /हिन्दी/ }).click();
+  await expect(page.getByRole("button", { name: /^Language: हिन्दी/ })).toBeVisible();
+  await expect(onStory).toBeVisible();
+  expect(mocks.kitRequests).toHaveLength(2);
+});
+
   expect(mocks.transcribeRequests).toHaveLength(0);
   // Prism's check: told parts get a tick, missed parts become questions for the grown-up.
   await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");

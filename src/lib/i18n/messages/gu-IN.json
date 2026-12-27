@@ -199,6 +199,7 @@
   "sheet.bookNote": "જેથી પૃષ્ઠ યોગ્ય લિપિમાં વાંચાય.",
   "sheet.appLanguage": "એપ્લિકેશન આમાં બતાવો...",
   "story.close": "વાર્તા બંધ કરો",
+  "story.switching": "{name} {language} માં બદલાઈ રહ્યું છે...",
   "story.label": "વાર્તા",
   "story.steps.Meet": "મળો",
   "story.steps.Story": "વાર્તા",

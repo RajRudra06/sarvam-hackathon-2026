@@ -199,6 +199,7 @@
   "sheet.bookNote": "যাতে পৃষ্ঠাটি সঠিক লিপিতে পড়া যায়।",
   "sheet.appLanguage": "অ্যাপটি এই ভাষায় দেখান...",
   "story.close": "গল্পটি বন্ধ করুন",
+  "story.switching": "{name} {language}-এ সুইচ করছে…",
   "story.label": "গল্পটি",
   "story.steps.Meet": "দেখা করুন",
   "story.steps.Story": "গল্প",

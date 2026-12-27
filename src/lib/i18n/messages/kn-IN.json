@@ -199,6 +199,7 @@
   "sheet.bookNote": "ಆದ್ದರಿಂದ ಪುಟವನ್ನು ಸರಿಯಾದ ಲಿಪಿಯಲ್ಲಿ ಓದಲಾಗುತ್ತದೆ.",
   "sheet.appLanguage": "ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ತೋರಿಸಿ...",
   "story.close": "ಕಥೆಯನ್ನು ಮುಚ್ಚಿ",
+  "story.switching": "{name} {language} ಗೆ ಬದಲಾಯಿಸುತ್ತಿದ್ದಾರೆ…",
   "story.label": "ಕಥೆ",
   "story.steps.Meet": "ಭೇಟಿಯಾಗಿ",
   "story.steps.Story": "ಕಥೆ",

@@ -211,6 +211,7 @@
   "sheet.appLanguage": "Show the app in…",
 
   "story.close": "Close the story",
+  "story.switching": "{name} is switching to {language}…",
   "story.label": "The story",
   "story.steps.Meet": "Meet",
   "story.steps.Story": "Story",
