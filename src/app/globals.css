@@ -67,7 +67,9 @@ html[data-theme="morning"] {
   --color-well: #ffffff;
   --color-scrim: #23285c;
   background: var(--color-night);
-  color-scheme: light;
+  /* "only": Chrome's auto dark mode must not repaint the morning sky (it turned the sun black and the
+     yellow buttons brown). The night sky is dark already, so Chrome leaves it alone. */
+  color-scheme: only light;
 }
 
 body {
