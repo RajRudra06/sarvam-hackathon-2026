@@ -34,10 +34,14 @@ export function Sticker({ emoji, size = 140, label, mood = "idle", className = "
     >
       {/* A soft lamp glow: a gradient, not a blur, so it never shows a clipped edge on the light morning sky. */}
       <div className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-lamp)_32%,transparent),transparent)]" aria-hidden />
+      {/* A soft shadow on the ground, also a gradient. The moving sticker has no CSS shadow of its own: in
+          frames where the animal reaches the edge of its picture, that blurred shadow was cut off in a
+          straight line, so a square flickered behind it as it moved. */}
+      <div className="absolute bottom-[1%] left-1/2 h-[12%] w-[62%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.24),transparent)]" aria-hidden />
       <div className="breathe relative h-full w-full">
         {!mounted ? null : tried < sources.length ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={sources[tried]} alt="" width={size} height={size} className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.35)]" onError={() => setTried((t) => t + 1)} draggable={false} />
+          <img src={sources[tried]} alt="" width={size} height={size} className="h-full w-full object-contain" onError={() => setTried((t) => t + 1)} draggable={false} />
         ) : (
           <span className="grid h-full w-full place-items-center" style={{ fontSize: size * 0.72, lineHeight: 1 }}>{emoji}</span>
         )}
