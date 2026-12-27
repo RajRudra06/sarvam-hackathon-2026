@@ -56,6 +56,10 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   useEffect(() => {
     void loadGrownUpVoice().then(setGrownUp);
   }, []);
+  // Each "what happened" card reads itself out once when it comes up; the speaker button plays it again.
+  useEffect(() => {
+    if (part === "events" && event) void line.play(event.childText);
+  }, [part, card]); // eslint-disable-line react-hooks/exhaustive-deps
   const pageText = pages.join("\n\n");
   const samePage = bookLanguage === language;
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
