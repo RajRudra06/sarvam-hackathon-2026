@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Download, Info, Languages, Pencil, Plus, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { Download, Info, Languages, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { SkySwitch, type useSky } from "@/components/ui/SkySwitch";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
@@ -26,6 +26,8 @@ export interface ParentAreaProps {
   onEdit: (p: Profile) => void;
   onDelete: (p: Profile) => Promise<void>;
   onBackup: () => Promise<void>;
+  /** Deletes everything on this phone and goes back to the first setup. */
+  onStartOver: () => Promise<void>;
   onRestore: (file: File) => Promise<string>;
   /** The app's own language, and opening its picker. */
   appLanguage: string;
@@ -39,9 +41,10 @@ export interface ParentAreaProps {
  * The grown-ups' area, behind a press-and-hold gate: change or remove a child, add one, and save or
  * restore a backup. The parent sets things up here; the story screens belong to the child.
  */
-export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onRestore, appLanguage, onAppLanguage, sky, onAbout }: ParentAreaProps) {
+export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose, onAdd, onEdit, onDelete, onBackup, onStartOver, onRestore, appLanguage, onAppLanguage, sky, onAbout }: ParentAreaProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<Profile | null>(null);
+  const [startingOver, setStartingOver] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -129,6 +132,22 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
                 }}
               />
             </div>
+          </section>
+
+          <section className="panel space-y-3 p-5" aria-labelledby="start-over-heading">
+            <h2 id="start-over-heading" className="text-xl font-extrabold">{t("parent.startOver")}</h2>
+            <p className="text-muted">{t("parent.startOverNote")}</p>
+            {startingOver ? (
+              <div className="hint space-y-3" role="alertdialog" aria-label={t("parent.startOverAsk")}>
+                <p className="font-bold">{t("parent.startOverConfirm")}</p>
+                <div className="flex flex-wrap gap-3">
+                  <button className="btn btn-small btn-rose" onClick={onStartOver}>{t("parent.startOverYes")}</button>
+                  <button className="btn btn-small btn-ghost" onClick={() => setStartingOver(false)}>{t("common.keep")}</button>
+                </div>
+              </div>
+            ) : (
+              <button className="btn btn-small btn-ghost" onClick={() => setStartingOver(true)}><RotateCcw size={20} aria-hidden /> {t("parent.startOverButton")}</button>
+            )}
           </section>
 
           <section className="flex items-start gap-3 text-muted">

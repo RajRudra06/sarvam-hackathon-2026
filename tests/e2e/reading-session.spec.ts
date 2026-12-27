@@ -719,6 +719,32 @@ test("the landing page leads into the app and to the demo video", async ({ page 
 });
 
 /** Opens the grown-ups' area from home and holds the lock for two seconds. */
+test("start over: a grown-up deletes everything on the phone, and the app sets up from the beginning", async ({ page }) => {
+  await mockApi(page);
+  // Seeded once (not on every load), so the reload after starting over shows what is really left.
+  await page.addInitScript((profile) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("kahani-saathi:profiles", JSON.stringify([profile]));
+    localStorage.setItem("kahani-saathi:active-profile", profile.id);
+    localStorage.setItem("kahani-saathi:settings", JSON.stringify({ theme: "night" }));
+    localStorage.setItem("kahani-saathi:buddy-chats", JSON.stringify({ day: "2026-12-27", count: 3 }));
+  }, ASHA);
+  await open(page);
+  await openGrownUps(page);
+  const area = page.getByRole("region", { name: "Start over" });
+  await area.getByRole("button", { name: "Delete everything" }).click();
+  await expect(area.getByRole("alertdialog", { name: "Delete everything?" })).toBeVisible();
+  await area.getByRole("button", { name: "Keep" }).click(); // changing your mind keeps everything
+  await expect(page.getByText("Asha", { exact: true }).first()).toBeVisible();
+  await area.getByRole("button", { name: "Delete everything" }).click();
+  await area.getByRole("button", { name: "Yes, delete everything" }).click();
+
+  await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
+  const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("kahani-saathi:")).sort());
+  expect(left).toEqual(["kahani-saathi:buddy-chats"]); // the buddy's daily count stays
+});
+
 async function openGrownUps(page: Page) {
   await page.getByRole("button", { name: "Grown-ups" }).first().click();
   const lock = page.getByRole("button", { name: "Hold for two seconds to open" });

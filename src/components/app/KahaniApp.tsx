@@ -23,6 +23,7 @@ import { BookPicker, type BookChoice } from "./BookPicker";
 import { BookView } from "./BookView";
 import { StoryFlow } from "../story/StoryFlow";
 import { useSky } from "@/components/ui/SkySwitch";
+import { startOver } from "@/lib/client/reset";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 
 type Screen =
@@ -337,6 +338,10 @@ export function KahaniApp() {
           onEdit={(p) => setScreen({ name: "edit", profile: p })}
           onDelete={removeProfile}
           onBackup={saveBackup}
+          onStartOver={async () => {
+            await startOver();
+            window.location.assign("/read");
+          }}
           onRestore={restoreBackup}
           appLanguage={appLanguage}
           onAppLanguage={() => setSheet("app")}
