@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, Check, Keyboard, Mic, NotebookPen } from "lucide-react";
+import { motion } from "motion/react";
+import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
@@ -39,6 +40,37 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
+/**
+ * The child's own animal from setup, calling them over: it bobs, and a speech bubble pops up above it
+ * ("Talk with me!") and gives a little wiggle every few seconds. Tapping either opens the voice buddy.
+ */
+function BuddyCall({ emoji, label, onTap }: { emoji: string; label: string; onTap: () => void }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onTap}
+      aria-label={label}
+      data-testid="talk-to-buddy"
+      className="relative shrink-0 rounded-full outline-offset-4"
+      whileHover={{ scale: 1.06 }}
+      whileTap={{ scale: 0.92 }}
+    >
+      <motion.div animate={{ y: [0, -7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
+        <Sticker emoji={emoji} size={84} />
+      </motion.div>
+      <motion.span
+        aria-hidden
+        className="absolute -top-8 left-1/2 whitespace-nowrap rounded-2xl rounded-bl-sm bg-lamp px-3 py-1.5 text-sm font-extrabold text-on-lamp shadow-lg"
+        initial={{ opacity: 0, scale: 0.4, y: 10 }}
+        animate={{ opacity: 1, scale: [0.4, 1.12, 1], y: 0, rotate: [0, 0, -4, 4, 0] }}
+        transition={{ delay: 0.5, duration: 0.6, rotate: { delay: 3, duration: 0.6, repeat: Infinity, repeatDelay: 4 } }}
+      >
+        {label}
+      </motion.span>
+    </motion.button>
+  );
+}
+
 export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: () => void }) {
   const t = useT();
   const locale = useAppLanguage();
@@ -48,14 +80,11 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-5 py-8 lg:py-12">
       <section className="flex items-center gap-4">
-        <Sticker emoji={profile.avatar} size={84} />
+        {onBuddy ? <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} /> : <Sticker emoji={profile.avatar} size={84} />}
         <div className="min-w-0 flex-1">
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
         </div>
-        {onBuddy && (
-          <button className="chip shrink-0" onClick={onBuddy} data-testid="talk-to-buddy"><Mic size={18} strokeWidth={2.6} aria-hidden /> {t("buddy.talk")}</button>
-        )}
       </section>
 
       <section className="panel relative overflow-hidden p-6 sm:p-8">
