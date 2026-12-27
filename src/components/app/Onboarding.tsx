@@ -16,8 +16,9 @@ type Draft = Omit<Profile, "id">;
  * Three short questions, one per screen, for a grown-up setting up a child: name + animal, home language,
  * age. With `initial`, the same questions change an existing child (from the grown-ups' area).
  * With `onAppLanguage` (the very first setup), the language question also asks which language the
- * app's own words should be in, the home language unless the grown-up picks English; the app switches
- * to it straight away, so the last question is already in it.
+ * app's own words should be in. They stay English until a grown-up picks another one there: picking the
+ * home language only sets the hero's language. The app switches on "Next", so the last question is
+ * already in the chosen language.
  */
 const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === code)?.native ?? code;
 
@@ -25,10 +26,9 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
   const t = useT();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(initial ?? { name: "", avatar: AVATARS[0], language: "hi-IN", age: 8 });
-  // The app's own language at first setup: null follows the home language until a grown-up picks one.
-  const [appChoice, setAppChoice] = useState<string | null>(null);
+  // The app's own language at first setup: English until a grown-up picks one (not the home language).
+  const [appLanguage, setAppChoice] = useState("en-IN");
   const [appSheet, setAppSheet] = useState(false);
-  const appLanguage = appChoice ?? draft.language;
   // Always at least two choices: the home language (unless it is English), English, and whatever else was picked.
   const appOptions = [...new Set([draft.language, "en-IN", appLanguage])];
   const editing = !!initial;

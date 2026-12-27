@@ -193,15 +193,17 @@ async function throughPlayAndQuiz(page: Page) {
   await page.getByRole("button", { name: "Now you teach" }).click();
 }
 
-test("first visit: three questions set up a child, and the app switches to the home language straight away", async ({ page }) => {
+test("first visit: three questions set up a child, and the app switches to the language a grown-up picks for it", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { name: "Who's reading tonight?" })).toBeVisible();
   await page.getByPlaceholder("Aarav").fill("Meera");
   await page.getByRole("radio", { name: "Animal 🐼" }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("radio", { name: "मराठी" }).click();
-  // The app's own words follow the home language unless the grown-up picks English.
-  await expect(page.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "मराठी" })).toHaveAttribute("aria-checked", "true");
+  // Picking the home language doesn't change the app's own words: they stay English until a grown-up picks.
+  const app = page.getByRole("radiogroup", { name: "App language" });
+  await expect(app.getByRole("radio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await app.getByRole("radio", { name: "मराठी" }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: mr["onboard.age"].replace("{name}", "Meera") })).toBeVisible();
   await page.getByRole("radio", { name: "7", exact: true }).click();
@@ -216,12 +218,12 @@ test("first visit: three questions set up a child, and the app switches to the h
   expect(saved).toEqual([expect.objectContaining({ name: "Meera", avatar: "🐼", language: "mr-IN", age: 7 })]);
 });
 
-test("first visit: a grown-up can keep the app in English while the hero speaks Marathi", async ({ page }) => {
+test("first visit: picking Marathi for the hero keeps the app in English", async ({ page }) => {
   await open(page);
   await page.getByPlaceholder("Aarav").fill("Meera");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("radio", { name: "मराठी" }).click();
-  await page.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "English" }).click();
+  await page.getByRole("radiogroup", { name: "Home language" }).getByRole("radio", { name: "मराठी" }).click();
+  await expect(page.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "English" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Start reading" }).click();
   await expect(page.getByText("No stories yet.")).toBeVisible();
