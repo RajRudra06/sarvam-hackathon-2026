@@ -25,10 +25,11 @@ const isVoice = (v: unknown): v is GrownUpVoice => {
   return !!x && typeof x.id === "string" && typeof x.name === "string" && x.clip instanceof Blob && typeof x.sample === "boolean";
 };
 
+/** The grown-up's own recorded voice, if one is saved. A sample voice saved by an older version is ignored. */
 export async function loadGrownUpVoice(): Promise<GrownUpVoice | null> {
   try {
     const stored = await get(KEY);
-    return isVoice(stored) ? stored : null;
+    return isVoice(stored) && !stored.sample ? stored : null;
   } catch {
     return null;
   }
@@ -44,10 +45,13 @@ export async function deleteGrownUpVoice(): Promise<void> {
   await del(KEY);
 }
 
-/** Saves the sample voice (fetched from the app's own files, so it costs nothing) under `name`. */
-export async function saveSampleVoice(name: string, fetchImpl: typeof fetch = fetch): Promise<GrownUpVoice> {
+/**
+ * The sample voice, to try once (fetched from the app's own files, so it costs nothing). It is never saved:
+ * the phone's grown-up voice is only ever one a grown-up recorded.
+ */
+export async function sampleVoice(name: string, fetchImpl: typeof fetch = fetch): Promise<GrownUpVoice> {
   const response = await fetchImpl(SAMPLE_VOICE_URL);
   if (!response.ok) throw new Error("The sample voice is missing.");
   const clip = new Blob([await response.arrayBuffer()], { type: "audio/wav" });
-  return saveGrownUpVoice({ name, clip, sample: true });
+  return { id: "sample", name, clip, sample: true, savedAt: 0 };
 }

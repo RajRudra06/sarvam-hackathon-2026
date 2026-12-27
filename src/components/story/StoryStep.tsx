@@ -7,7 +7,8 @@ import { Sticker } from "@/components/ui/Sticker";
 import { SpeakButton } from "@/components/ui/SpeakButton";
 import { useSpeech } from "@/lib/client/useSpeech";
 import { translatePage } from "@/lib/client/api";
-import { loadGrownUpVoice, saveSampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
+import { loadGrownUpVoice, sampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
+import { GrownUpVoiceSection } from "@/components/app/GrownUpVoiceSection";
 import { htmlLang } from "@/lib/client/settings";
 import { bookLines } from "@/lib/client/booklines";
 import { splitSentences } from "@/lib/client/sentences";
@@ -30,8 +31,9 @@ export type HearMode = "tells" | "explains" | "exact" | "repeat" | "voice";
  * - explains: the hero says what it means and why things happen, and answers a curious child's questions;
  * - exact: the book's own words, translated word for word (Sarvam Translate) and read aloud;
  * - repeat: the book's sentences in the book's language; the hero reads one, the child says it back;
- * - voice: the same word-for-word page, read in a grown-up's own voice (voice cloning), if one is saved
- *   on this phone (or the labelled sample voice).
+ * - voice: the same word-for-word page, read in a grown-up's own voice (voice cloning). With none saved
+ *   on this phone, a grown-up records one right here (then the page is read in it), or tries the
+ *   labelled sample voice for this page only.
  */
 export function StoryStep({ kit, host, language, lang, voice, older, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const t = useT();
@@ -53,6 +55,14 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   // undefined while loading from this phone; null when no grown-up has recorded a voice.
   const [grownUp, setGrownUp] = useState<GrownUpVoice | null | undefined>(undefined);
   const grownUpVoice = useSpeech(language, onTrace, voice, grownUp);
+  // The recorder, open inside the story; and a voice just recorded, to read the page in straight away.
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  useEffect(() => {
+    if (!justSaved || !grownUp || grownUp.sample || exact.text === undefined) return;
+    setJustSaved(false);
+    void grownUpVoice.play(exact.text);
+  }, [justSaved, grownUp, exact.text]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     void loadGrownUpVoice().then(setGrownUp);
   }, []);
@@ -91,7 +101,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     if ((next === "exact" || next === "voice") && exact.text === undefined && exact.state !== "loading") void loadExact();
   };
   const trySample = async () => {
-    setGrownUp(await saveSampleVoice(t("voice.sampleName")));
+    setGrownUp(await sampleVoice(t("voice.sampleName")));
   };
   const reader = mode === "tells" ? telling : mode === "explains" ? explaining : mode === "voice" ? grownUpVoice : exactVoice;
   const spoken = mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
@@ -158,16 +168,31 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 onDone={() => setPart("events")} />
             )}
 
-            {mode === "voice" && grownUp === null && (
-              <div className="panel space-y-3 p-5" data-testid="voice-intro">
-                <p className="text-lg">{t("hear.voiceIntro")}</p>
-                <button className="btn btn-small" onClick={() => void trySample()}><Heart size={20} aria-hidden /> {t("voice.trySample")}</button>
+            {mode === "voice" && recordingVoice && (
+              <div className="space-y-3" data-testid="record-in-story">
+                <GrownUpVoiceSection onSaved={(saved) => { setGrownUp(saved); setRecordingVoice(false); setJustSaved(true); }} />
+                <button className="btn btn-small btn-ghost" onClick={() => setRecordingVoice(false)}>{t("common.back")}</button>
               </div>
             )}
 
-            {(mode === "exact" || (mode === "voice" && grownUp)) && (
+            {mode === "voice" && grownUp === null && !recordingVoice && (
+              <div className="panel space-y-3 p-5" data-testid="voice-intro">
+                <p className="text-lg">{t("hear.voiceIntro")}</p>
+                <div className="flex flex-wrap gap-3">
+                  <button className="btn btn-small" onClick={() => setRecordingVoice(true)}><Mic size={20} aria-hidden /> {t("hear.recordMine")}</button>
+                  <button className="btn btn-small btn-ghost" onClick={() => void trySample()}><Heart size={20} aria-hidden /> {t("voice.trySample")}</button>
+                </div>
+              </div>
+            )}
+
+            {(mode === "exact" || (mode === "voice" && grownUp && !recordingVoice)) && (
               <div className="space-y-3">
-                {mode === "voice" && grownUp?.sample && <p className="text-sm text-muted" data-testid="sample-note">{t("hear.sampleNote")}</p>}
+                {mode === "voice" && grownUp?.sample && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="flex-1 text-sm text-muted" data-testid="sample-note">{t("hear.sampleNote")}</p>
+                    <button className="btn btn-small btn-ghost" onClick={() => { quiet(); setRecordingVoice(true); }}><Mic size={20} aria-hidden /> {t("hear.recordMine")}</button>
+                  </div>
+                )}
                 {exact.state === "loading" && (
                   <p className="panel flex items-center gap-3 p-5 text-lg font-bold" role="status"><Loader2 className="spin" aria-hidden /> {t("hear.translating")}</p>
                 )}

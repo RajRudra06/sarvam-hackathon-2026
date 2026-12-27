@@ -8,7 +8,7 @@ vi.mock("idb-keyval", () => ({
   set: async (key: string, value: unknown) => void store.set(key, value),
   del: async (key: string) => void store.delete(key),
 }));
-const { deleteGrownUpVoice, loadGrownUpVoice, saveGrownUpVoice, saveSampleVoice, SAMPLE_VOICE_URL } = await import("@/lib/client/grown-up-voice");
+const { deleteGrownUpVoice, loadGrownUpVoice, saveGrownUpVoice, sampleVoice, SAMPLE_VOICE_URL } = await import("@/lib/client/grown-up-voice");
 const { fetchSpeechAs } = await import("@/lib/client/api");
 
 describe("encodeWav", () => {
@@ -50,12 +50,19 @@ describe("the grown-up's voice on this phone", () => {
     expect(await loadGrownUpVoice()).toBeNull();
   });
 
-  it("can be the sample voice, from the app's own files, marked as a sample", async () => {
+  it("gives the sample voice to try, from the app's own files, marked as a sample and never saved", async () => {
+    await deleteGrownUpVoice();
     const fetchImpl = vi.fn(async () => new Response(new Uint8Array(500)));
-    const voice = await saveSampleVoice("Sample voice", fetchImpl as unknown as typeof fetch);
+    const voice = await sampleVoice("Sample voice", fetchImpl as unknown as typeof fetch);
     expect(fetchImpl).toHaveBeenCalledWith(SAMPLE_VOICE_URL);
     expect(voice).toMatchObject({ name: "Sample voice", sample: true });
     expect(voice.clip.size).toBe(500);
+    expect(await loadGrownUpVoice()).toBeNull();
+  });
+
+  it("ignores a sample voice saved by an older version, so it never sticks", async () => {
+    await saveGrownUpVoice({ name: "Sample voice", clip: clip(), sample: true });
+    expect(await loadGrownUpVoice()).toBeNull();
   });
 });
 

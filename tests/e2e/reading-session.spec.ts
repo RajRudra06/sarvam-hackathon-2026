@@ -168,7 +168,9 @@ async function snapAndConfirm(page: Page, name = "Asha") {
 /** Meet → the telling → every event card → new words → the mix-up. */
 async function throughStory(page: Page) {
   await page.getByRole("button", { name: "Tell me the story" }).click();
+  const heard = page.waitForRequest((r) => r.url().endsWith("/api/speak") && (r.postDataJSON() as { text?: string })?.text === kit.events[0].childText);
   await page.getByRole("button", { name: "What happened?" }).click();
+  await heard; // each card reads itself out as it comes up
   for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "New words" }).click();
   await page.getByRole("button", { name: "Let's play" }).click();
@@ -368,11 +370,37 @@ test("a grown-up reads it: with no voice saved, the sample voice (made with Bulb
   expect(mocks.speakAsRequests[0].clipBytes).toBeGreaterThan(400_000); // the 10 s sample clip
   expect(mocks.speakRequests.some((r) => r.text === TRANSLATED)).toBe(false); // not Bulbul
 
-  // The sample stays chosen after a reload, until a grown-up deletes it.
+  // The sample is for this page only: it is never saved as the phone's grown-up voice.
   await page.reload();
   await expect(page.locator("[data-ready]")).toBeAttached();
   await openGrownUps(page);
-  await expect(page.getByTestId("saved-voice")).toContainText("sample voice (made with Bulbul, not a real person)");
+  await expect(page.getByTestId("grown-up-voice")).toBeVisible();
+  await expect(page.getByTestId("saved-voice")).toHaveCount(0);
+});
+
+test("a grown-up reads it: a grown-up records their voice inside the story, and the page is read in it straight away", async ({ page }) => {
+  test.setTimeout(60_000);
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await page.getByRole("radio", { name: "A grown-up reads it" }).click();
+  await page.getByTestId("voice-intro").getByRole("button", { name: "Record my voice" }).click();
+
+  const section = page.getByTestId("record-in-story").getByTestId("grown-up-voice");
+  await section.getByLabel("What does your child call you?").fill("Aai");
+  await section.getByRole("checkbox").check();
+  await section.getByRole("button", { name: "Record (15 seconds)" }).click();
+  const stop = section.getByRole("button", { name: "Stop" });
+  await expect(stop).toBeEnabled({ timeout: 12_000 });
+  await stop.click();
+  await section.getByRole("button", { name: "Save my voice" }).click();
+
+  await expect(page.getByRole("radio", { name: "Aai reads the page" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("record-in-story")).toHaveCount(0);
+  await expect.poll(() => mocks.speakAsRequests.length).toBe(1); // read in Aai's voice without another tap
+  expect(mocks.speakAsRequests[0]).toMatchObject({ text: TRANSLATED.replace(/\s+/g, " "), language: "hi-IN", clipType: "audio/wav" });
 });
 
 test("a grown-up records their own voice: name and consent first, at least 10 s, saved on the phone, then deleted", async ({ page }) => {
@@ -587,34 +615,6 @@ test("changing the language mid-story retells it in the new language", async ({ 
   expect(mocks.kitRequests[1]).toEqual({ pages: [PAGE_TEXT], childLanguage: "ta-IN", childAge: 8, bookLanguage: "en-IN" });
 });
 
-test("the child teaches the story back by voice, then it lands on their shelf", async ({ page }) => {
-  const mocks = await mockApi(page);
-  await seed(page);
-  await open(page);
-  await snapAndConfirm(page);
-  await throughStory(page);
-  await throughPlayAndQuiz(page);
-
-  // The hero asks whom the child will teach; here, the family listens.
-  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachWho}`)).toBeVisible();
-  await page.getByRole("button", { name: /Teach my family/ }).click();
-  // The hero hands over in Hindi, by name.
-  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teach}`)).toBeVisible();
-  await page.getByRole("button", { name: "Start telling" }).click();
-  // The fake mic can take a few seconds to start the first time; then the real recorder's timer must count.
-  await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/);
-  await page.getByRole("button", { name: /I'm done/ }).click();
-
-  // Dictate wrote it down, with the story's names; the grown-up reads the clean text, the raw words are one tap away.
-  await expect(page.getByTestId("retelling")).toHaveText(RETELLING);
-  await expect(page.getByTestId("retelling")).toHaveAttribute("lang", "hi");
-  await page.getByTestId("exact-words").locator("summary").click();
-  await expect(page.getByTestId("exact-words")).toContainText(RETELLING_RAW);
-  expect(mocks.dictateRequests).toHaveLength(1);
-  expect(mocks.dictateRequests[0].language).toBe("hi-IN");
-  expect(mocks.dictateRequests[0].names).toContain(kit.host);
-  expect(mocks.dictateRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
 test("changing the language keeps the child on the same step, and switching back costs no new call", async ({ page }) => {
   const mocks = await mockApi(page);
   await seed(page);
@@ -646,6 +646,34 @@ test("changing the language keeps the child on the same step, and switching back
   expect(mocks.kitRequests).toHaveLength(2);
 });
 
+test("the child teaches the story back by voice, then it lands on their shelf", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+
+  // The hero asks whom the child will teach; here, the family listens.
+  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachWho}`)).toBeVisible();
+  await page.getByRole("button", { name: /Teach my family/ }).click();
+  // The hero hands over in Hindi, by name.
+  await expect(page.getByText(`Asha! ${heroLines("hi-IN").teach}`)).toBeVisible();
+  await page.getByRole("button", { name: "Start telling" }).click();
+  // The fake mic can take a few seconds to start the first time; then the real recorder's timer must count.
+  await expect(page.getByTestId("rec-time")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("rec-time")).toHaveText(/0:0[1-9]/);
+  await page.getByRole("button", { name: /I'm done/ }).click();
+
+  // Dictate wrote it down, with the story's names; the grown-up reads the clean text, the raw words are one tap away.
+  await expect(page.getByTestId("retelling")).toHaveText(RETELLING);
+  await expect(page.getByTestId("retelling")).toHaveAttribute("lang", "hi");
+  await page.getByTestId("exact-words").locator("summary").click();
+  await expect(page.getByTestId("exact-words")).toContainText(RETELLING_RAW);
+  expect(mocks.dictateRequests).toHaveLength(1);
+  expect(mocks.dictateRequests[0].language).toBe("hi-IN");
+  expect(mocks.dictateRequests[0].names).toContain(kit.host);
+  expect(mocks.dictateRequests[0].audioBytes).toBeGreaterThan(1000); // real recorded audio was sent
   expect(mocks.transcribeRequests).toHaveLength(0);
   // Prism's check: told parts get a tick, missed parts become questions for the grown-up.
   await expect(page.getByTestId("told-count")).toContainText("You taught 2 of 4 parts!");

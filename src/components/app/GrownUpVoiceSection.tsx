@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Heart, Mic, Play, Square, Trash2 } from "lucide-react";
-import { deleteGrownUpVoice, loadGrownUpVoice, saveGrownUpVoice, saveSampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
+import { deleteGrownUpVoice, loadGrownUpVoice, saveGrownUpVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
 import { MicrophoneError, startRecording, type Recording } from "@/lib/client/recorder";
 import { MAX_CLIP_SECONDS, toWavClip } from "@/lib/client/wav";
 import { useT } from "@/lib/i18n";
@@ -15,10 +15,10 @@ type Step = { name: "idle" } | { name: "recording"; seconds: number } | { name: 
 /**
  * "A grown-up's voice", in the grown-ups' area: a grown-up records 10–15 s of themselves, so a page can be
  * read in their own voice ("Aai reads it", src/components/story/StoryStep.tsx). It needs their name (what
- * the child calls them) and their consent, stays on this phone, and can be deleted. A sample voice, made
- * with Bulbul and labelled as such, lets anyone try it without recording.
+ * the child calls them) and their consent, stays on this phone, and can be deleted. The same recorder opens
+ * inside a story too ("Record my voice"), where `onSaved` reads the page in the new voice straight away.
  */
-export function GrownUpVoiceSection() {
+export function GrownUpVoiceSection({ onSaved }: { onSaved?: (voice: GrownUpVoice) => void } = {}) {
   const t = useT();
   const [voice, setVoice] = useState<GrownUpVoice | null>(null);
   const [name, setName] = useState("");
@@ -71,8 +71,10 @@ export function GrownUpVoiceSection() {
   };
 
   const save = async (clip: Blob) => {
-    setVoice(await saveGrownUpVoice({ name, clip, sample: false }));
+    const saved = await saveGrownUpVoice({ name, clip, sample: false });
+    setVoice(saved);
     setStep({ name: "idle" });
+    onSaved?.(saved);
   };
 
   const listen = (clip: Blob) => {
@@ -104,7 +106,7 @@ export function GrownUpVoiceSection() {
       {voice ? (
         <div className="space-y-3">
           <p className="text-lg font-bold" data-testid="saved-voice">
-            {voice.sample ? t("voice.sampleSaved") : t("voice.saved", { name: voice.name })}
+            {t("voice.saved", { name: voice.name })}
           </p>
           <div className="flex flex-wrap gap-3">
             <button className="btn btn-small btn-ghost" onClick={() => listen(voice.clip)}><Play size={20} aria-hidden /> {t("voice.listen")}</button>
@@ -155,11 +157,6 @@ export function GrownUpVoiceSection() {
             </div>
           )}
           {error && <p className="alert" role="alert">{error}</p>}
-
-          <p className="text-sm text-muted">
-            {t("voice.orSample")}{" "}
-            <button className="link" onClick={async () => setVoice(await saveSampleVoice(t("voice.sampleName")))}>{t("voice.trySample")}</button>
-          </p>
         </div>
       )}
     </section>
