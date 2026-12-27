@@ -34,6 +34,19 @@ export function chatsLeft(store: Store = localStorage, now = Date.now()): number
   }
 }
 
+/**
+ * A transcript line as the child should see it. Sarvam's speech-to-text marks sounds that aren't words as
+ * tags ("<uh>, let's play a game"), so they are dropped, with the comma or space they leave behind.
+ */
+export function cleanLine(text: string): string {
+  return text
+    .replace(/<[a-z_-]{1,20}>,?/gi, " ")
+    .replace(/\s+([,.!?।])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,.]+/, "")
+    .trim();
+}
+
 export function noteChat(store: Store = localStorage, now = Date.now()): void {
   const left = chatsLeft(store, now);
   store.setItem(USAGE_KEY, JSON.stringify({ day: indianDay(now), count: CHATS_PER_DAY - left + 1 }));
@@ -116,7 +129,7 @@ export async function startBuddyChat(
     },
     audioInterface: new BrowserAudioInterface(),
     transcriptCallback: async (msg) => {
-      const text = msg.content?.trim();
+      const text = cleanLine(msg.content ?? "");
       if (text) options.onTranscript({ who: msg.role === "user" ? "child" : "buddy", text });
     },
     stateCallback: (state) => {

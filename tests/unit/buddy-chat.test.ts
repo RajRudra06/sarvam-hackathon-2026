@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BuddyError, buddyReady, chatsLeft, CHATS_PER_DAY, deviceId, noteChat, problemOf, startBuddyChat, type BuddyState } from "@/lib/client/buddy-chat";
+import { BuddyError, buddyReady, chatsLeft, CHATS_PER_DAY, cleanLine, deviceId, noteChat, problemOf, startBuddyChat, type BuddyState } from "@/lib/client/buddy-chat";
 import type { BuddyVariables } from "@/lib/assistant/buddy-variables";
 
 const memory = () => {
@@ -91,7 +91,22 @@ describe("startBuddyChat", () => {
     await transcript({ role: "bot", content: "नमस्कार आशा! " });
     await transcript({ role: "user", content: "क्विझ" });
     await transcript({ role: "bot", content: "  " });
-    expect(lines).toEqual([{ who: "buddy", text: "नमस्कार आशा!" }, { who: "child", text: "क्विझ" }]);
+    await transcript({ role: "user", content: "<uh>, let's play a game, spelling game." });
+    await transcript({ role: "user", content: "<noise>" });
+    expect(lines).toEqual([
+      { who: "buddy", text: "नमस्कार आशा!" },
+      { who: "child", text: "क्विझ" },
+      { who: "child", text: "let's play a game, spelling game." },
+    ]);
+  });
+
+  it("drops the speech-to-text's sound tags from a line, and nothing else", () => {
+    expect(cleanLine("<uh>, let's play a game, spelling game.")).toBe("let's play a game, spelling game.");
+    expect(cleanLine("कावळ्याला <um> पाणी हवं होतं")).toBe("कावळ्याला पाणी हवं होतं");
+    expect(cleanLine("I like it <laugh>.")).toBe("I like it.");
+    expect(cleanLine("<uh>")).toBe("");
+    expect(cleanLine("2 < 3 and 5 > 4")).toBe("2 < 3 and 5 > 4");
+    expect(cleanLine("  नमस्कार!  ")).toBe("नमस्कार!");
   });
 
   it("follows the call's state, and ends once", async () => {
