@@ -167,13 +167,13 @@ async function snapAndConfirm(page: Page, name = "Asha") {
 
 /** Meet → the telling → every event card → new words → the mix-up. */
 async function throughStory(page: Page) {
-  await page.getByRole("button", { name: "Tell me the story" }).click();
+  // A young reader hears the story one card at a time, each card read out as it comes up.
   const heard = page.waitForRequest((r) => r.url().endsWith("/api/speak") && (r.postDataJSON() as { text?: string })?.text === kit.events[0].childText);
-  await page.getByRole("button", { name: "What happened?" }).click();
-  await heard; // each card reads itself out as it comes up
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await heard;
   for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "New words" }).click();
-  await page.getByRole("button", { name: "Let's play" }).click();
+  await page.getByRole("button", { name: "Next: spot the mix-up" }).click();
 }
 
 /** The mix-up, then an easy quiz answered right every time. Ends on "Teach". */
@@ -259,14 +259,16 @@ test("snap → check → the hero tells the story in the child's language → mi
 
   // Grown-ups can see each event in English.
   await page.getByRole("button", { name: "Tell me the story" }).click();
-  await page.getByRole("button", { name: "What happened?" }).click();
   await page.getByRole("button", { name: "English for grown-ups" }).click();
   await expect(page.getByText(kit.events[0].text)).toBeVisible();
   for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "New words" }).click();
+  // The words are said once as they come up; a tapped word is said with its meaning.
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.hardWords.map((w) => w.word).join(", "))).toBe(true);
   await page.getByRole("button", { name: kit.hardWords[0].word }).click();
   await expect(page.getByText(kit.hardWords[0].meaning)).toBeVisible();
-  await page.getByRole("button", { name: "Let's play" }).click();
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === `${kit.hardWords[0].word}. ${kit.hardWords[0].meaning}`)).toBe(true);
+  await page.getByRole("button", { name: "Next: spot the mix-up" }).click();
 
   await throughPlayAndQuiz(page);
   await expect(page.getByRole("heading", { name: "Now you teach!" })).toBeVisible();
@@ -603,15 +605,23 @@ test("leaving a screen while the hero's voice is still loading keeps it quiet", 
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
 });
 
-test("the hero starts telling the story on its own, and \"What happened?\" pulses once it has been heard", async ({ page }) => {
+test("a young reader hears the story one card at a time, each read aloud by itself, and the last card's button glows", async ({ page }) => {
   const mocks = await mockApi(page);
   await seed(page);
   await open(page);
   await snapAndConfirm(page);
   await page.getByRole("button", { name: "Tell me the story" }).click();
-  const next = page.getByRole("button", { name: "What happened?" });
-  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.explanation)).toBe(true); // no tap needed
-  await expect(next).toHaveAttribute("data-nudge", "true", { timeout: 10_000 });
+  await expect(page.getByTestId("card-text")).toHaveText(kit.events[0].childText);
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.events[0].childText)).toBe(true); // no tap needed
+  expect(mocks.speakRequests.some((r) => r.text === kit.explanation)).toBe(false); // told once, as cards
+  await expect(page.getByTestId("listen")).toHaveCount(0); // each card has its own speaker
+  for (let i = 1; i < kit.events.length; i++) {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByTestId("card-text")).toHaveText(kit.events[i].childText);
+  }
+  await expect.poll(() => mocks.speakRequests.filter((r) => kit.events.some((e) => e.childText === r.text)).length).toBe(kit.events.length);
+  // The last card goes straight on to the new words: no second retelling.
+  await expect(page.getByRole("button", { name: "New words" })).toHaveAttribute("data-nudge", "true", { timeout: 10_000 });
 });
 
 test("changing the language mid-story retells it in the new language", async ({ page }) => {
@@ -667,6 +677,7 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
 
   // The hero asks whom the child will teach; here, the family listens.
   await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachWho}`)).toBeVisible();
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === `Asha! ${heroLines("hi-IN").teachWho}`)).toBe(true);
   await page.getByRole("button", { name: /Teach my family/ }).click();
   // The hero hands over in Hindi, by name.
   await expect(page.getByText(`Asha! ${heroLines("hi-IN").teach}`)).toBeVisible();
@@ -982,8 +993,9 @@ test("repeat after me: the hero reads the book's own sentence, the child says it
   await sayIt();
   await expect(page.getByTestId("repeat-result")).toContainText("Let's listen again and try once more.");
 
-  // Then the event cards show the book's own sentence each event comes from.
-  await page.getByRole("button", { name: "What happened?" }).click();
+  // The story cards show grown-ups the book's own sentence each event comes from.
+  await page.getByRole("radio", { name: /tells the story/ }).click();
+  await page.getByRole("button", { name: "English for grown-ups" }).click();
   await expect(page.getByTestId("book-line")).toContainText("very thirsty");
 });
 
@@ -1190,10 +1202,13 @@ test("older readers (9+): the story starts at the telling, opens on 'explains', 
   await page.getByRole("button", { name: "Go to Meet" }).click();
   await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
   await page.getByRole("button", { name: "Go to Story" }).click();
-  await page.getByRole("button", { name: "What happened?" }).click();
-  for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  // An older reader gets the whole telling at once, with a play button that says what it reads.
+  await page.getByRole("radio", { name: /tells the story/ }).click();
+  await expect(page.getByTestId("story-cards")).toHaveCount(0);
+  await expect(page.getByTestId("listen")).toHaveText(`Listen to ${kit.host}`);
+  // Heard once is enough: the step goes straight on to the new words.
   await page.getByRole("button", { name: "New words" }).click();
-  await page.getByRole("button", { name: "Let's play" }).click();
+  await page.getByRole("button", { name: "Next: spot the mix-up" }).click();
   await page.getByRole("button", { name: /That's wrong!/ }).click();
   await page.getByRole("button", { name: "Quiz time" }).click();
   const levels = page.locator("button.answer");

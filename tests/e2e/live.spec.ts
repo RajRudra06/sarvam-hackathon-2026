@@ -62,9 +62,8 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
   await expect(exact).not.toHaveText(/कबुतर/); // not a pigeon
   await expect(exact).toHaveAttribute("lang", "mr");
 
-  await clickFirst(page, ["What happened?"]);
-  while ((await clickFirst(page, ["Next", "New words", "Let's play"])) !== "Let's play") {
-    /* next event card, then the words */
+  while ((await clickFirst(page, ["New words", "Next: spot the mix-up"])) !== "Next: spot the mix-up") {
+    /* the new words, then on to the game */
   }
   await clickFirst(page, [/That's wrong!/]);
   await clickFirst(page, ["Quiz time"]);

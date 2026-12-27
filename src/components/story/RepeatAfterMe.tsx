@@ -24,7 +24,7 @@ const MAX_SAY_MS = 15_000;
  * a sentence (Bulbul), the child says it back (Saaras writes it down), and the app says "Perfect!" or
  * "Almost! Once more?" from how many of the book's words came back in order. Never "wrong".
  */
-export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTrace, onDone }: {
+export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTrace, onDone, doneLabel }: {
   sentences: string[];
   /** The book's language: the hero reads in it and Saaras listens in it. */
   language: string;
@@ -33,6 +33,8 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
   hostName: string;
   onTrace: (t: TraceEntry[]) => void;
   onDone: (said: number, total: number) => void;
+  /** What the last sentence's button says: where the story goes next. */
+  doneLabel: string;
 }) {
   const t = useT();
   const [index, setIndex] = useState(0);
@@ -133,7 +135,7 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
         <button className="icon-btn" onClick={() => go(index + 1)} disabled={last} aria-label={t("repeat.skip")}><ChevronRight size={24} /></button>
       </div>
       <button className="btn btn-wide mt-auto" onClick={() => (last ? onDone(perfect, sentences.length) : go(index + 1))}>
-        {last ? t("hear.whatHappened") : t("repeat.next")}
+        {last ? doneLabel : t("repeat.next")}
       </button>
     </div>
   );

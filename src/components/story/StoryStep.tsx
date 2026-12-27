@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, BookText, ChevronLeft, ChevronRight, Heart, Lightbulb, Loader2, Mic, Sparkles } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
 import { SpeakButton } from "@/components/ui/SpeakButton";
+import { ListenButton } from "@/components/ui/ListenButton";
 import { useSpeech } from "@/lib/client/useSpeech";
 import { translatePage } from "@/lib/client/api";
 import { loadGrownUpVoice, sampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
@@ -25,9 +26,10 @@ import { useT } from "@/lib/i18n";
 export type HearMode = "tells" | "explains" | "exact" | "repeat" | "voice";
 
 /**
- * The story, in three short parts: the page itself, then what happened, one card at a time, then the
- * new words. There are four ways to hear the page:
- * - tells: the hero tells it as a story (each sentence lights up as it is read);
+ * The story, in two short parts: the page, heard one of five ways, then the new words. Each way tells the
+ * story once; none of them leads into a second retelling.
+ * - tells: the hero tells it as a story. A young reader gets it one picture card at a time, each read
+ *   aloud as it comes up; an older reader gets the whole telling at once, each sentence lighting up;
  * - explains: the hero says what it means and why things happen, and answers a curious child's questions;
  * - exact: the book's own words, translated word for word (Sarvam Translate) and read aloud;
  * - repeat: the book's sentences in the book's language; the hero reads one, the child says it back;
@@ -37,7 +39,7 @@ export type HearMode = "tells" | "explains" | "exact" | "repeat" | "voice";
  */
 export function StoryStep({ kit, host, language, lang, voice, older, pages, bookLanguage, onTrace, onNext }: StepProps) {
   const t = useT();
-  const [part, setPart] = useState<"tell" | "events" | "words">("tell");
+  const [part, setPart] = useState<"tell" | "words">("tell");
   const [card, setCard] = useState(0);
   const [english, setEnglish] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
@@ -46,6 +48,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   const explaining = useSpeech(language, onTrace, voice);
   const answer = useSpeech(language, onTrace, voice);
   const line = useSpeech(language, onTrace, voice);
+  const wordVoice = useSpeech(language, onTrace, voice);
   const event = kit.events[card];
 
   const [mode, setMode] = useState<HearMode>(older ? "explains" : "tells");
@@ -66,10 +69,15 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   useEffect(() => {
     void loadGrownUpVoice().then(setGrownUp);
   }, []);
-  // Each "what happened" card reads itself out once when it comes up; the speaker button plays it again.
+  // A young reader's telling, one card at a time: each card reads itself out once when it comes up (the
+  // speaker plays it again).
   useEffect(() => {
-    if (part === "events" && event) void line.play(event.childText);
-  }, [part, card]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (part === "tell" && mode === "tells" && !older && event) void line.play(event.childText);
+  }, [part, card, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The new words are said once when they come up; tapping one says it with its meaning.
+  useEffect(() => {
+    if (part === "words" && kit.hardWords.length) void wordVoice.play(kit.hardWords.map((w) => w.word).join(", "));
+  }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
   const pageText = pages.join("\n\n");
   const samePage = bookLanguage === language;
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
@@ -89,6 +97,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     }
   };
   const quiet = () => {
+    line.stop();
     telling.stop();
     explaining.stop();
     answer.stop();
@@ -104,17 +113,20 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     setGrownUp(await sampleVoice(t("voice.sampleName")));
   };
   const reader = mode === "tells" ? telling : mode === "explains" ? explaining : mode === "voice" ? grownUpVoice : exactVoice;
-  // The hero starts telling as soon as the step opens (the older reader's explanation, for them), and the
-  // sentences light up as it goes. Once a telling has been heard to the end, "What happened?" pulses.
+  // The hero starts as soon as the step opens: the first card for a young reader (above), the explanation
+  // for an older one, each sentence lighting up as it goes. Once the page has been heard to the end, the
+  // button that goes on glows.
   useEffect(() => {
-    const opening = older ? meaning : kit.explanation;
-    if (opening.length <= MAX_TTS_CHARACTERS) void (older ? explaining : telling).play(opening);
+    if (older && meaning.length <= MAX_TTS_CHARACTERS) void explaining.play(meaning);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [heard, setHeard] = useState(false);
   useEffect(() => {
     if (reader.state === "idle" && reader.progress >= 1) setHeard(true);
   }, [reader.state, reader.progress]);
-  const spoken = mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
+  const cardsMode = mode === "tells" && !older;
+  const lastCard = card === kit.events.length - 1;
+  const nudge = cardsMode ? lastCard && line.state === "idle" && line.progress >= 1 : heard;
+  const spoken = cardsMode ? undefined : mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
   // The word-for-word page, read by the hero's voice or by the grown-up's.
   const pageReader = mode === "voice" ? grownUpVoice : exactVoice;
   const modes: { value: HearMode; icon: typeof BookOpen; label: React.ReactNode; name: string }[] = [
@@ -125,7 +137,12 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     { value: "voice", icon: Heart, name: grownUp ? t("hear.readsIt", { name: grownUp.name }) : t("hear.grownUpReads"), label: grownUp ? t("hear.readsIt", { name: grownUp.name }) : t("hear.grownUpReads") },
   ];
 
-  const afterEvents = () => (kit.hardWords.length ? setPart("words") : onNext());
+  const goOn = () => {
+    quiet();
+    if (kit.hardWords.length) setPart("words");
+    else onNext();
+  };
+  const listenLabel = mode === "exact" ? t("hear.listenPage") : t("common.listenTo", { name: mode === "voice" && grownUp ? grownUp.name : host.name });
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -135,9 +152,6 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
             <div className="flex items-center gap-3">
               <Sticker emoji={host.emoji} size={76} mood={reader.state === "playing" || answer.state === "playing" ? "happy" : "idle"} label={host.name} />
               <h1 className="flex-1 text-2xl font-extrabold" lang={lang}>{host.name}</h1>
-              {spoken && spoken.length <= MAX_TTS_CHARACTERS && (
-                <SpeakButton state={reader.state} onClick={() => { answer.stop(); reader.toggle(spoken); }} label={mode === "exact" ? t("hear.listenPage") : t("common.listenTo", { name: mode === "voice" && grownUp ? grownUp.name : host.name })} />
-              )}
             </div>
             <div role="radiogroup" aria-label={t("hear.label")} className="grid grid-cols-2 gap-2">
               {modes.map(({ value, icon: Icon, label, name }, i) => (
@@ -149,7 +163,42 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
               ))}
             </div>
 
-            {mode === "tells" && <ReadAlong text={kit.explanation} lang={lang} playing={telling.state === "playing"} progress={telling.progress} />}
+            {spoken && spoken.length <= MAX_TTS_CHARACTERS && (
+              <ListenButton state={reader.state} onClick={() => { answer.stop(); reader.toggle(spoken); }} label={listenLabel} />
+            )}
+
+            {cardsMode && event && (
+              <div className="flex flex-col gap-3" data-testid="story-cards">
+                <button className="link self-end text-sm" onClick={() => setEnglish(!english)}>{english ? t("events.hideEnglish") : t("events.showEnglish")}</button>
+                <AnimatePresence mode="wait">
+                  <motion.div key={card} className="panel flex min-h-[18rem] flex-col items-center justify-center gap-4 p-6 text-center" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
+                    <Sticker emoji={event.emoji} size={120} />
+                    <p className="story-text text-2xl font-bold" lang={lang} data-testid="card-text">{event.childText}</p>
+                    {english && (
+                      <div className="max-w-prose space-y-2 text-base text-muted">
+                        <p>{event.text}</p>
+                        {lines[event.id] && (
+                          <p data-testid="book-line">
+                            <span className="block text-xs font-bold uppercase tracking-wide text-faint">{t("events.inBook")}</span>
+                            <span lang={bookLanguage === "indic" ? undefined : htmlLang(bookLanguage)}>{lines[event.id]}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <SpeakButton state={line.state} onClick={() => line.toggle(event.childText)} label={t("common.listen")} size="small" />
+                  </motion.div>
+                </AnimatePresence>
+                <div className="flex items-center justify-between gap-3">
+                  <button className="icon-btn" onClick={() => { line.stop(); setCard(card - 1); }} disabled={card === 0} aria-label={t("events.previous")}><ChevronLeft size={24} /></button>
+                  <ol className="flex gap-1.5" aria-label={t("events.cardOf", { n: card + 1, total: kit.events.length })}>
+                    {kit.events.map((e, i) => <li key={e.id} className={`h-2.5 rounded-full transition-all ${i === card ? "w-6 bg-lamp" : "w-2.5 bg-line"}`} />)}
+                  </ol>
+                  <button className="icon-btn" onClick={() => { line.stop(); setCard(card + 1); }} disabled={lastCard} aria-label={t("events.nextCard")}><ChevronRight size={24} /></button>
+                </div>
+              </div>
+            )}
+
+            {mode === "tells" && older && <ReadAlong text={kit.explanation} lang={lang} playing={telling.state === "playing"} progress={telling.progress} />}
 
             {mode === "explains" && (
               <div className="space-y-4">
@@ -175,7 +224,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
 
             {mode === "repeat" && (
               <RepeatAfterMe sentences={sentences} language={bookSpoken} lang={htmlLang(bookSpoken)} voice={voice} hostName={host.name} onTrace={onTrace}
-                onDone={() => setPart("events")} />
+                onDone={goOn} doneLabel={kit.hardWords.length ? t("events.newWords") : t("events.play")} />
             )}
 
             {mode === "voice" && recordingVoice && (
@@ -230,38 +279,12 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 )}
               </div>
             )}
-            {mode !== "repeat" && <button className={`btn btn-wide mt-auto${heard ? " nudge" : ""}`} data-nudge={heard || undefined} onClick={() => { quiet(); setPart("events"); }}>{t("hear.whatHappened")}</button>}
-          </motion.section>
-        )}
-
-        {part === "events" && event && (
-          <motion.section key={`event-${card}`} className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} aria-label={t("events.label")}>
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-extrabold">{t("events.title")}</h1>
-              <button className="link text-sm" onClick={() => setEnglish(!english)}>{english ? t("events.hideEnglish") : t("events.showEnglish")}</button>
-            </div>
-            <div className="panel flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-              <Sticker emoji={event.emoji} size={120} />
-              <p className="story-text text-2xl font-bold" lang={lang}>{event.childText}</p>
-              {english && <p className="text-muted">{event.text}</p>}
-              {(mode === "exact" || mode === "repeat" || mode === "voice") && lines[event.id] && (
-                <p className="max-w-prose text-base text-muted" data-testid="book-line">
-                  <span className="block text-xs font-bold uppercase tracking-wide text-faint">{t("events.inBook")}</span>
-                  <span lang={bookLanguage === "indic" ? undefined : htmlLang(bookLanguage)}>{lines[event.id]}</span>
-                </p>
-              )}
-              <SpeakButton state={line.state} onClick={() => line.toggle(event.childText)} label={t("common.listen")} size="small" />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <button className="icon-btn" onClick={() => { line.stop(); setCard(card - 1); }} disabled={card === 0} aria-label={t("events.previous")}><ChevronLeft size={24} /></button>
-              <ol className="flex gap-1.5" aria-label={t("events.cardOf", { n: card + 1, total: kit.events.length })}>
-                {kit.events.map((e, i) => <li key={e.id} className={`h-2.5 rounded-full transition-all ${i === card ? "w-6 bg-lamp" : "w-2.5 bg-line"}`} />)}
-              </ol>
-              <button className="icon-btn" onClick={() => { line.stop(); setCard(card + 1); }} disabled={card === kit.events.length - 1} aria-label={t("events.nextCard")}><ChevronRight size={24} /></button>
-            </div>
-            <button className="btn btn-wide" onClick={() => { line.stop(); if (card < kit.events.length - 1) setCard(card + 1); else afterEvents(); }}>
-              {card < kit.events.length - 1 ? t("common.next") : kit.hardWords.length ? t("events.newWords") : t("events.play")}
-            </button>
+            {mode !== "repeat" && (
+              <button className={`btn btn-wide mt-auto${nudge ? " nudge" : ""}`} data-nudge={nudge || undefined}
+                onClick={() => { if (cardsMode && !lastCard) { line.stop(); setCard(card + 1); } else goOn(); }}>
+                {cardsMode && !lastCard ? t("common.next") : kit.hardWords.length ? t("events.newWords") : t("events.play")}
+              </button>
+            )}
           </motion.section>
         )}
 
@@ -271,13 +294,13 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
             <p className="text-muted">{t("words.note")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {kit.hardWords.map((w, i) => (
-                <button key={i} onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className={`panel min-h-[5rem] p-4 text-left transition-colors ${open === i ? "border-lamp" : ""}`}>
+                <button key={i} onClick={() => { if (open === i) { setOpen(null); wordVoice.stop(); } else { setOpen(i); void wordVoice.play(`${w.word}. ${w.meaning}`); } }} aria-expanded={open === i} className={`panel min-h-[5rem] p-4 text-left transition-colors ${open === i ? "border-lamp" : ""}`}>
                   <span className="block text-2xl font-extrabold">{w.word}</span>
                   {open === i && <span className="story-text mt-1 block text-lg text-muted" lang={lang}>{w.meaning}</span>}
                 </button>
               ))}
             </div>
-            <button className="btn btn-wide mt-auto" onClick={onNext}>{t("events.play")}</button>
+            <button className="btn btn-wide mt-auto" onClick={() => { wordVoice.stop(); onNext(); }}>{t("events.play")}</button>
           </motion.section>
         )}
       </AnimatePresence>
