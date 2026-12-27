@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
+import { BuddyCall } from "./BuddyCall";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
 import type { Book } from "@/lib/client/books";
@@ -40,53 +40,6 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
-/**
- * The child's own animal from setup, in a round button in the bottom corner: it bobs gently, and
- * "Talk with me!" pops out beside it for a few seconds when home opens (and on hover), then tucks away.
- * Tapping it opens the voice buddy.
- */
-function BuddyCall({ emoji, label, onTap }: { emoji: string; label: string; onTap: () => void }) {
-  const [hint, setHint] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setHint(false), 4500);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <div className="fixed bottom-5 right-5 z-30 flex items-center gap-3 lg:bottom-8 lg:right-8">
-      <AnimatePresence>
-        {hint && (
-          <motion.span
-            aria-hidden
-            className="rounded-2xl rounded-br-sm bg-lamp px-3 py-1.5 text-sm font-extrabold text-on-lamp shadow-lg"
-            initial={{ opacity: 0, x: 14, scale: 0.8 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 14, scale: 0.8 }}
-            transition={{ duration: 0.3 }}
-          >
-            {label}
-          </motion.span>
-        )}
-      </AnimatePresence>
-      <motion.button
-        type="button"
-        onClick={onTap}
-        onHoverStart={() => setHint(true)}
-        onHoverEnd={() => setHint(false)}
-        aria-label={label}
-        data-testid="talk-to-buddy"
-        className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full border-2 border-lamp bg-surface shadow-xl"
-        whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.92 }}
-      >
-        {/* Only the animal bobs: the button itself stays put, so it is easy to tap. */}
-        <motion.span className="block" animate={{ y: [0, -4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
-          <Sticker emoji={emoji} size={54} />
-        </motion.span>
-      </motion.button>
-    </div>
-  );
-}
-
 export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: () => void }) {
   const t = useT();
   const locale = useAppLanguage();
@@ -94,7 +47,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-10 px-5 pb-28 pt-8 lg:pt-12">
+    <main className="mx-auto max-w-4xl space-y-10 px-5 pb-44 pt-8 lg:pt-12">
       {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} />}
       <section className="flex items-center gap-4">
         <Sticker emoji={profile.avatar} size={84} />
