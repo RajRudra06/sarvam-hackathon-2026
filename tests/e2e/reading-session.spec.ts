@@ -603,6 +603,17 @@ test("leaving a screen while the hero's voice is still loading keeps it quiet", 
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
 });
 
+test("the hero starts telling the story on its own, and \"What happened?\" pulses once it has been heard", async ({ page }) => {
+  const mocks = await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  const next = page.getByRole("button", { name: "What happened?" });
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.explanation)).toBe(true); // no tap needed
+  await expect(next).toHaveAttribute("data-nudge", "true", { timeout: 10_000 });
+});
+
 test("changing the language mid-story retells it in the new language", async ({ page }) => {
   const mocks = await mockApi(page);
   await seed(page);

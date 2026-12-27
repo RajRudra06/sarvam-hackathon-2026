@@ -209,8 +209,12 @@ html[data-theme="morning"] .moon { display: none; }
 @keyframes breathe { 50% { transform: translateY(-4px) scale(1.015); } }
 @keyframes pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* "Go on": a soft lamp ring glows around a button. Only the ring moves (an outline, so the button's own
+   shadow stays): a button that changed size would be harder to tap. */
+.nudge { outline: 6px solid transparent; outline-offset: 3px; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { outline-color: color-mix(in oklab, var(--color-lamp) 55%, transparent); } }
 .spin { animation: spin 0.9s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .breathe, .rec-dot, .spin { animation: none; }
+  .breathe, .rec-dot, .spin, .nudge { animation: none; }
 }

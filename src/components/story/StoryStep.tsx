@@ -104,6 +104,16 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     setGrownUp(await sampleVoice(t("voice.sampleName")));
   };
   const reader = mode === "tells" ? telling : mode === "explains" ? explaining : mode === "voice" ? grownUpVoice : exactVoice;
+  // The hero starts telling as soon as the step opens (the older reader's explanation, for them), and the
+  // sentences light up as it goes. Once a telling has been heard to the end, "What happened?" pulses.
+  useEffect(() => {
+    const opening = older ? meaning : kit.explanation;
+    if (opening.length <= MAX_TTS_CHARACTERS) void (older ? explaining : telling).play(opening);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [heard, setHeard] = useState(false);
+  useEffect(() => {
+    if (reader.state === "idle" && reader.progress >= 1) setHeard(true);
+  }, [reader.state, reader.progress]);
   const spoken = mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
   // The word-for-word page, read by the hero's voice or by the grown-up's.
   const pageReader = mode === "voice" ? grownUpVoice : exactVoice;
@@ -220,7 +230,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 )}
               </div>
             )}
-            {mode !== "repeat" && <button className="btn btn-wide mt-auto" onClick={() => { quiet(); setPart("events"); }}>{t("hear.whatHappened")}</button>}
+            {mode !== "repeat" && <button className={`btn btn-wide mt-auto${heard ? " nudge" : ""}`} data-nudge={heard || undefined} onClick={() => { quiet(); setPart("events"); }}>{t("hear.whatHappened")}</button>}
           </motion.section>
         )}
 
