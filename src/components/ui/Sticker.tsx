@@ -21,8 +21,9 @@ export function Sticker({ emoji, size = 140, label, mood = "idle", className = "
     mood === "happy" ? { y: [0, -26, 0, -10, 0], rotate: [0, -6, 6, 0, 0] } : mood === "thinking" ? { rotate: [0, -8, -8, 0], y: 0 } : { y: 0, rotate: 0 };
 
   return (
+    // No key on the mood: changing it only changes the motion, so the image is never dropped and
+    // reloaded (that made the voice buddy's face flicker as it switched between talking and listening).
     <motion.div
-      key={mood}
       animate={animate}
       transition={{ duration: mood === "idle" ? 0 : 0.8, ease: "easeOut" }}
       className={`relative grid place-items-center ${className}`}

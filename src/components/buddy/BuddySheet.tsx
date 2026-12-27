@@ -40,6 +40,14 @@ export function BuddySheet({ profile, shelf, books, onClose }: { profile: Profil
   const [ready, setReady] = useState<boolean | null>(null);
   const [left, setLeft] = useState(CHATS_PER_DAY);
   const [state, setState] = useState<"idle" | BuddyState>("idle");
+  // The face follows the chat, but only once a state has lasted 0.7 s: the call can flip between
+  // talking and listening several times a second, and each flip would start a new bounce.
+  const [mood, setMood] = useState<"idle" | "happy" | "thinking">("idle");
+  useEffect(() => {
+    const next = state === "speaking" ? "happy" : state === "listening" ? "thinking" : "idle";
+    const timer = setTimeout(() => setMood(next), 700);
+    return () => clearTimeout(timer);
+  }, [state]);
   const [lines, setLines] = useState<{ who: "buddy" | "child"; text: string }[]>([]);
   const [problem, setProblem] = useState<BuddyProblem | null>(null);
   const [seconds, setSeconds] = useState(CHAT_SECONDS);
@@ -127,7 +135,7 @@ export function BuddySheet({ profile, shelf, books, onClose }: { profile: Profil
         data-testid="buddy"
       >
         <div className="flex items-start gap-3">
-          <Sticker emoji={profile.avatar} size={72} mood={state === "speaking" ? "happy" : state === "listening" ? "thinking" : "idle"} />
+          <Sticker emoji={profile.avatar} size={72} mood={mood} />
           <div className="min-w-0 flex-1">
             <h2 id="buddy-title" className="text-2xl font-extrabold">{t("buddy.title")}</h2>
             <p className="text-muted">{t("buddy.note")}</p>
