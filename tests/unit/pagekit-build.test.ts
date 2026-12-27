@@ -16,6 +16,12 @@ describe("page kit prompt", () => {
     expect(user.content.indexOf("First page.")).toBeLessThan(user.content.indexOf("Second page."));
   });
 
+  it("keeps the greeting a hello with one hint, so it never gives the story away", () => {
+    const [system] = buildPageKitMessages(base);
+    expect(system.content).toMatch(/The greeting is only a hello before the story/);
+    expect(system.content).toMatch(/never what happens: no events, places or ending/);
+  });
+
   it("gives a book page the story so far as context only, the names met earlier, and the locked hero", () => {
     const book = { title: "Panchatantra", storySoFar: ["The crow was thirsty.", "The crow found a pitcher."], characters: ["कावळा"], hero: "कावळा" };
     const [system] = buildPageKitMessages({ ...base, book });
