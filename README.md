@@ -102,6 +102,7 @@ The book and the child don't need to match. Tested live: English page → Marath
 | Live Sarvam (46) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate on a Marathi retelling, Gemma 4 on a page with and without a picture, a Hindi kit with a picture question, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
 | End to end (37) | Chrome on a production build: full flow, five ways to hear, the voice buddy (a whole chat against a faked Sarvam socket, not set up, no chats left), a grown-up recording their voice through a fake microphone, the sample voice, the picture card arriving after the words, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, the landing page, errors, voice teach-back with a fake microphone, and with Dictate down | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
+| Live voice buddy | A real Voice Agents chat: Meera (Marathi) picks "Quiz me", answers out loud through a fake microphone, and the buddy replies in Marathi with a question from her shelf | ✅ 14 s |
 
 <details>
 <summary><b>Run it yourself</b></summary>

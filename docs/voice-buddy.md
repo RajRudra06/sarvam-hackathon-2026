@@ -44,18 +44,41 @@ There is no API for creating an agent, so this is done by hand at
      Odia and English. Starting language: Hindi (the app sets each child's own). Switch language during
      call: on.
    - Max call length: **3 minutes**.
-   - Nudge quiet callers: on, after 8 seconds ("Are you still there?"), with **Generate translations**.
-     Hang up after unanswered nudges: on.
-   - Model temperature: 0.3 (the default).
-6. **Speakers & voice**: a warm, young voice (a Bulbul `_kids` voice where the language has one). Turn on
-   per-language voices if you want each language to have its own.
-7. Try it in **test agent**, then **commit** a version (the SDK only connects to a committed version).
-8. Copy the agent's **org id**, **workspace id** and **app id** into `.env` and into Vercel's environment
-   variables (Production) as `SARVAM_AGENT_ORG_ID`, `SARVAM_AGENT_WORKSPACE_ID` and
-   `SARVAM_AGENT_APP_ID`. If Voice Agents → **Settings → API Key** gives a separate key, add it as
-   `SARVAM_AGENT_API_KEY`. Redeploy.
+   - Nudge quiet callers: on, after 8 seconds ("Are you still there?"), with **Regenerate translations**.
+     Hang up after unanswered nudges: on. (A child silent for about 15 s is hung up on.)
+   - Voicemail: **off** (it is for phone calls).
+   - Background sound: none. Speaking speed: 1.0. Eagerness to respond: Relaxed (children pause
+     mid-answer). Switch after: Moderate (one English word shouldn't switch the whole chat).
+   - Model temperature: Compliant.
+6. **Settings → Voice**: "Aditi – Kids Storyteller".
+7. **Commit** a version (v1 · Draft → Commit). The SDK only connects to a committed version, and uses the
+   latest one; later edits go into a new draft and change nothing until committed.
+8. Put the ids and a key into `.env` and into Vercel's environment variables (Production), then redeploy:
+
+   | Variable | Where it is |
+   |---|---|
+   | `SARVAM_AGENT_ORG_ID`, `SARVAM_AGENT_WORKSPACE_ID` | Voice Agents → **Settings** (top of the page, with copy buttons) |
+   | `SARVAM_AGENT_APP_ID` | The agent page's URL: `…/update-agent/<app id>/settings` |
+   | `SARVAM_AGENT_API_KEY` | Voice Agents → **Settings → API Key → Create API key**. Voice Agents refuses the Sarvam API key ("Invalid API key format"), so it needs its own. |
 
 Until step 8, the buddy tells the child it isn't ready yet, and the rest of the app works as before.
+
+## What a real chat showed (27 Dec, `tests/e2e/buddy.live.spec.ts`)
+
+The live test puts the crow page on Meera's shelf (Marathi), picks "Quiz me", and lets Chrome's fake
+microphone answer with a 10 s Marathi retelling after 11 s of quiet. About 20 s of Voice Agents a run.
+
+- Connected and talking in under 2 s; Sarvam echoes the 6 variables back in `interaction_connected`.
+- It heard the child and answered in Marathi, by name, with a question from the shelf:
+  "अच्छा, Meera! आपण quiz खेळतोय ना? तर सांग बरं, कावळ्याला बागेत काय मिळालं होतं?"
+- **The transcript arrives per finished turn**, not as the buddy speaks. A turn the child cuts into is
+  never written out, so the opening greeting often doesn't appear on screen.
+- **The buddy jumps in after a short pause**: of the child's 10 s retelling, it took only the first word
+  ("कावळ्याला.") before replying. Worth trying the most patient "Eagerness to respond".
+- Audio chunks say `sample_rate: 8000`, but the audio is 16 kHz as the SDK asked: its pitch is 203 Hz at
+  16 kHz (a female voice) and 101 Hz at 8 kHz, and only 16 kHz fits the call's length. The SDK plays it
+  at 16 kHz, so it sounds right.
+- Node's built-in WebSocket is refused by the runtime; the browser SDK connects fine.
 
 ## The system prompt
 
