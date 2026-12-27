@@ -675,7 +675,7 @@ test("the child teaches the story back by voice, then it lands on their shelf", 
   await throughStory(page);
   await throughPlayAndQuiz(page);
 
-  // The hero asks whom the child will teach; here, the family listens.
+  // The hero asks whom the child will teach (out loud, without a tap); here, the family listens.
   await expect(page.getByText(`Asha! ${heroLines("hi-IN").teachWho}`)).toBeVisible();
   await expect.poll(() => mocks.speakRequests.some((r) => r.text === `Asha! ${heroLines("hi-IN").teachWho}`)).toBe(true);
   await page.getByRole("button", { name: /Teach my family/ }).click();

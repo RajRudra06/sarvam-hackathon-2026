@@ -35,7 +35,7 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
         </div>
       </div>
 
-      <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={kit.nextHook} language={language} lang={lang} onTrace={onTrace} />
+      <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={kit.nextHook} language={language} lang={lang} onTrace={onTrace} autoPlay />
 
       <details className="panel p-5">
         <summary className="story-text cursor-pointer text-lg font-extrabold" lang={lang}>{lines.grownUps}</summary>

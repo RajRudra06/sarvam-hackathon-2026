@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSpeech, fetchSpeechAs, type SpokenPart } from "./api";
+import { nowPlaying } from "./now-playing";
 import type { TraceEntry } from "@/lib/sarvam/client";
 
 export type SpeechState = "idle" | "loading" | "playing" | "error";
 
-/** Only one voice plays at a time, like a parent reading aloud. */
-let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
+
 
 /**
  * Plays one line in the hero's Bulbul voice (female, or male for a male character), or, with `as`, in a
@@ -32,6 +32,7 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
   const play = useCallback(
     async (text: string) => {
       const mineNow = ++latest.current;
+      const hushAt = nowPlaying.hushed;
       setState("loading");
       setProgress(0);
       try {
@@ -40,14 +41,15 @@ export function useSpeech(language: string, onTrace?: (trace: TraceEntry[]) => v
           : await fetchSpeech(text, language, { gender }).then(({ url, trace }) => ({ parts: [{ url, chars: 1 }], trace }));
         if (trace.length) onTrace?.(trace);
         if (mineNow !== latest.current) return;
-        if (current && current.audio !== mine.current) current.stop();
+        if (hushAt !== nowPlaying.hushed) return setState("idle");
+        if (nowPlaying.current && nowPlaying.current.audio !== mine.current) nowPlaying.current.stop();
         mine.current?.pause();
         const total = parts.reduce((n, p) => n + p.chars, 0) || 1;
         let before = 0;
         for (const part of parts) {
           const audio = new Audio(part.url);
           mine.current = audio;
-          current = { audio, stop };
+          nowPlaying.current = { audio, stop };
           const start = before / total;
           const share = part.chars / total;
           const tick = () => {

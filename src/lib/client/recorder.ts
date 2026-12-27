@@ -3,6 +3,7 @@
  * Each piece is a complete audio file: a new MediaRecorder starts just before the old one stops,
  * so nothing is lost at the joins (a few milliseconds may be heard twice).
  */
+import { hush } from "./now-playing";
 export interface Recording {
   /** Stops and returns the pieces in order. Safe to call more than once. */
   stop(): Promise<Blob[]>;
@@ -19,6 +20,7 @@ const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]
 
 export async function startRecording(options: { segmentMs?: number; maxMs?: number; onAutoStop?: () => void } = {}): Promise<Recording> {
   const { segmentMs = 25_000, maxMs = 75_000, onAutoStop } = options;
+  hush(); // the hero stops talking when the microphone opens
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     throw new MicrophoneError("This browser can't record. Type it instead.", "unsupported");
   }

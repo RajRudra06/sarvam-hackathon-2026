@@ -111,7 +111,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
     return (
       <section className="flex flex-1 flex-col gap-5" aria-label={t("teach.label")}>
         <h1 className="text-3xl font-extrabold">{t("teach.title")}</h1>
-        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${childName}! ${lines.teachWho}`} language={language} lang={lang} onTrace={onTrace} />
+        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${childName}! ${lines.teachWho}`} language={language} lang={lang} onTrace={onTrace} autoPlay />
         <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t("teach.who")}>
           <button className="answer min-h-[6.5rem] gap-4" onClick={() => setAudience("hero")}>
             <Sticker emoji={host.emoji} size={64} />
@@ -135,7 +135,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
     <section className="flex flex-1 flex-col gap-5" aria-label={t("teach.label")}>
       <h1 className="text-3xl font-extrabold">{audience === "hero" ? t.rich("teach.toHero", { name: nameOf }) : t("teach.title")}</h1>
       {state.name !== "done" && (
-        <HeroLine key={audience} voice={voice} emoji={host.emoji} name={host.name} text={`${childName}! ${audience === "hero" ? lines.teachHero : lines.teach}`} language={language} lang={lang} onTrace={onTrace} />
+        <HeroLine key={audience} voice={voice} emoji={host.emoji} name={host.name} text={`${childName}! ${audience === "hero" ? lines.teachHero : lines.teach}`} language={language} lang={lang} onTrace={onTrace} autoPlay />
       )}
       {error && <p className="alert" role="alert">{error}</p>}
 
@@ -237,7 +237,7 @@ function Taught({ check, kit, host, voice, audience, language, lang, onTrace }: 
       </ul>
       {missed.length > 0 && audience === "hero" && check.onTopic && (
         <div data-testid="hero-wonders">
-          <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${heroLines(language).heroWonders} ${missed.map((e) => e.askBackHome ?? e.askBack).join(" ")}`} language={language} lang={lang} onTrace={onTrace} />
+          <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${heroLines(language).heroWonders} ${missed.map((e) => e.askBackHome ?? e.askBack).join(" ")}`} language={language} lang={lang} onTrace={onTrace} autoPlay />
         </div>
       )}
       {missed.length > 0 && audience === "family" && (

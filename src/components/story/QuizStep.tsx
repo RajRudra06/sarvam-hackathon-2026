@@ -28,7 +28,7 @@ export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onN
     return (
       <section className="flex flex-1 flex-col gap-5" aria-label={t("quiz.label")}>
         <h1 className="text-3xl font-extrabold">{t("quiz.title")}</h1>
-        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} />
+        <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={`${host.name}: ${heroLines(language).quiz}`} language={language} lang={lang} onTrace={onTrace} autoPlay />
         {/* Older readers see the tricky quiz first, lit up; the easy one is still there. */}
         <div className="grid gap-3 sm:grid-cols-2">
           {(older ? (["tricky", "easy"] as const) : (["easy", "tricky"] as const)).map((l) => (
@@ -76,7 +76,7 @@ export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onN
       <AnimatePresence mode="wait">
         <motion.div key={question.id} className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}>
           {question.kind === "picture" && <p className="chip self-start" data-testid="look-at-picture">🖼️ {t("quiz.lookAtPicture")}</p>}
-          <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={question.question} language={language} lang={lang} onTrace={onTrace} mood={right ? "happy" : tries.length ? "thinking" : "idle"} />
+          <HeroLine voice={voice} emoji={host.emoji} name={host.name} text={question.question} language={language} lang={lang} onTrace={onTrace} autoPlay mood={right ? "happy" : tries.length ? "thinking" : "idle"} />
           <div className="grid gap-3">
             {question.options.map((option, i) => {
               const state = revealed ? (i === question.answer ? "right" : "dim") : tries.includes(i) ? "try" : undefined;
