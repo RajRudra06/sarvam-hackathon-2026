@@ -5,7 +5,7 @@
  * a story that starts on a rainy night stays there until it says otherwise.
  */
 import type { PageKit } from "@/lib/pagekit/schema";
-import { isEmoji, readSentence, type Effect, type Mood, type Motion, type Scene, type SceneActor, type SceneProp, type Time, type Weather } from "./spec";
+import { isEmoji, readSentence, type Effect, type Mood, type Motion, type Scene, type SceneActor, type SceneProp, type Spot, type Time, type Weather } from "./spec";
 
 /** Emoji that say how a moment feels or what the weather is, rather than a thing to draw. */
 const FEELINGS: Record<string, { mood?: Mood; weather?: Weather; time?: Time; effect?: Effect }> = {
@@ -80,11 +80,62 @@ function guess(event: PageKit["events"][number], kit: PageKit, before: Scene | u
   };
 }
 
+/** Sea creatures live under the water, not on the waves. */
+const SEA_LIFE = /[🐟🐠🐡🦈🐙🦑🦀🦞🐳🐋🐬🦭🪼🐚]/u;
+const UNDER = /\bunder ?(the )?(sea|water|ocean)|\bsea ?(floor|bed)|\bcoral|\bseaweed|\bswims?\b|\bswam\b|\bdive|\bdove\b/;
+
+/**
+ * Small fixes on any scene, the model's or a guessed one, so every card reads well:
+ * - the hero is in every card (they tell the story as "I");
+ * - a weather emoji is the weather, never a thing standing in the scene (⛈️ makes a storm);
+ * - fish and anything "under the sea" are under the water, not on top of it;
+ * - things that stood still on the card before stay while the story stays in one place, and something
+ *   dropped or poured goes into them (the pebbles fall into the pot, the water rises in it);
+ * - characters stand clear of the things the moment is about, so neither hides the other.
+ */
+function polish(scene: Scene, event: PageKit["events"][number], kit: PageKit, before: Scene | undefined): Scene {
+  const text = event.text.toLowerCase();
+  let { weather, place } = scene;
+  const props: SceneProp[] = [];
+  for (const p of scene.props) {
+    const feeling = FEELINGS[p.emoji.replace(/\uFE0F/g, "")] ?? FEELINGS[p.emoji];
+    if (feeling?.weather) { if (weather === "clear") weather = feeling.weather; continue; }
+    if (feeling) continue;
+    props.push(p);
+  }
+  const emojiOf = (name: string) => kit.characters.find((c) => c.name === name)?.emoji ?? "";
+
+  // The hero is always in the card (added below), so a fish hero makes it under the water too.
+  const swimmers = [...scene.cast.map((c) => c.name), kit.host];
+  if (place === "sea" && (UNDER.test(text) || swimmers.some((n) => SEA_LIFE.test(emojiOf(n))))) place = "underwater";
+  if (before && before.place === place) {
+    const kept = before.props.filter((p) => p.motion === "still" && p.at !== "sky" && !props.some((q) => q.emoji === p.emoji) && !scene.cast.some((c) => emojiOf(c.name) === p.emoji));
+    props.unshift(...kept.slice(0, Math.max(0, 3 - props.length)));
+  }
+  const holder = props.find((p) => p.motion === "still" && p.at !== "sky" && p.at !== "far");
+  if (holder) for (let i = 0; i < props.length; i++) if (["drop", "rise", "fall"].includes(props[i].motion) && props[i].at !== holder.at) props[i] = { ...props[i], at: holder.at };
+
+  let cast = scene.cast;
+  if (!cast.some((c) => c.name === kit.host) && kit.characters.some((c) => c.name === kit.host)) {
+    cast = [{ name: kit.host, action: readSentence(text).action ?? "idle", at: "left" as const }, ...cast].slice(0, 3);
+  }
+  // Spots taken by things on the ground; each character moves to a free spot where there is one.
+  const taken = new Set<Spot>(props.filter((p) => p.at !== "sky" && p.at !== "far").map((p) => p.at));
+  const used = new Set<Spot>();
+  cast = cast.map((c) => {
+    const free = (["left", "right", "center"] as const).filter((s) => !taken.has(s) && !used.has(s));
+    const at = !taken.has(c.at) && !used.has(c.at) ? c.at : free[0] ?? c.at;
+    used.add(at);
+    return at === c.at ? c : { ...c, at };
+  });
+  return { ...scene, place, weather, cast, props };
+}
+
 /** The scene of every card, in order. */
 export function storyScenes(kit: PageKit): Scene[] {
   const scenes: Scene[] = [];
   kit.events.forEach((event, i) => {
-    scenes.push(event.scene ?? guess(event, kit, scenes[i - 1]));
+    scenes.push(polish(event.scene ?? guess(event, kit, scenes[i - 1]), event, kit, scenes[i - 1]));
   });
   return scenes;
 }

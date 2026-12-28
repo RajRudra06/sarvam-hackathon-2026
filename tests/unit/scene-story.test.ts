@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { PageKitSchema, type PageKit } from "@/lib/pagekit/schema";
-import { readSentence } from "@/lib/scene/spec";
+import { readSentence, type Scene } from "@/lib/scene/spec";
 import { storyScenes } from "@/lib/scene/story";
 
 const crow = PageKitSchema.parse(JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8")));
@@ -70,5 +70,39 @@ describe("storyScenes for a kit without scenes", () => {
     expect(a).toMatchObject({ weather: "storm", mood: "tense", props: [] });
     expect(b).toMatchObject({ mood: "happy", props: [] });
     expect(b.effects).toContain("sparkles");
+  });
+});
+
+describe("storyScenes tidies what 105B wrote (seen on live kits, 28 Dec)", () => {
+  const scene = (over: Partial<Scene>): Scene => ({ place: "forest", time: "night", weather: "clear", mood: "calm", cast: [], props: [], effects: [], ...over });
+  const withScenes = (k: PageKit, scenes: Scene[], texts?: string[]): PageKit => ({ ...k, events: scenes.map((s, i) => ({ ...k.events[i], scene: s, ...(texts ? { text: texts[i] } : {}) })) });
+
+  it("puts the hero in every card, clear of the things on the ground", () => {
+    const [s] = storyScenes(withScenes(crow, [scene({ props: [{ emoji: "🏺", motion: "still", at: "left", size: "big", count: 1 }] })]));
+    expect(s.cast).toEqual([{ name: crow.host, action: expect.any(String), at: "right" }]);
+  });
+
+  it("turns a storm emoji into the storm instead of a thing in the scene", () => {
+    const [s] = storyScenes(withScenes(crow, [scene({ props: [{ emoji: "⛈️", motion: "shake", at: "center", size: "big", count: 1 }] })]));
+    expect(s).toMatchObject({ weather: "storm", props: [] });
+  });
+
+  it("puts a fish under the sea, not on the waves", () => {
+    const fishKit: PageKit = { ...crow, host: "मीना", characters: [{ name: "मीना", emoji: "🐟", role: "मछली" }] };
+    const [a, b] = storyScenes(withScenes(fishKit, [scene({ place: "sea" }), scene({ place: "sea" })], ["Meena lived in the sea.", "They sailed home in a boat."]));
+    expect(a.place).toBe("underwater"); // the hero is a fish
+    expect(b.place).toBe("underwater");
+    const [c] = storyScenes(withScenes(crow, [scene({ place: "sea" })], ["The crow flew over the sea."]));
+    expect(c.place).toBe("sea");
+  });
+
+  it("keeps the pot from the card before and drops the pebbles into it", () => {
+    const pot = { emoji: "🏺", motion: "still" as const, at: "right" as const, size: "big" as const, count: 1 };
+    const pebbles = { emoji: "🪨", motion: "drop" as const, at: "center" as const, size: "small" as const, count: 3 };
+    const [, s] = storyScenes(withScenes(crow, [scene({ place: "garden", props: [pot] }), scene({ place: "garden", props: [pebbles] })]));
+    expect(s.props).toEqual([pot, { ...pebbles, at: "right" }]);
+    // Somewhere else, the pot is not carried along.
+    const [, t] = storyScenes(withScenes(crow, [scene({ place: "garden", props: [pot] }), scene({ place: "field", props: [pebbles] })]));
+    expect(t.props).toEqual([pebbles]);
   });
 });

@@ -12,7 +12,7 @@
  *   bird emoji, that character becomes the black bird 🐦‍⬛.
  */
 import type { PageKit, QuizQuestion } from "./schema";
-import { normalizeScene } from "@/lib/scene/spec";
+import { isEmoji, normalizeScene } from "@/lib/scene/spec";
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -118,6 +118,22 @@ export const BLACK_BIRD = "🐦‍⬛";
 export function keepCardLines(kit: PageKit, inChildLanguage: (text: string) => boolean): PageKit {
   if (kit.events.every((e) => e.says === undefined || inChildLanguage(e.says))) return kit;
   return { ...kit, events: kit.events.map(({ says, ...e }) => (says !== undefined && inChildLanguage(says) ? { ...e, says } : e)) };
+}
+
+/**
+ * A character or event "emoji" that is not an emoji (105B wrote " 母兔" for a mother rabbit, 28 Dec) would
+ * show as stray letters. A character gets the host's sticker (a mother or a friend is usually the same
+ * kind of animal), an event a sparkle.
+ */
+export function realEmoji(kit: PageKit): PageKit {
+  if (kit.characters.every((c) => isEmoji(c.emoji)) && kit.events.every((e) => isEmoji(e.emoji))) return kit;
+  const host = kit.characters.find((c) => c.name === kit.host);
+  const stand = host && isEmoji(host.emoji) ? host.emoji.trim() : "🙂";
+  return {
+    ...kit,
+    characters: kit.characters.map((c) => (isEmoji(c.emoji) ? c : { ...c, emoji: stand })),
+    events: kit.events.map((e) => (isEmoji(e.emoji) ? e : { ...e, emoji: "✨" })),
+  };
 }
 
 export function crowSticker(kit: PageKit, pages: string[]): PageKit {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrangeQuiz, BLACK_BIRD, crowSticker, keepCardLines, lockedHost, pictureQuestions, repairPageKit } from "@/lib/pagekit/repair";
+import { arrangeQuiz, BLACK_BIRD, crowSticker, keepCardLines, lockedHost, pictureQuestions, realEmoji, repairPageKit } from "@/lib/pagekit/repair";
 import { inChildLanguage } from "@/lib/pagekit/language-check";
 import { PageKitSchema, type PageKit, type QuizQuestion } from "@/lib/pagekit/schema";
 
@@ -117,7 +117,8 @@ describe("lockedHost: a book's chosen hero hosts the page", () => {
 });
 
 describe("scenes and first-person card lines (before and after validation)", () => {
-  const base = crow();
+  // The crow kit as it was before kits carried scenes.
+  const base: PageKit = { ...crow(), events: crow().events.map(({ scene: _s, says: _l, ...e }) => e) };
   const host = base.characters[0].name;
   const withEvents = (extra: Record<string, unknown>[]) => ({ ...base, events: base.events.map((e, i) => ({ ...e, ...(extra[i] ?? {}) })) });
 
@@ -144,5 +145,16 @@ describe("scenes and first-person card lines (before and after validation)", () 
     expect(kept.events[0].says).toBe("मुझे बहुत प्यास लगी थी!");
     expect(kept.events[1].says).toBeUndefined();
     expect(keepCardLines(kept, (t) => inChildLanguage(t, "hi-IN"))).toBe(kept);
+  });
+});
+
+describe("realEmoji (after validation)", () => {
+  it("gives a character whose emoji is letters the host's sticker, and an event a sparkle", () => {
+    const base = crow();
+    const kit: PageKit = { ...base, characters: [...base.characters, { name: "आई", emoji: " 母兔", role: "माँ" }], events: base.events.map((e, i) => (i === 0 ? { ...e, emoji: "water" } : e)) };
+    const fixed = realEmoji(kit);
+    expect(fixed.characters[1].emoji).toBe(base.characters[0].emoji);
+    expect(fixed.events[0].emoji).toBe("✨");
+    expect(realEmoji(base)).toBe(base);
   });
 });
