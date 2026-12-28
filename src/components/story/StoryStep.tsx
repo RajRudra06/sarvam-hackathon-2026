@@ -16,6 +16,9 @@ import { splitSentences } from "@/lib/client/sentences";
 import { repeatSentences } from "@/lib/repeat/match";
 import { guessLanguage } from "@/lib/pagekit/language-check";
 import { SPOKEN_LANGUAGES } from "@/lib/languages";
+import { cardLine } from "@/lib/pagekit/schema";
+import { storyScenes } from "@/lib/scene/story";
+import { Scene } from "@/components/scene/Scene";
 /** Bulbul says at most this much in one request (MAX_TTS_CHARACTERS in src/lib/sarvam/tts.ts). */
 const MAX_TTS_CHARACTERS = 2500;
 import { ReadAlong } from "./ReadAlong";
@@ -50,6 +53,8 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   const line = useSpeech(language, onTrace, voice);
   const wordVoice = useSpeech(language, onTrace, voice);
   const event = kit.events[card];
+  // Each card's moment, drawn: from the scene 105B wrote, or read from the card's own sentence.
+  const scenes = useMemo(() => storyScenes(kit), [kit]);
 
   const [mode, setMode] = useState<HearMode>(older ? "explains" : "tells");
   const [exact, setExact] = useState<{ state: "idle" | "loading" | "error"; text?: string }>({ state: "idle" });
@@ -72,7 +77,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   // A young reader's telling, one card at a time: each card reads itself out once when it comes up (the
   // speaker plays it again).
   useEffect(() => {
-    if (part === "tell" && mode === "tells" && !older && event) void line.play(event.childText);
+    if (part === "tell" && mode === "tells" && !older && event) void line.play(cardLine(event));
   }, [part, card, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   // The new words are said once when they come up; tapping one says it with its meaning.
   useEffect(() => {
@@ -124,6 +129,10 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
     if (reader.state === "idle" && reader.progress >= 1) setHeard(true);
   }, [reader.state, reader.progress]);
   const cardsMode = mode === "tells" && !older;
+  // An older reader hears it all at once; the picture above moves on through the story's moments as the
+  // hero's voice moves through the telling.
+  const followed = older && (mode === "tells" || mode === "explains") ? (mode === "tells" ? telling : explaining) : null;
+  const moment = followed ? Math.min(kit.events.length - 1, Math.floor(followed.progress * kit.events.length)) : 0;
   const lastCard = card === kit.events.length - 1;
   const nudge = cardsMode ? lastCard && line.state === "idle" && line.progress >= 1 : heard;
   const spoken = cardsMode ? undefined : mode === "tells" ? kit.explanation : mode === "explains" ? meaning : mode === "exact" || (mode === "voice" && grownUp) ? exact.text : undefined;
@@ -171,9 +180,10 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
               <div className="flex flex-col gap-3" data-testid="story-cards">
                 <button className="link self-end text-sm" onClick={() => setEnglish(!english)}>{english ? t("events.hideEnglish") : t("events.showEnglish")}</button>
                 <AnimatePresence mode="wait">
-                  <motion.div key={card} className="panel flex min-h-[18rem] flex-col items-center justify-center gap-4 p-6 text-center" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
-                    <Sticker emoji={event.emoji} size={120} />
-                    <p className="story-text text-2xl font-bold" lang={lang} data-testid="card-text">{event.childText}</p>
+                  <motion.div key={card} className="panel flex flex-col overflow-hidden text-center" data-testid="story-card" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
+                    <Scene scene={scenes[card]} seed={`${kit.title}|${event.id}`} characters={kit.characters} className="border-b border-line" />
+                    <div className="flex flex-col items-center gap-3 p-5">
+                    <p className="story-text text-2xl font-bold" lang={lang} data-testid="card-text">{cardLine(event)}</p>
                     {english && (
                       <div className="max-w-prose space-y-2 text-base text-muted">
                         <p>{event.text}</p>
@@ -185,7 +195,8 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                         )}
                       </div>
                     )}
-                    <SpeakButton state={line.state} onClick={() => line.toggle(event.childText)} label={t("common.listen")} size="small" />
+                    <SpeakButton state={line.state} onClick={() => line.toggle(cardLine(event))} label={t("common.listen")} size="small" />
+                    </div>
                   </motion.div>
                 </AnimatePresence>
                 <div className="flex items-center justify-between gap-3">
@@ -195,6 +206,16 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                   </ol>
                   <button className="icon-btn" onClick={() => { line.stop(); setCard(card + 1); }} disabled={lastCard} aria-label={t("events.nextCard")}><ChevronRight size={24} /></button>
                 </div>
+              </div>
+            )}
+
+            {followed && (
+              <div className="panel relative overflow-hidden" data-testid="story-scene" data-moment={moment}>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={moment} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+                    <Scene scene={scenes[moment]} seed={`${kit.title}|${kit.events[moment].id}`} characters={kit.characters} />
+                  </motion.div>
+                </AnimatePresence>
               </div>
             )}
 
