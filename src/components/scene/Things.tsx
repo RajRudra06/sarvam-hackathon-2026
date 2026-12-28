@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Place, Scene } from "@/lib/scene/spec";
+import { isEmoji, type Place, type Scene } from "@/lib/scene/spec";
 import { stickerSources } from "@/lib/client/sticker";
 import { r2, rng } from "@/lib/scene/paint";
 
@@ -73,7 +73,8 @@ export function Things({ scene, seed, characters }: { scene: Scene; seed: string
 
   scene.cast.forEach((a, i) => {
     const who = characters.find((c) => c.name === a.name);
-    if (!who) return;
+    // A kit saved before realEmoji (repair.ts) may hold letters where the sticker should be: leave them out.
+    if (!who || !isEmoji(who.emoji)) return;
     const x = X[a.at] + (scene.cast.slice(0, i).some((b) => b.at === a.at) ? 0.16 : 0);
     const up = a.action === "fly" || flying ? 0.18 : a.action === "swim" && scene.place !== "underwater" ? -0.02 : 0;
     const bubble = BUBBLE[a.action];
