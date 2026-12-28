@@ -135,11 +135,12 @@ test("@live the voice buddy: a real quiz chat in Marathi about the crow story, a
   await page.reload();
   await expect(page.locator("[data-ready]")).toBeAttached();
 
-  await page.getByTestId("talk-to-buddy").click();
-  const sheet = page.getByTestId("buddy");
-  await expect(sheet.getByTestId("chats-left")).toBeVisible({ timeout: 15_000 });
+  // From the buddy's card on home: it knows the story, and "Quiz me" starts the quiz chat at once.
+  const card = page.getByTestId("buddy-card");
+  await expect(card.getByTestId("buddy-knows")).toContainText(kit.title, { timeout: 15_000 });
   const started = Date.now();
-  await sheet.getByRole("button", { name: /Quiz me/ }).click();
+  await card.getByRole("button", { name: /Quiz me/ }).click();
+  const sheet = page.getByTestId("buddy");
 
   const lines = sheet.getByTestId("buddy-transcript").locator("li");
   // Sarvam writes a turn out only when it ends, and the child cuts into the buddy's long first

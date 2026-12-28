@@ -28,7 +28,7 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/images/1-home.png" width="240"><br><b>1. Snap the page</b><br>Each child has a shelf; a new page starts with the camera</td>
+    <td align="center" width="33%"><img src="docs/images/1-home.png" width="240"><br><b>1. Snap the page</b><br>A new page starts with the camera; the child's voice buddy waits just below</td>
     <td align="center" width="33%"><img src="docs/images/3-hero.png" width="240"><br><b>2. The hero appears</b><br>The crow says hello in Marathi, out loud, by itself</td>
     <td align="center" width="33%"><img src="docs/images/4-story.png" width="240"><br><b>3. The crow tells it</b><br>Each sentence lights up as Bulbul reads it</td>
   </tr>
@@ -73,7 +73,9 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
 
 The times are from the live app. A full session (scan to checked retelling) makes 10 Sarvam calls, plus one translation if the child asks for the page word for word.
 
-**Outside the story: the voice buddy.** On home, the child's own animal (the 🦊 they picked at setup) calls them over: "Talk with me!". It talks out loud, in the child's home language, about everything on their shelf: it can quiz them, read them a page, play a spelling game with the new words, or tell a book's story so far. It runs on **Sarvam Voice Agents**: the browser SDK talks to Sarvam directly, and the app's server only hands it a signed link. Chats are capped at 3 minutes and 5 a day per phone. Setup and full prompt: [docs/voice-buddy.md](docs/voice-buddy.md).
+<img src="docs/images/20-buddy-card.png" width="220" align="right" alt="The voice buddy's card on home: a panda, its bubble asking to quiz the child on The Thirsty Crow, the three stories it knows, and a button for each thing it does">
+
+**Outside the story: the voice buddy.** On home, right under "Which page did you read today?", a card shows the child's own animal (the 🦊 or 🐼 they picked at setup), alive. Its bubble writes out what it could do from what it really knows of their shelf: "I remember all 3 of your stories!", "Shall I quiz you on The Thirsty Crow?", a new word to spell, a book's story so far. Under it are the stories it knows, and a button for each thing it does: just talk, quiz me, read me a page, spelling game, the story so far. One tap starts that chat, out loud, in the child's home language. It runs on **Sarvam Voice Agents**: the browser SDK talks to Sarvam directly, and the app's server only hands it a signed link. Chats are capped at 3 minutes and 5 a day per phone. Setup and full prompt: [docs/voice-buddy.md](docs/voice-buddy.md).
 
 ## Every card, drawn from its story
 
@@ -95,6 +97,7 @@ We handed the app to a parent who had never seen it, and explained nothing. She 
 - **Where am I, what's next.** Above the step pills, in plain words: "Step 2/5: Story" and "Next: Play", then "Step 5/5: Teach" and "The last step". On a phone they get the whole width, under the buttons.
 - **It speaks up when a family waits.** After 8 quiet seconds the yellow button glows, and a voice says "Tap the yellow button to go on" in the story's language (11 clips, recorded once with Bulbul, so no credits). Never over another voice or an open mic, and never when a question is waiting for an answer.
 - **A story map first.** Before a family's first story: the five steps and what happens in each. A grown-up can open it again any time.
+- **One animal moves at a time.** Copies of one animated sticker play in step, so the child's fox in the sidebar, by the greeting and in the buddy did the same loop at the same moment. Now only the buddy moves, with moves of its own at random (a hop, a head tilt, a peek), and the shelf's heroes wake up when you point at their story.
 
 ## Languages
 
@@ -129,9 +132,9 @@ The book and the child don't need to match, and the story's language can change 
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (405) | Sarvam mocked: every scene (800 place × time × weather combinations drawn twice, the same each time, and lighter thumbnails), reading a scene from 105B's words or a card's sentence, the voice buddy (shelf summary, signed-URL proxy, daily limits), retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies, when the wait hint may play | ✅ all pass |
+| Unit (411) | Sarvam mocked: every scene (800 place × time × weather combinations drawn twice, the same each time, and lighter thumbnails), reading a scene from 105B's words or a card's sentence, the voice buddy (shelf summary, signed-URL proxy, daily limits, what its card says, its moves never repeating), retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies, when the wait hint may play | ✅ all pass |
 | Live Sarvam (46) | Real scans, kits in Marathi and Tamil (with a scene and a first-person line on every card), a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate, Gemma 4 with and without a picture, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
-| End to end (51) | Chrome on a production build: full flow, scene cards (the hero's hello in their story's world, 105B's scenes, a kit made before scenes, an older reader's scene following the voice, the same scenes in the grown-ups' recap), five ways to hear, the voice buddy against a faked Sarvam socket, a grown-up recording their voice through a fake microphone, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, errors, voice teach-back with Dictate up and down, and the first-try fixes: the button on screen on a phone and a laptop, the step line, the spoken hint, the story map, and the link preview | ✅ all pass |
+| End to end (52) | Chrome on a production build: full flow, scene cards (the hero's hello in their story's world, 105B's scenes, a kit made before scenes, an older reader's scene following the voice, the same scenes in the grown-ups' recap), five ways to hear, the voice buddy against a faked Sarvam socket (its card, one tap into a quiz, the corner button only on a phone), a grown-up recording their voice through a fake microphone, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, errors, voice teach-back with Dictate up and down, and the first-try fixes: the button on screen on a phone and a laptop, the step line, the spoken hint, the story map, and the link preview | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 | Live voice buddy | A real Voice Agents chat: Meera (Marathi) picks "Quiz me", answers out loud through a fake microphone, and the buddy replies in Marathi with a question from her shelf | ✅ 14 s |
 
