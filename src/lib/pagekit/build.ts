@@ -2,9 +2,9 @@ import { chatJson } from "@/lib/sarvam/chat";
 import type { SarvamRequestOptions, TraceEntry } from "@/lib/sarvam/client";
 import { BOOK_LANGUAGE_CODES, SPOKEN_LANGUAGE_CODES } from "@/lib/languages";
 import type { PageKit } from "./schema";
-import { pageKitSchemaFor } from "./language-check";
+import { inChildLanguage, pageKitSchemaFor } from "./language-check";
 import { buildPageKitMessages, type PageKitRequest } from "./prompt";
-import { arrangeQuiz, crowSticker, lockedHost, pictureQuestions, repairPageKit } from "./repair";
+import { arrangeQuiz, crowSticker, keepCardLines, lockedHost, pictureQuestions, repairPageKit } from "./repair";
 
 export const MAX_PAGES = 4;
 export const MAX_TOTAL_CHARACTERS = 12_000;
@@ -52,5 +52,6 @@ export async function buildPageKit(
     repair: repairPageKit,
     ...options,
   });
-  return { kit: lockedHost(crowSticker(arrangeQuiz(pictureQuestions(data, picture)), request.pages), request.book?.hero), attempts, retryReasons };
+  const kit = keepCardLines(pictureQuestions(data, picture), (t) => inChildLanguage(t, request.childLanguage));
+  return { kit: lockedHost(crowSticker(arrangeQuiz(kit), request.pages), request.book?.hero), attempts, retryReasons };
 }

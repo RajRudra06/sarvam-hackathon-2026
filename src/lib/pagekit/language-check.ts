@@ -44,6 +44,13 @@ const inChildScript = (text: string, script: RegExp) => scriptShare(text, script
 /** A field written in English: almost no Indian-script letters. */
 const isEnglish = (text: string) => scriptShare(text, ANY_INDIC) < 0.15;
 
+/** Whether a line is in the child's language, by script (true when the language's script is unknown). */
+export function inChildLanguage(text: string, childLanguage: string): boolean {
+  const script = SCRIPTS[childLanguage.split("-")[0]];
+  if (!script) return true;
+  return script.name === "Latin" ? isEnglish(text) : inChildScript(text, script.range);
+}
+
 export interface LanguageIssue {
   field: string;
   message: string;

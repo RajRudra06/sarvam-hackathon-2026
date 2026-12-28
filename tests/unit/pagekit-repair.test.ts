@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrangeQuiz, BLACK_BIRD, crowSticker, lockedHost, pictureQuestions, repairPageKit } from "@/lib/pagekit/repair";
+import { arrangeQuiz, BLACK_BIRD, crowSticker, keepCardLines, lockedHost, pictureQuestions, repairPageKit } from "@/lib/pagekit/repair";
+import { inChildLanguage } from "@/lib/pagekit/language-check";
 import { PageKitSchema, type PageKit, type QuizQuestion } from "@/lib/pagekit/schema";
 
 const crow = (): PageKit => PageKitSchema.parse(JSON.parse(readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf8")));
@@ -112,5 +113,36 @@ describe("lockedHost: a book's chosen hero hosts the page", () => {
     expect(lockedHost(kit, crow().characters[0].name).host).toBe(crow().characters[0].name);
     expect(lockedHost(kit, "शेर").host).toBe("गौरैया");
     expect(lockedHost(kit, undefined).host).toBe("गौरैया");
+  });
+});
+
+describe("scenes and first-person card lines (before and after validation)", () => {
+  const base = crow();
+  const host = base.characters[0].name;
+  const withEvents = (extra: Record<string, unknown>[]) => ({ ...base, events: base.events.map((e, i) => ({ ...e, ...(extra[i] ?? {}) })) });
+
+  it("makes the model's scene valid: its own words, exact character names, emoji props", () => {
+    const raw = withEvents([{ scene: { place: "Village well", time: "Hot afternoon", weather: "very hot", mood: "worried", cast: [{ name: ` ${host} `, action: "searching", at: "left" }, { name: "Lion", action: "run" }], props: ["🏺", "pot"], effects: ["sparkles", "lasers"] } }]);
+    const kit = PageKitSchema.parse(repairPageKit(raw));
+    expect(kit.events[0].scene).toEqual({
+      place: "well", time: "day", weather: "hot", mood: "tense",
+      cast: [{ name: host, action: "walk", at: "left" }],
+      props: [{ emoji: "🏺", motion: "bob", at: "center", size: "medium", count: 1 }],
+      effects: ["sparkles"],
+    });
+  });
+
+  it("drops a scene it can't read and an empty card line, and the kit still loads", () => {
+    const raw = withEvents([{ scene: "a hot day", says: "  " }, { scene: { place: 7 }, says: 12 }, { scene: null }]);
+    const kit = PageKitSchema.parse(repairPageKit(raw));
+    expect(kit.events.slice(0, 3).map((e) => [e.scene, e.says])).toEqual([[undefined, undefined], [{ place: "field", time: "day", weather: "clear", mood: "calm", cast: [], props: [], effects: [] }, undefined], [undefined, undefined]]);
+  });
+
+  it("keeps a first-person line in the child's language and drops one in another", () => {
+    const kit = PageKitSchema.parse(repairPageKit(withEvents([{ says: "मुझे बहुत प्यास लगी थी!" }, { says: "I found a pot!" }])));
+    const kept = keepCardLines(kit, (t) => inChildLanguage(t, "hi-IN"));
+    expect(kept.events[0].says).toBe("मुझे बहुत प्यास लगी थी!");
+    expect(kept.events[1].says).toBeUndefined();
+    expect(keepCardLines(kept, (t) => inChildLanguage(t, "hi-IN"))).toBe(kept);
   });
 });

@@ -1,5 +1,8 @@
 import type { ChatMessage } from "@/lib/sarvam/chat";
 import { languageName } from "@/lib/languages";
+import { ACTIONS, EFFECTS, MOODS, MOTIONS, PLACES, SIZES, SPOTS, TIMES, WEATHERS } from "@/lib/scene/spec";
+
+const oneOf = (list: readonly string[]) => list.map((v) => `"${v}"`).join(" | ");
 
 export interface PageKitRequest {
   /** Text of each scanned page, in reading order. */
@@ -52,7 +55,11 @@ function shape(child: string, picture: boolean): string {
   "title": "<the title as written in the book>",
   "characters": [{ "name": "<name, in ${child}>", "emoji": "<one emoji showing exactly this animal or person>", "role": "<who they are, in ${child}>", "gender": "female" | "male" | "unknown", "guide": false }],
   "host": "<exactly one of characters[].name>",
-  "events": [{ "id": "e1", "text": "<ENGLISH, one sentence, at most 15 words>", "childText": "<the same event, in ${child}>", "emoji": "<one emoji>", "askBack": "<ENGLISH question about this event>", "askBackHome": "<the same question, in ${child}>" }],
+  "events": [{ "id": "e1", "text": "<ENGLISH, one sentence, at most 15 words>", "childText": "<the same event, in ${child}>", "says": "<the host tells this moment as I, one short sentence, in ${child}>", "emoji": "<one emoji>", "askBack": "<ENGLISH question about this event>", "askBackHome": "<the same question, in ${child}>",
+    "scene": { "place": ${oneOf(PLACES)}, "time": ${oneOf(TIMES)}, "weather": ${oneOf(WEATHERS)}, "mood": ${oneOf(MOODS)},
+      "cast": [{ "name": "<exactly one of characters[].name>", "action": ${oneOf(ACTIONS)}, "at": "left" | "center" | "right" }],
+      "props": [{ "emoji": "<one emoji>", "motion": ${oneOf(MOTIONS)}, "at": ${oneOf(SPOTS)}, "size": ${oneOf(SIZES)}, "count": <1 to 5> }],
+      "effects": [${oneOf(EFFECTS)}] } }],
   "hardWords": [{ "word": "<the word as written in the book>", "meaning": "<simple meaning, in ${child}>" }],
   "greeting": "<in ${child}>",
   "explanation": "<in ${child}>",
@@ -87,12 +94,14 @@ Rules:
 8. mixUp: the host retells one real detail wrongly, in a funny way, as a question to the child (e.g. "So I threw the stones at a lion, right?"). wrongDetail and correctDetail are a few words each, in ${child}.
 9. quiz: 4 to 6 questions mixing "easy" and "tricky" and different kinds. 3 options each (2 for truefalse). answer is the index of the right option.
 10. nextHook: one playful line inviting the child to read the next page, without inventing what happens.
-11. Reply with only one JSON object of exactly this shape, and nothing else:
+11. events[].says: the host tells that moment in the first person ("I"), one short sentence in ${child}, as the host would say it to the child ("I was so thirsty, I looked everywhere for water!"). When the host is not in the moment, the host still tells it as "I" ("I saw the fox run away.").
+12. events[].scene: the app draws each event as a moving, illustrated story card, so describe that moment. Take everything from the page: a rainy night stays a rainy night, a hot day stays hot; where the page doesn't say, choose what fits the story. Keep place, time and weather the same from one event to the next unless the page changes them. "storm" is thunder and lightning with heavy rain. cast: the characters in this moment (exact names from characters[], at most 3), what each is doing, and where they stand (different spots for different characters). props: up to 3 things this moment is about, as emoji, never a character, with how each moves ("drop" for pebbles going into a pot, "fall" for a fruit falling, "sway" for grapes on a vine, "still" for a pot or a house) and count for several of the same (3 pebbles). effects: 0 to 2 touches that fit (sparkles for magic, leaves for wind, birds, fireflies at night, bubbles under water, rainbow after rain).
+13. Reply with only one JSON object of exactly this shape, and nothing else:
 ${shape(child, Boolean(request.picture))}${request.picture ? `\n\n${pictureRules(request.picture, child)}` : ""}${request.book ? `\n\n${bookRules(request.book, child)}` : ""}`;
 
   const pages = request.pages.map((text, i) => `--- Page ${i + 1} ---\n${text.trim()}`).join("\n\n");
   // Said last because, with reasoning off, the model otherwise drifts into the page's own language.
-  const reminder = `Remember: the page${request.pages.length > 1 ? "s are" : " is"} in ${book}, but write every child-facing field in ${child}, including the characters' names (write each name the way a ${child} speaker would) and events[].askBackHome, and events[].text and events[].askBack in English. Reply with only the JSON object.`;
+  const reminder = `Remember: the page${request.pages.length > 1 ? "s are" : " is"} in ${book}, but write every child-facing field in ${child}, including the characters' names (write each name the way a ${child} speaker would), events[].says and events[].askBackHome, and events[].text and events[].askBack in English. Give every event its scene. Reply with only the JSON object.`;
   return [
     { role: "system", content: system },
     { role: "user", content: `${pages}\n\n${reminder}` },

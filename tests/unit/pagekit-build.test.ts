@@ -7,6 +7,16 @@ const crowKit = readFileSync("tests/fixtures/thirsty-crow.pagekit.hi.json", "utf
 const base = { pages: ["A crow was thirsty."], childLanguage: "mr-IN", childAge: 9, bookLanguage: "en-IN" };
 
 describe("page kit prompt", () => {
+  it("asks for each event's scene from a fixed list, and a first-person card line in the child's language", () => {
+    const [system, user] = buildPageKitMessages(base);
+    expect(system.content).toMatch(/"scene": \{ "place": "forest" \| "jungle"/);
+    expect(system.content).toMatch(/"weather": "clear" \| "cloudy" \| "rain" \| "storm"/);
+    expect(system.content).toMatch(/"says": "<the host tells this moment as I, one short sentence, in Marathi>"/);
+    expect(system.content).toMatch(/Keep place, time and weather the same from one event to the next unless the page changes them/);
+    expect(user.content).toMatch(/events\[\]\.says and events\[\]\.askBackHome/);
+    expect(user.content).toMatch(/Give every event its scene/);
+  });
+
   it("names the child's language, the book's language and the age, and includes every page in order", () => {
     const [system, user] = buildPageKitMessages({ ...base, pages: ["First page.", "Second page."] });
     expect(system.content).toMatch(/talk to the child in Marathi/);

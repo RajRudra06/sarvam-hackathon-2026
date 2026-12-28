@@ -134,7 +134,7 @@ const WEATHER_WORDS: [RegExp, Weather][] = startsWord([
 
 const MOOD_WORDS: [RegExp, Mood][] = startsWord([
   [/magic|wonder|dream|fairy|enchant|mystic/, "magic"],
-  [/tense|scared|fear|danger|worry|anxious|scary|angry|trouble|exciting/, "tense"],
+  [/tense|scared|fear|danger|worr|anxious|scary|angry|trouble|exciting/, "tense"],
   [/sad|lonely|tired|hungry|thirsty|cry|upset|gloomy/, "sad"],
   [/happy|joy|glad|cheer|fun|proud|excited|celebrat/, "happy"],
   [/calm|peace|quiet|gentle|neutral|curious/, "calm"],

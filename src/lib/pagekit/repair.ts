@@ -12,6 +12,7 @@
  *   bird emoji, that character becomes the black bird 🐦‍⬛.
  */
 import type { PageKit, QuizQuestion } from "./schema";
+import { normalizeScene } from "@/lib/scene/spec";
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -32,7 +33,30 @@ function quizKind(kind: unknown, options: unknown): unknown {
   return "what";
 }
 
+/**
+ * Each event's scene, made valid or dropped (the card then reads its scene from its own sentence), and a
+ * "says" line that isn't text dropped: a kit is never refused for its pictures.
+ */
+function repairEvents(raw: Raw): Raw {
+  if (!Array.isArray(raw.events)) return raw;
+  const names = Array.isArray(raw.characters)
+    ? raw.characters.filter(isObject).map((c) => c.name).filter((n): n is string => typeof n === "string" && n.trim() !== "")
+    : [];
+  const events = raw.events.map((e) => {
+    if (!isObject(e)) return e;
+    const { scene, says, ...rest } = e;
+    const fixed = normalizeScene(scene, names);
+    return {
+      ...rest,
+      ...(typeof says === "string" && says.trim() ? { says: says.trim() } : {}),
+      ...(fixed ? { scene: fixed } : {}),
+    };
+  });
+  return { ...raw, events };
+}
+
 export function repairPageKit(raw: unknown): unknown {
+  if (isObject(raw)) raw = repairEvents(raw);
   if (isObject(raw) && Array.isArray(raw.quiz)) {
     raw = { ...raw, quiz: raw.quiz.map((q) => (isObject(q) ? { ...q, kind: quizKind(q.kind, q.options) } : q)) };
   }
@@ -86,6 +110,15 @@ export function arrangeQuiz(kit: PageKit): PageKit {
 const CROW_WORDS = /\bcrows?\b|कौआ|कौए|कौवा|कावळ|কাক|காகம்|காக்கை|కాకి|ಕಾಗೆ|കാക്ക|કાગડ|ਕਾਂ|କାଉ/i;
 const BIRDS = new Set(["🦅", "🐦", "🕊", "🕊️", "🦜", "🐤", "🐥"]);
 export const BLACK_BIRD = "🐦‍⬛";
+
+/**
+ * A card's first-person line in the wrong language is dropped rather than sent back for a retry (the card
+ * then shows childText): a whole new kit for one line would cost far more than the line is worth.
+ */
+export function keepCardLines(kit: PageKit, inChildLanguage: (text: string) => boolean): PageKit {
+  if (kit.events.every((e) => e.says === undefined || inChildLanguage(e.says))) return kit;
+  return { ...kit, events: kit.events.map(({ says, ...e }) => (says !== undefined && inChildLanguage(says) ? { ...e, says } : e)) };
+}
 
 export function crowSticker(kit: PageKit, pages: string[]): PageKit {
   if (!CROW_WORDS.test(pages.join("\n"))) return kit;
