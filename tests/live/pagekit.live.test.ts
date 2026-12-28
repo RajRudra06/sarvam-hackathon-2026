@@ -50,7 +50,13 @@ describe("Page kit from a real scanned page (live: Document AI → Sarvam 105B)"
     for (const w of kit.wonder ?? []) expect(w.a).toMatch(DEVANAGARI);
     // The page calls the crow "he", so the hero speaks in the male voice.
     expect(kit.characters.find((c) => c.name === kit.host)?.gender).toBe("male");
+    // Every card has a scene 105B described (the app draws it), and the crow tells each card as "I", in Marathi.
+    expect(kit.events.filter((e) => e.scene).length).toBeGreaterThanOrEqual(kit.events.length - 1);
+    expect(kit.events.some((e) => e.scene?.props.some((p) => p.emoji === "🪨" || p.emoji === "🏺"))).toBe(true);
+    expect(kit.events.filter((e) => e.says && DEVANAGARI.test(e.says)).length).toBeGreaterThanOrEqual(kit.events.length - 1);
+    expect(kit.events.map((e) => e.says ?? "").join(" ")).toMatch(/मी|मला|माझ/); // "I", "me", "my"
     console.log("Marathi parent questions:", kit.events.map((e) => e.askBackHome), "hero:", kit.characters.map((c) => c.emoji));
+    console.log("Scenes:", kit.events.map((e) => e.scene && `${e.scene.place}/${e.scene.time}/${e.scene.weather} ${e.scene.props.map((p) => p.emoji).join("")}`), "says:", kit.events.map((e) => e.says));
   });
 
   it("Hindi rabbit page → kit in Tamil", async () => {

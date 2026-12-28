@@ -52,6 +52,11 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
     <td align="center"><img src="docs/images/15-next-step.png" width="240"><br><b>Always the next step</b><br>"Story · next: Play", and the button stays on screen</td>
     <td align="center"><img src="docs/images/16-wait-hint.png" width="240"><br><b>It speaks up when you wait</b><br>After 8 quiet seconds, in the story's language</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/images/17-scene-crow.png" width="240"><br><b>Every card, drawn from its story</b><br>"I dropped the pebbles into the pot", and they drop in</td>
+    <td align="center"><img src="docs/images/18-scene-storm.png" width="240"><br><b>A stormy night stays stormy</b><br>Rain, lightning and fireflies for a scared rabbit, in Marathi</td>
+    <td align="center"><img src="docs/images/19-scene-sea.png" width="240"><br><b>Under the sea</b><br>Meena the fish asks the old turtle for help, in Tamil</td>
+  </tr>
 </table>
 
 ## How it works
@@ -60,8 +65,8 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
 |---|---|---|---|
 | 1. Scan | The photo of the page becomes text, in reading order. At the same moment, a vision model says what the page's picture shows | **Document AI**, **Token Factory** (Gemma 4) | ~2 s (picture ~4 s, alongside) |
 | 2. Check | "Is this the page?" A parent can fix a misread word, or what the picture shows | | |
-| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz. For a page from a book, it also gets the story so far. With a picture, the hero points at what's drawn ("can you see me on the pot?") | **Sarvam 105B** | 3–7 s |
-| 4. Hear it, five ways | **Tells** the story; **explains** what the page means and answers the child's own questions; **word for word**, the book page translated faithfully, with the original underneath for the parent; **repeat after me**, sentence by sentence, with Saaras checking each one; or **Aai reads the page** in a grown-up's own voice, recorded once (in the grown-ups' area or right from the story) | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras**, **Content Studio** (instant voice cloning) | ~1–3 s |
+| 3. Story kit | One call writes the whole session in the child's language: the hero's greeting and telling, what the page means, answers to a child's questions, what happened, new words, a mix-up and an easy/tricky quiz, and for each story card, the scene to draw and the hero's own line. For a page from a book, it also gets the story so far. With a picture, the hero points at what's drawn ("can you see me on the pot?") | **Sarvam 105B** | 3–7 s |
+| 4. Hear it, five ways | **Tells** the story, one moving scene card at a time; **explains** what the page means and answers the child's own questions; **word for word**, the book page translated faithfully, with the original underneath for the parent; **repeat after me**, sentence by sentence, with Saaras checking each one; or **Aai reads the page** in a grown-up's own voice, recorded once (in the grown-ups' area or right from the story) | **Bulbul** v4 (a female or male voice to match the hero), **Sarvam Translate**, **Saaras**, **Content Studio** (instant voice cloning) | ~1–3 s |
 | 5. Play | Spot the mix-up, then the quiz | | |
 | 6. Teach it back | The child retells the story by voice, to the family or to the hero (which "can't remember" its own story). Dictate writes it down, given the story's names as vocabulary; Aai reads the clean text, with the exact words one tap away. If Dictate is down, Saaras takes over | **Dictate** | ~1.4 s |
 | 7. What did they teach? | Each story event becomes a yes/no question about the child's words, all in one call. Prism checks the exact words Dictate heard, before its clean-up, so tidying can never earn credit. Missed parts become questions: for Aai, or asked aloud by the hero, with a note left on the shelf | **Sarvam Prism** | ~0.2 s |
@@ -69,6 +74,16 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
 The times are from the live app. A full session (scan to checked retelling) makes 10 Sarvam calls, plus one translation if the child asks for the page word for word.
 
 **Outside the story: the voice buddy.** On home, the child's own animal (the 🦊 they picked at setup) calls them over: "Talk with me!". It talks out loud, in the child's home language, about everything on their shelf: it can quiz them, read them a page, play a spelling game with the new words, or tell a book's story so far. It runs on **Sarvam Voice Agents**: the browser SDK talks to Sarvam directly, and the app's server only hands it a signed link. Chats are capped at 3 minutes and 5 a day per phone. Setup and full prompt: [docs/voice-buddy.md](docs/voice-buddy.md).
+
+## Every card, drawn from its story
+
+A young reader hears the story one card at a time. Each card is a small moving scene of that moment, made for this story. It is not picked from a few stock pictures:
+
+- **105B describes, the app draws.** In the same story-kit call, Sarvam 105B writes each moment's scene: where it is (25 places, from a forest or a village well to under the sea), the time and the weather, the mood, who is in it and what they are doing, and the things it is about, as emoji with a motion (pebbles *drop*, grapes *sway*). The app draws that live, in the browser, with no image model, so it adds no extra call and no wait.
+- **It moves.** The sun turns, clouds drift, rain slants and splashes, a storm flashes and strikes, snow drifts, trees bend in the wind, the sea rolls, and fireflies wander. The hero flies, hops or droops with Noto's animated stickers, with a 💤 or 💭 when it sleeps or thinks. The light follows the mood: a dark edge when tense, a glow for magic. A card off screen stops moving, and with reduced motion nothing moves at all.
+- **The hero says "I".** Each card is the hero's own line ("I dropped the pebbles into the pot, one by one"), as in the full telling. The idea came from twok211, another entrant, during the Day 4 swap.
+- **Code keeps it right.** The hero is in every card. Things stay put while the story stays in one place, so the pebbles fall into the pot from the card before. A ⛈️ becomes the storm, not an object, and a fish lives under the water, not on the waves. An unreadable scene is dropped, never the kit. A kit made before scenes existed reads each scene from its card's sentence ("thirsty" makes it hot), so old shelves get pictures too.
+- **An older reader** hears the whole telling at once. One scene above the text moves on through the story's moments as the hero's voice does.
 
 ## Made for a first try
 
@@ -112,9 +127,9 @@ The book and the child don't need to match, and the story's language can change 
 
 | Suite | What it checks | Result |
 |---|---|---|
-| Unit (372) | Sarvam mocked: the voice buddy (shelf summary, signed-URL proxy, daily limits), retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies, when the wait hint may play | ✅ all pass |
-| Live Sarvam (46) | Real scans, kits in Marathi and Tamil, a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate, Gemma 4 with and without a picture, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
-| End to end (46) | Chrome on a production build: full flow, five ways to hear, the voice buddy against a faked Sarvam socket, a grown-up recording their voice through a fake microphone, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, errors, voice teach-back with Dictate up and down, and the first-try fixes: the button on screen on a phone and a laptop, the step line, the spoken hint, the story map, and the link preview | ✅ all pass |
+| Unit (404) | Sarvam mocked: every scene (800 place × time × weather combinations drawn twice, the same each time), reading a scene from 105B's words or a card's sentence, the voice buddy (shelf summary, signed-URL proxy, daily limits), retries, Document AI parsing, JSON repair, schema and script checks, every endpoint, recording, Dictate and its Saaras fallback, picture questions, the grown-up's voice, retelling checks, books and backup, every translated string (placeholders, script, no "heroine"), readable colours in both skies, when the wait hint may play | ✅ all pass |
+| Live Sarvam (46) | Real scans, kits in Marathi and Tamil (with a scene and a first-person line on every card), a book's second page, all 22 voices with their pitch, spoken retellings in 3 languages, Dictate, Gemma 4 with and without a picture, a cloned voice reading Marathi, Prism on 4 retellings, translation | ✅ all pass |
+| End to end (49) | Chrome on a production build: full flow, scene cards (105B's scenes, a kit made before scenes, an older reader's scene following the voice), five ways to hear, the voice buddy against a faked Sarvam socket, a grown-up recording their voice through a fake microphone, books, the app in Marathi and Hindi, grown-ups' area, backup, both skies, errors, voice teach-back with Dictate up and down, and the first-try fixes: the button on screen on a phone and a laptop, the step line, the spoken hint, the story map, and the link preview | ✅ all pass |
 | Live end to end | The whole flow on the deployed site with real audio: scan → Marathi kit → voice → spoken retelling → Prism | ✅ 36 s |
 | Live voice buddy | A real Voice Agents chat: Meera (Marathi) picks "Quiz me", answers out loud through a fake microphone, and the buddy replies in Marathi with a question from her shelf | ✅ 14 s |
 
@@ -139,6 +154,8 @@ Tests: `npm test` (free), `npm run test:e2e` (free), `npm run test:live` and `np
 src/app/api/        scan, picture, page-kit, speak, speak-as (a grown-up's voice), transcribe, dictate, check-retelling, translate, buddy
 src/lib/sarvam/     Sarvam client (timeouts, retries, call trace), Document AI, Token Factory (vision), 105B, Bulbul, voice cloning (Content Studio), Saaras, Dictate, Prism, Translate
 src/lib/pagekit/    story kit schema, prompt, repairs and language checks
+src/lib/scene/      a card's scene: what 105B may say, reading it, light and colour for each time and weather
+src/components/scene/  drawing it: sky, 25 places, weather, characters and things, effects, mood
 src/lib/teachback/  the retelling check (Prism questions and cut-offs)
 src/lib/client/     on the phone: profiles, shelf, books, backup, settings, the sky, the wait hint, the story map
 src/lib/i18n/       the app's words: English, 10 translations, hand fixes, glossary
@@ -150,4 +167,4 @@ tests/              unit, live and end-to-end tests
 
 ## Coming next
 
-Pictures that bring each story to life, and a sample story to try the app without a book.
+A sample story to try the app without a book.
