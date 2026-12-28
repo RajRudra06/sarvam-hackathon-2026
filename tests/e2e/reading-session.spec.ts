@@ -727,6 +727,7 @@ test("a child without a mic can type the retelling instead", async ({ page }) =>
   await snapAndConfirm(page);
   await throughStory(page);
   await throughPlayAndQuiz(page);
+  await expect(page.getByTestId("where")).toHaveText("Teach · the last step");
   await page.getByRole("button", { name: /Teach my family/ }).click();
   await page.getByRole("button", { name: "Type it instead" }).click();
   await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
@@ -1239,6 +1240,17 @@ async function snapOnly(page: Page, name = "Asha") {
   await page.getByRole("button", { name: "Just this page" }).click();
 }
 
+/** The button is fully on screen while the page is scrolled to the top. */
+async function onScreen(page: Page, name: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThan(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+}
+
+const overflows = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 40);
+
 test("a family's first story opens on the story map, only once, and grown-ups can open it again", async ({ page }) => {
   await mockApi(page);
   await seed(page, [ASHA], ASHA.id, false);
@@ -1266,4 +1278,67 @@ test("a family's first story opens on the story map, only once, and grown-ups ca
   await expect(page.getByRole("dialog", { name: "How a story goes" })).toBeVisible();
   await page.getByTestId("story-map").getByRole("button", { name: "Close", exact: true }).click();
   await expect(map).toHaveCount(0);
+});
+
+test("on a phone, the yellow button stays on screen however long the screen is", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await mockApi(page);
+  await open(page);
+
+  // First setup: the home-language list runs past the bottom, and Next is still there.
+  await page.getByPlaceholder("Aarav").fill("Asha");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("radiogroup", { name: "Home language" })).toBeVisible();
+  expect(await overflows(page)).toBe(true);
+  await onScreen(page, "Next");
+  await page.getByRole("radiogroup", { name: "Home language" }).getByRole("radio", { name: "हिन्दी" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("radio", { name: "10", exact: true }).click(); // an older reader: the story opens on a long explanation
+  await page.getByRole("button", { name: "Start reading" }).click();
+
+  // Two photos push "Read these 2 pages" past the camera view, and it stays on screen.
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles([PAGE_PHOTO, PAGE_PHOTO]);
+  expect(await overflows(page)).toBe(true);
+  await onScreen(page, "Read these 2 pages");
+  await page.getByRole("button", { name: "Read these 2 pages" }).click();
+  await onScreen(page, "Yes, tell Asha the story");
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  await page.getByRole("button", { name: "Let's start" }).click();
+
+  // The explanation and the hero's questions run past the bottom; "New words" doesn't.
+  await expect(page.getByRole("radio", { name: /explains the page/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("where")).toHaveText("Story · next: Play");
+  expect(await overflows(page)).toBe(true);
+  await onScreen(page, "New words");
+});
+
+test("waiting on a step: after 8 quiet seconds the yellow button glows and a hint says to tap it, in the story's language", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  const hints: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/hint/")) hints.push(new URL(r.url()).pathname); });
+  await snapAndConfirm(page);
+  // Nobody taps after the hello: the hint comes, in Hindi (the story's language), and the button glows.
+  await expect(page.getByTestId("wait-hint")).toHaveText("Tap the yellow button to go on.", { timeout: 15_000 });
+  expect(hints).toEqual(["/hint/hi-IN.mp3"]);
+  await expect(page.locator("main[data-waiting]")).toHaveCount(1);
+  // A tap ends it.
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await expect(page.getByTestId("wait-hint")).toHaveCount(0);
+  await expect(page.locator("main[data-waiting]")).toHaveCount(0);
+
+  // A quiz question waits for an answer, not the yellow button: no hint, however long the wait.
+  for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "New words" }).click();
+  await page.getByRole("button", { name: "Next: spot the mix-up" }).click();
+  await page.getByRole("button", { name: /That's wrong!/ }).click();
+  await page.getByRole("button", { name: "Quiz time" }).click();
+  await page.getByRole("button", { name: "Easy", exact: true }).click();
+  const before = hints.length;
+  await page.waitForTimeout(10_000);
+  expect(hints).toHaveLength(before);
+  await expect(page.getByTestId("wait-hint")).toHaveCount(0);
 });
