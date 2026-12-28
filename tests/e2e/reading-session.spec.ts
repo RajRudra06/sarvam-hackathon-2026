@@ -1356,3 +1356,20 @@ test("on a laptop (1366×768), the story card's yellow button stays on screen to
   await page.getByRole("radio", { name: /explains the page/ }).click();
   await onScreen(page, "New words");
 });
+
+test("a link to the app unfurls into a card with the landing page (Discord, X, WhatsApp)", async ({ page, request }) => {
+  await page.goto("/");
+  const meta = (p: string) => page.locator(`meta[property="${p}"], meta[name="${p}"]`).first().getAttribute("content");
+  expect(await meta("og:title")).toBe("Kahani Saathi: the story's hero tells it in your language");
+  expect(await meta("og:description")).toContain("Snap a page of your child's book");
+  expect(await meta("twitter:card")).toBe("summary_large_image");
+  for (const tag of ["og:image", "twitter:image"]) {
+    const url = await meta(tag);
+    expect(url).toMatch(/^https:\/\/kahani-saathi-liard\.vercel\.app\//); // absolute, on the live address
+    const local = await request.get(new URL(url!).pathname + new URL(url!).search);
+    expect(local.status()).toBe(200);
+    expect(local.headers()["content-type"]).toBe("image/jpeg");
+  }
+  expect(await meta("og:image:width")).toBe("1200");
+  expect(await meta("og:image:height")).toBe("630");
+});
