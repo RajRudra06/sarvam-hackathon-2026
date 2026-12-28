@@ -6,6 +6,7 @@ import { H, NO_WEATHER, W, lighting } from "@/lib/scene/paint";
 import { Sky } from "./Sky";
 import { Weather } from "./Weather";
 import { Land } from "./land/Land";
+import { OPENINGS } from "./land/inside";
 import "./scene.css";
 
 /**
@@ -37,7 +38,13 @@ export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec
         <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
       <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
-        {!NO_WEATHER.has(scene.place) && <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />}
+        {/* Inside a home or a cave, the weather only shows through the window or the mouth. */}
+        {OPENINGS[scene.place] && <clipPath id={`${id}-open`}><path d={OPENINGS[scene.place]} /></clipPath>}
+        {!NO_WEATHER.has(scene.place) && (
+          <g clipPath={OPENINGS[scene.place] ? `url(#${id}-open)` : undefined}>
+            <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />
+          </g>
+        )}
       </svg>
     </div>
   );

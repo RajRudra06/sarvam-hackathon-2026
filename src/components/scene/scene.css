@@ -66,3 +66,12 @@
 .sc-lane { animation: sc-lane 1.2s linear infinite; }
 @keyframes sc-lane { to { stroke-dashoffset: -22; } }
 .sc-road { animation: sc-lane 1.6s linear infinite; }
+.sc-curtain { animation: sc-curtain 4.5s ease-in-out infinite; }
+@keyframes sc-curtain { 50% { transform: rotate(2deg); } }
+.sc-glow { opacity: 0.22; animation: sc-glow 2.8s ease-in-out infinite; }
+@keyframes sc-glow { 50% { opacity: 0.32; } }
+.sc-float-slow { animation: sc-float-slow 14s ease-in-out infinite alternate; }
+.sc-delay { animation-delay: -7s; }
+@keyframes sc-float-slow { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+.sc-shoot { opacity: 0; animation: sc-shoot 7s ease-out infinite; }
+@keyframes sc-shoot { 0%, 80% { opacity: 0; transform: translate(0, 0); } 82% { opacity: 1; } 92% { opacity: 0; transform: translate(-120px, 40px); } 100% { opacity: 0; } }

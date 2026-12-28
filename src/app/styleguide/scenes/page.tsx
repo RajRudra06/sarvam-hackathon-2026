@@ -14,6 +14,9 @@ const STORIES: { title: string; seed: string; raw: unknown }[] = [
   { title: "A storm at night", seed: "storm", raw: { place: "village", time: "night", weather: "storm", mood: "tense", cast: [{ name: "Fox", action: "run", at: "right" }], props: [] } },
   { title: "The fox and the grapes", seed: "fox", raw: { place: "garden", time: "evening", weather: "clear", mood: "calm", cast: [{ name: "Fox", action: "jump", at: "left" }], props: [{ emoji: "🍇", motion: "sway", at: "right", size: "medium", count: 3 }], effects: ["butterflies"] } },
   { title: "Under the sea", seed: "sea", raw: { place: "underwater", time: "day", weather: "clear", mood: "magic", cast: [{ name: "Fish", action: "swim", at: "center" }], props: [{ emoji: "🐚", motion: "still", at: "left", size: "small" }], effects: ["bubbles"] } },
+  { title: "Rain at the window, at night", seed: "home-rain", raw: { place: "home", time: "night", weather: "storm", mood: "calm", cast: [{ name: "Goat", action: "sleep", at: "center" }], props: [{ emoji: "🪔", motion: "still", at: "left", size: "small" }] } },
+  { title: "Into the cave at dusk", seed: "cave", raw: { place: "cave", time: "evening", weather: "wind", mood: "tense", cast: [{ name: "Fox", action: "look", at: "center" }], props: [] } },
+  { title: "Up above the clouds", seed: "sky", raw: { place: "sky", time: "dawn", weather: "clear", mood: "happy", cast: [{ name: "Crow", action: "fly", at: "center" }], props: [], effects: ["birds"] } },
   { title: "Snow on the mountain", seed: "snow", raw: { place: "mountain", time: "dawn", weather: "snow", mood: "calm", cast: [{ name: "Goat", action: "walk", at: "left" }], props: [] } },
 ];
 const NAMES = ["Crow", "Fox", "Fish", "Goat"];
