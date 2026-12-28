@@ -79,8 +79,14 @@ export type Scene = z.infer<typeof SceneSchema>;
 
 const key = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ") : "");
 
-/** Words the model may use for each place, checked in order (the first match wins). */
-const PLACE_WORDS: [RegExp, Place][] = [
+/**
+ * Words for each place, checked in order (the first match wins). Each word must start a word ("garden" is
+ * not a "den", "away" is not a "way"), so the same lists read a whole sentence as well as the model's
+ * one-word answers.
+ */
+const startsWord = <T>(list: [RegExp, T][]): [RegExp, T][] => list.map(([re, v]) => [new RegExp(`\\b(?:${re.source})`), v]);
+
+const PLACE_WORDS: [RegExp, Place][] = startsWord([
   [/under ?water|under the sea|ocean floor|seabed|coral/, "underwater"],
   [/outer space|space|planet|galaxy|stars? sky|moon surface/, "space"],
   [/snow|ice|arctic|polar|winter land|glacier/, "snowland"],
@@ -88,7 +94,7 @@ const PLACE_WORDS: [RegExp, Place][] = [
   [/beach|shore|seaside|coast|sand bank/, "beach"],
   [/sea|ocean|boat|ship|waves/, "sea"],
   [/river|stream|canal|bank|bridge/, "river"],
-  [/well/, "well"],
+  [/(?:a|the|into|in|of|from|old|deep|village) well\b/, "well"],
   [/jungle|rainforest/, "jungle"],
   [/forest|wood|tree|grove/, "forest"],
   [/desert|sand|dune|camel/, "desert"],
@@ -106,47 +112,66 @@ const PLACE_WORDS: [RegExp, Place][] = [
   [/field|meadow|grass|crop|paddy|plain/, "field"],
   [/village|gaon|courtyard/, "village"],
   [/sky|air|cloud|flying/, "sky"],
-];
+]);
 
-const TIME_WORDS: [RegExp, Time][] = [
+const TIME_WORDS: [RegExp, Time][] = startsWord([
   [/night|midnight|dark|moon/, "night"],
   [/evening|dusk|sunset|twilight/, "evening"],
   [/dawn|sunrise|early morning|daybreak/, "dawn"],
   [/day|morning|noon|afternoon|sun/, "day"],
-];
+]);
 
-const WEATHER_WORDS: [RegExp, Weather][] = [
+const WEATHER_WORDS: [RegExp, Weather][] = startsWord([
   [/storm|thunder|lightning|heavy rain|downpour|cyclone|monsoon storm/, "storm"],
-  [/rain|drizzle|shower|monsoon|wet/, "rain"],
+  [/rain(?!bow)|drizzle|shower|monsoon|wet/, "rain"],
   [/snow|blizzard|frost|hail/, "snow"],
-  [/wind|breeze|gust|blow|tornado/, "wind"],
+  [/wind|breeze|gust|blow|blew|tornado/, "wind"],
   [/fog|mist|haze|smoke/, "fog"],
   [/hot|heat|summer|drought|scorch|thirst|dry/, "hot"],
   [/cloud|overcast|grey|gray/, "cloudy"],
   [/clear|sunny|fine|calm|bright/, "clear"],
-];
+]);
 
-const MOOD_WORDS: [RegExp, Mood][] = [
+const MOOD_WORDS: [RegExp, Mood][] = startsWord([
   [/magic|wonder|dream|fairy|enchant|mystic/, "magic"],
   [/tense|scared|fear|danger|worry|anxious|scary|angry|trouble|exciting/, "tense"],
   [/sad|lonely|tired|hungry|thirsty|cry|upset|gloomy/, "sad"],
   [/happy|joy|glad|cheer|fun|proud|excited|celebrat/, "happy"],
   [/calm|peace|quiet|gentle|neutral|curious/, "calm"],
-];
+]);
 
-const MOTION_WORDS: [RegExp, Motion][] = [
+const MOTION_WORDS: [RegExp, Motion][] = startsWord([
   [/drop|dropping|put in|into/, "drop"], [/fall|falling|tumble/, "fall"], [/rise|rising|up|climb/, "rise"],
   [/fly|flying|soar/, "fly"], [/run|race|roll/, "run"], [/grow|bigger|swell/, "grow"], [/shake|shiver|tremble/, "shake"],
   [/spin|turn|twirl/, "spin"], [/bounce|hop/, "bounce"], [/float|drift|swim/, "float"], [/sway|wave|blow/, "sway"],
   [/bob|wobble/, "bob"],
-];
+]);
 
-const ACTION_WORDS: [RegExp, Action][] = [
+const ACTION_WORDS: [RegExp, Action][] = startsWord([
   [/sleep|rest|nap/, "sleep"], [/swim/, "swim"], [/\bfl(y|ies|ying|ew)\b/, "fly"], [/\brun|chas|rush|race|flee/, "run"],
   [/jump|hop|leap/, "jump"], [/walk|\bgo|\bcom(e|ing)\b|search|wander/, "walk"], [/think|plan|wonder|idea/, "think"],
   [/happy|smil|laugh|danc|celebrat|drink/, "happy"], [/\bsad|cry|tired|thirst|hungry/, "sad"],
-  [/talk|\bsa(y|ys|id)\b|\bask|\btell|\bcall|\bsing|speak/, "talk"], [/look|\bsee|watch|spot|\bfind|notice/, "look"],
-];
+  [/talk|\bsa(y|ys|id)\b|\bask|\btell|\bcall|\bsing|speak/, "talk"], [/look|\bsee|\bsaw\b|watch|spot|\bf(i|ou)nd|notice/, "look"],
+]);
+
+/** The first of `words` found in a sentence, or undefined. */
+function find<T>(text: string, words: [RegExp, T][]): T | undefined {
+  for (const [re, value] of words) if (re.test(text)) return value;
+  return undefined;
+}
+
+/**
+ * What one plain English sentence of the story says about its scene, for kits made before 105B wrote
+ * scenes: "The crow dropped pebbles into the pitcher on a hot day" gives weather hot, time day, motion drop.
+ * Only what the sentence names; the caller carries the rest over from the card before.
+ */
+export function readSentence(text: string): { place?: Place; time?: Time; weather?: Weather; mood?: Mood; action?: Action; motion?: Motion } {
+  const k = key(text);
+  return {
+    place: find(k, PLACE_WORDS), time: find(k, TIME_WORDS), weather: find(k, WEATHER_WORDS),
+    mood: find(k, MOOD_WORDS), action: find(k, ACTION_WORDS), motion: find(k, MOTION_WORDS),
+  };
+}
 
 function pick<T extends string>(raw: unknown, allowed: readonly T[], words: [RegExp, T][], fallback: T): T {
   const k = key(raw);

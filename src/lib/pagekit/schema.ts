@@ -6,6 +6,7 @@
  * the child's (home) language, including `events[].askBackHome`.
  */
 import { z } from "zod";
+import { SceneSchema } from "@/lib/scene/spec";
 
 export const CharacterSchema = z.object({
   name: z.string().min(1),
@@ -32,6 +33,14 @@ export const EventSchema = z.object({
    * Optional only so kits saved before 26 Dec still load; new kits must have it (language-check.ts).
    */
   askBackHome: z.string().min(3).optional(),
+  /**
+   * The hero's own line for this card, in the first person, in the child's language ("I was so thirsty…"),
+   * so the hero tells the cards as "I" the way they tell the whole story. Kits before 28 Dec have none
+   * and show `childText`.
+   */
+  says: z.string().min(1).optional(),
+  /** What this moment looks like, drawn by the app (src/components/scene/). Kits before 28 Dec have none. */
+  scene: SceneSchema.optional(),
 });
 
 export const HardWordSchema = z.object({
@@ -95,4 +104,7 @@ export const PageKitSchema = z
 
 export type PageKit = z.infer<typeof PageKitSchema>;
 export type StoryEvent = z.infer<typeof EventSchema>;
+
+/** What a story card says: the hero's own first-person line where the kit has one. */
+export const cardLine = (e: StoryEvent): string => e.says ?? e.childText;
 export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
