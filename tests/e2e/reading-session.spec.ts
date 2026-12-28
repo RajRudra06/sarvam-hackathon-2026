@@ -460,11 +460,11 @@ test("the voice buddy: the child's own animal, from home; says so kindly when it
   const buddy = await mockBuddy(page, { ready: false });
   await seed(page);
   await open(page);
-  // An empty shelf: the buddy says to read a page first, and offers only what needs no story.
+  // An empty shelf: the buddy says to read a page first; its five choices are all on the card.
   const card = page.getByTestId("buddy-card");
   await expect(card.getByTestId("buddy-says")).toContainText("Read a page with a grown-up, and I'll remember it.");
   await expect(card.getByTestId("buddy-knows")).toHaveCount(0);
-  await expect(card.getByRole("button", { name: /Quiz me/ })).toHaveCount(0);
+  await expect(card.getByRole("group").getByRole("button")).toHaveText([/Let's just talk/, /Quiz me/, /Read me a page/, /Spelling game/, /The story so far/]);
   await card.getByRole("button", { name: /Let's just talk/ }).click();
   const sheet = page.getByTestId("buddy");
   await expect(sheet.getByRole("status").filter({ hasText: "I'm still getting ready! Ask a grown-up to set me up." })).toBeVisible();
@@ -532,6 +532,18 @@ test("the voice buddy: each fox on home alive its own way; on a phone, the corne
   // A wide screen never shows it: the card is right there.
   await page.setViewportSize({ width: 1366, height: 768 });
   await expect(page.getByTestId("talk-to-buddy")).toBeHidden();
+});
+
+test("the voice buddy: tapping the animal on its card opens all five choices, as 'Talk with me!' did", async ({ page }) => {
+  await mockApi(page);
+  const buddy = await mockBuddy(page);
+  await seed(page);
+  await open(page);
+  await page.getByTestId("buddy-card-animal").click();
+  const sheet = page.getByTestId("buddy");
+  await expect(sheet.getByRole("group").getByRole("button")).toHaveText([/Let's just talk/, /Quiz me/, /Read me a page/, /Spelling game/, /The story so far/]);
+  await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 5");
+  expect(buddy.urlCalls).toBe(0); // nothing starts until the child picks
 });
 
 test("on a laptop, the sidebar's shelf button scrolls home down to the shelf", async ({ page }) => {

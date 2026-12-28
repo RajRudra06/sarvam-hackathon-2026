@@ -75,16 +75,15 @@ const SHOWN = 4;
 /**
  * The voice buddy on home, where a family can't miss it: the child's animal, alive, writing out what it
  * could do with them from what it really knows of their shelf, the stories it knows, and a button for
- * each thing it does. A small "Talk with me!" in the corner didn't say that it knows every book and page
+ * each of the five things it does (the same five its window always offered). A small "Talk with me!" in the corner didn't say that it knows every book and page
  * and can quiz, read and play (Rudra, 28 Dec).
  */
-export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onStart: (start: BuddyStart) => void }) {
+export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onStart: (start?: BuddyStart) => void }) {
   const t = useT();
   const still = useReducedMotion();
   const lines = useMemo(() => buddyLines(shelf, books, t), [shelf, books, t]);
   const known = useMemo(() => knownStories(shelf, books), [shelf, books]);
   const language = SPOKEN_LANGUAGES.find((l) => l.code === profile.language)?.native ?? profile.language;
-  const choices = CHOICES.filter((c) => (c.start === "so_far" ? books.length > 0 : shelf.length > 0) || c.start === "spell");
 
   // The bubble writes each line letter by letter, holds it, then moves on to the next.
   const [line, setLine] = useState(0);
@@ -109,7 +108,10 @@ export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile
       {/* Phones: the animal beside the title, then the note and the bubble across the card. Wider: the
           animal on the left, everything else beside it. */}
       <div className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 sm:items-start sm:gap-x-6">
-        <div className="shrink-0 sm:row-span-3 sm:pt-1"><AliveSticker emoji={profile.avatar} size={104} talking={writing} testId="buddy-animal" /></div>
+        {/* Tapping the animal opens the buddy with all its choices, as "Talk with me!" always did. */}
+        <button type="button" className="shrink-0 rounded-full transition-transform hover:scale-105 active:scale-95 sm:row-span-3 sm:mt-1" onClick={() => onStart()} aria-label={t("buddy.talk")} title={t("buddy.talk")} data-testid="buddy-card-animal">
+          <AliveSticker emoji={profile.avatar} size={104} talking={writing} testId="buddy-animal" />
+        </button>
         <h2 id="buddy-card-title" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-extrabold sm:text-3xl">
           {t("home.buddyTitle")}
           <span className="inline-flex items-center gap-1 rounded-full bg-rose/20 px-2.5 py-0.5 text-sm font-bold text-ink"><Mic size={14} strokeWidth={2.6} aria-hidden /> {t("home.buddyAloud")}</span>
@@ -138,10 +140,11 @@ export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile
         </div>
       )}
 
-      <div className="relative mt-5 flex flex-wrap gap-3" role="group" aria-label={t("buddy.choose")}>
-        <button className="btn btn-small btn-rose" onClick={() => onStart("chat")} data-testid="buddy-start-chat"><Mic size={20} strokeWidth={2.6} aria-hidden /> {t("buddy.chat")}</button>
-        {choices.map(({ start, emoji, label }) => (
-          <button key={start} className="btn btn-small btn-ghost" onClick={() => onStart(start)} data-testid={`buddy-start-${start}`}><span aria-hidden>{emoji}</span> {t(label)}</button>
+      {/* Five choices in a tidy grid: on a phone, "just talk" across the card and the rest in pairs. */}
+      <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label={t("buddy.choose")}>
+        <button className="btn btn-small btn-rose col-span-2 w-full sm:col-span-1" onClick={() => onStart("chat")} data-testid="buddy-start-chat"><Mic size={20} strokeWidth={2.6} aria-hidden /> {t("buddy.chat")}</button>
+        {CHOICES.map(({ start, emoji, label }) => (
+          <button key={start} className="btn btn-small btn-ghost w-full" onClick={() => onStart(start)} data-testid={`buddy-start-${start}`}><span aria-hidden>{emoji}</span> {t(label)}</button>
         ))}
       </div>
     </section>
