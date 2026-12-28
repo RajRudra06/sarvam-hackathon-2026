@@ -8,6 +8,7 @@ import { Weather } from "./Weather";
 import { Land } from "./land/Land";
 import { OPENINGS } from "./land/inside";
 import { Things } from "./Things";
+import { Effects } from "./Effects";
 import "./scene.css";
 
 /**
@@ -43,11 +44,15 @@ export function Scene({ scene, seed, characters = [], className = "", label }: {
       {/* Back: sky and land. Middle: who and what is there. Front: weather, over everyone. */}
       <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Sky id={id} lit={lit} seed={seed} />
+        <Effects effects={scene.effects} seed={seed} layer="back" />
         <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
       <Things scene={scene} seed={seed} characters={characters} />
+      {/* The mood colours the light: a dark edge when tense, cooler and greyer when sad, a glow for magic. */}
+      {scene.mood !== "calm" && <div className={`sc-mood sc-mood-${scene.mood}`} aria-hidden />}
       <svg className="pointer-events-none absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         {/* Inside a home or a cave, the weather only shows through the window or the mouth. */}
+        <Effects effects={scene.effects} seed={seed} layer="front" />
         {OPENINGS[scene.place] && <clipPath id={`${id}-open`}><path d={OPENINGS[scene.place]} /></clipPath>}
         {!NO_WEATHER.has(scene.place) && (
           <g clipPath={OPENINGS[scene.place] ? `url(#${id}-open)` : undefined}>

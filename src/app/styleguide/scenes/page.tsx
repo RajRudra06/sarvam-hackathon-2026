@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Scene } from "@/components/scene/Scene";
-import { normalizeScene, PLACES, TIMES, WEATHERS, type Scene as SceneSpec } from "@/lib/scene/spec";
+import { EFFECTS, MOODS, normalizeScene, PLACES, TIMES, WEATHERS, type Effect, type Place, type Scene as SceneSpec } from "@/lib/scene/spec";
+
+const EFFECT_PLACE: Partial<Record<Effect, Place>> = { bubbles: "underwater", splash: "river", petals: "garden", butterflies: "garden", dust: "road", leaves: "forest", fireflies: "forest" };
 
 /**
  * Every kind of scene on one page, to check how the living story cards look. Not linked from the app.
@@ -39,6 +41,18 @@ export default function Scenes() {
             <figure key={s.seed} className="space-y-1">
               <Scene scene={normalizeScene(s.raw, NAMES)!} seed={s.seed} characters={CHARACTERS} className="rounded-2xl" />
               <figcaption className="text-sm text-muted">{s.title}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold">Effects and moods</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="effects-grid">
+          {EFFECTS.map((e, i) => (
+            <figure key={e} className="space-y-1">
+              <Scene scene={normalizeScene({ place: EFFECT_PLACE[e] ?? "field", time: e === "fireflies" ? "night" : "day", weather: "clear", effects: [e], mood: MOODS[i % MOODS.length] }, NAMES)!} seed={e} className="rounded-xl" />
+              <figcaption className="text-xs text-muted">{e} · {MOODS[i % MOODS.length]}</figcaption>
             </figure>
           ))}
         </div>

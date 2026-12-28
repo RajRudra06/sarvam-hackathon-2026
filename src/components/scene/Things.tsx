@@ -14,7 +14,7 @@ import { r2, rng } from "@/lib/scene/paint";
 
 /** Where feet touch the ground in each place (0 = top, 1 = bottom). */
 const GROUND: Partial<Record<Place, number>> = {
-  sky: 0.62, sea: 0.8, underwater: 0.74, home: 0.92, cave: 0.93, space: 0.93, beach: 0.9, pond: 0.9, river: 0.9,
+  sky: 0.8, sea: 0.8, underwater: 0.74, home: 0.92, cave: 0.93, space: 0.93, beach: 0.9, pond: 0.9, river: 0.9,
 };
 const X = { left: 0.22, center: 0.5, right: 0.78 } as const;
 const PROP_SIZE = { small: 0.09, medium: 0.14, big: 0.2 } as const;
