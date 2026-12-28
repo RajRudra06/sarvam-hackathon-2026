@@ -61,3 +61,8 @@
 @keyframes sc-ray { 50% { opacity: 0.3; } }
 .sc-weed { animation: sc-weed 4s ease-in-out infinite; }
 @keyframes sc-weed { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.sc-flag { transform-box: fill-box; transform-origin: 0% 50%; animation: sc-flag 1.4s ease-in-out infinite; }
+@keyframes sc-flag { 50% { transform: skewY(-12deg) scaleX(0.85); } }
+.sc-lane { animation: sc-lane 1.2s linear infinite; }
+@keyframes sc-lane { to { stroke-dashoffset: -22; } }
+.sc-road { animation: sc-lane 1.6s linear infinite; }
