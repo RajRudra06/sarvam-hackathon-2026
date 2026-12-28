@@ -28,6 +28,7 @@ test("@live photo of the crow page → real scan → Marathi story → spoken re
   await page.addInitScript((profile) => {
     localStorage.setItem("kahani-saathi:profiles", JSON.stringify([profile]));
     localStorage.setItem("kahani-saathi:active-profile", profile.id);
+    localStorage.setItem("kahani-saathi:story-map-seen", "1");
   }, MEERA);
   await page.goto("/read");
   await expect(page.locator("[data-ready]")).toBeAttached();

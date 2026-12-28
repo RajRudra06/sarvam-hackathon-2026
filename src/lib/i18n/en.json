@@ -224,6 +224,16 @@
   "story.whereNext": "{step} · next: {next}",
   "story.whereLast": "{step} · the last step",
   "story.hint": "Tap the yellow button to go on.",
+  "map.title": "How a story goes",
+  "map.Meet": "Say hello to the story's hero.",
+  "map.Story": "Hear the page your way, in 5 ways, then learn its new words.",
+  "map.Play": "Catch the mix-up: the hero gets something wrong on purpose.",
+  "map.Quiz": "A few quick questions about the page.",
+  "map.Teach": "Tell the story back. The app listens and ticks each part you told.",
+  "map.yellow": "The yellow button at the bottom always takes you to the next step.",
+  "map.start": "Let's start",
+  "map.show": "Show the story map",
+  "map.note": "The five steps of every story. It shows once, before the first story.",
 
   "meet.tellMe": "Tell me the story",
 

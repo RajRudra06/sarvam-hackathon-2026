@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Download, Info, Languages, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { Download, Info, Languages, Map, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { SkySwitch, type useSky } from "@/components/ui/SkySwitch";
 import { Sticker } from "@/components/ui/Sticker";
 import type { Profile } from "@/lib/client/profiles";
@@ -10,6 +10,7 @@ import { SPOKEN_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { HoldToOpen } from "./HoldToOpen";
 import { GrownUpVoiceSection } from "./GrownUpVoiceSection";
+import { StoryMap } from "@/components/story/StoryMap";
 import { useT } from "@/lib/i18n";
 
 const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === code)?.native ?? code;
@@ -46,6 +47,7 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
   const [confirming, setConfirming] = useState<Profile | null>(null);
   const [startingOver, setStartingOver] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   return (
@@ -106,6 +108,23 @@ export function ParentArea({ profiles, storyCounts, unlocked, onUnlock, onClose,
             </div>
             <button className="chip" onClick={onAppLanguage} data-testid="app-language"><span lang={htmlLang(appLanguage)}>{nativeName(appLanguage)}</span></button>
           </section>
+
+          <section className="panel flex flex-wrap items-center gap-4 p-5" aria-labelledby="map-heading">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lamp text-on-lamp"><Map size={24} aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <h2 id="map-heading" className="text-xl font-extrabold">{t("map.title")}</h2>
+              <p className="text-sm text-muted">{t("map.note")}</p>
+            </div>
+            <button className="btn btn-small btn-ghost" onClick={() => setShowMap(true)}>{t("map.show")}</button>
+          </section>
+          {showMap && (
+            // The same card a family sees before their first story, over the Grown-ups area.
+            <div className="fixed inset-0 z-40 overflow-y-auto bg-gradient-to-b from-night to-dusk" role="dialog" aria-modal="true" aria-labelledby="story-map-title">
+              <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 py-6">
+                <StoryMap onStart={() => setShowMap(false)} startLabel={t("common.close")} />
+              </div>
+            </div>
+          )}
 
           <section className="panel space-y-3 p-5" aria-labelledby="look-heading">
             <h2 id="look-heading" className="text-xl font-extrabold">{t("parent.look")}</h2>

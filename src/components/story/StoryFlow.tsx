@@ -16,6 +16,8 @@ import { QuizStep } from "./QuizStep";
 import { TeachStep } from "./TeachStep";
 import { DoneStep } from "./DoneStep";
 import { WaitHint } from "./WaitHint";
+import { StoryMap } from "./StoryMap";
+import { markStoryMapSeen, storyMapSeen } from "@/lib/client/story-map";
 import { useWaitHint } from "@/lib/client/wait-hint";
 import { useT, type MsgKey } from "@/lib/i18n";
 
@@ -49,7 +51,9 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
   const props = { kit, host, language, lang, voice, childName, older, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => go(step + 1) };
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
   // A family that waits on a step hears what to do next, and the yellow button glows (not on "Done").
-  const waiting = useWaitHint(language, step < STEPS.length);
+  // Before the very first story on this phone: the five steps, once.
+  const [mapOpen, setMapOpen] = useState(() => !storyMapSeen());
+  const waiting = useWaitHint(language, step < STEPS.length && !mapOpen);
 
   return (
     // Phones: the step fills the screen. Large screens: a storybook card, centred on the sky.
@@ -62,6 +66,9 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
         <button className="chip" onClick={onLanguage} aria-label={t("common.languageChange", { language: native })}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
       </header>
 
+      {mapOpen ? (
+        <StoryMap onStart={() => { markStoryMapSeen(); setMapOpen(false); }} />
+      ) : (
       <AnimatePresence mode="wait">
         {/* A new language remakes the step (fresh text and voices) but keeps the child on it. */}
         <motion.div key={`${step}-${language}`} className="flex flex-1 flex-col" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
@@ -73,6 +80,7 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
           {step >= 5 && <DoneStep {...props} onNext={onNextPage} onShelf={onExit} taught={entry.taught} quiz={entry.quiz} />}
         </motion.div>
       </AnimatePresence>
+      )}
       </div>
       <WaitHint show={waiting} />
     </main>

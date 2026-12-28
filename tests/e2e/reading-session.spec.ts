@@ -45,11 +45,13 @@ interface Mocks {
 }
 
 /** Children already set up on this phone (skips the first-visit questions). */
-async function seed(page: Page, profiles = [ASHA], active: string | null = profiles[0]?.id ?? null) {
-  await page.addInitScript(({ profiles, active }) => {
+/** A phone that already has these children. `mapSeen`: the story map (shown before a first story) is behind them. */
+async function seed(page: Page, profiles = [ASHA], active: string | null = profiles[0]?.id ?? null, mapSeen = true) {
+  await page.addInitScript(({ profiles, active, mapSeen }) => {
     localStorage.setItem("kahani-saathi:profiles", JSON.stringify(profiles));
     if (active) localStorage.setItem("kahani-saathi:active-profile", active);
-  }, { profiles, active });
+    if (mapSeen) localStorage.setItem("kahani-saathi:story-map-seen", "1");
+  }, { profiles, active, mapSeen });
 }
 
 /** Opens the app and waits until React has hydrated, so taps are not lost. */
@@ -1224,4 +1226,44 @@ test("younger readers keep the full flow: the hello first, then the story as tol
   await expect(page.locator("[data-step]")).toHaveAttribute("data-step", "Meet");
   await page.getByRole("button", { name: "Tell me the story" }).click();
   await expect(page.getByRole("radio", { name: /tells the story/ })).toHaveAttribute("aria-checked", "true");
+});
+
+// ---------- Checkpoint 3: a parent trying the app for the first time lost the flow on a phone ----------
+
+/** Snap, read and confirm one page, ending on whatever the story opens with. */
+async function snapOnly(page: Page, name = "Asha") {
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: `Yes, tell ${name} the story` }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+}
+
+test("a family's first story opens on the story map, only once, and grown-ups can open it again", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [ASHA], ASHA.id, false);
+  await open(page);
+  await snapOnly(page);
+  const map = page.getByTestId("story-map");
+  await expect(map.getByRole("heading", { name: "How a story goes" })).toBeVisible();
+  for (const step of ["1. Meet", "2. Story", "3. Play", "4. Quiz", "5. Teach"]) await expect(map.getByText(step, { exact: true })).toBeVisible();
+  await expect(map).toContainText("The yellow button at the bottom always takes you to the next step.");
+  await expect(page.getByTestId("greeting")).toHaveCount(0); // the hero waits for the map
+  await page.getByRole("button", { name: "Let's start" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  await expect(page.getByTestId("where")).toHaveText("Meet · next: Story");
+
+  // The next story goes straight to the hero.
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await snapOnly(page);
+  await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+  await expect(map).toHaveCount(0);
+
+  // A grown-up can show it again.
+  await page.getByRole("button", { name: "Close the story" }).click();
+  await openGrownUps(page);
+  await page.getByRole("button", { name: "Show the story map" }).click();
+  await expect(page.getByRole("dialog", { name: "How a story goes" })).toBeVisible();
+  await page.getByTestId("story-map").getByRole("button", { name: "Close", exact: true }).click();
+  await expect(map).toHaveCount(0);
 });
