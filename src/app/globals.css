@@ -147,14 +147,20 @@ html[data-theme="morning"] .moon { display: none; }
   /* A screen's main action. On phones it stays pinned to the bottom of the screen, so a long page never
      hides it (a parent trying the app for the first time couldn't find "Next" below a long story). It fades
      into the sky: the sky is a fixed layer, so the colour behind the bottom of the screen is always dusk.
-     Its parent pads 1.25rem (px-5); the bar reaches into that padding so the fade runs edge to edge. Large
-     screens keep the action at the end of the storybook card. */
+     Its parent pads 1.25rem (px-5); the bar reaches into that padding (--bar-bleed) so the fade runs edge to
+     edge. Inside a card (.action-bar-panel) it fades into the card instead. Large screens keep the action at
+     the end of the page or card. Sticky only moves within its parent, so the bar must be a child of a box
+     that runs to the bottom of the page (the screen's main column), not of a small group. */
   .action-bar {
+    --bar-bleed: 1.25rem; --bar-bg: var(--color-dusk);
     position: sticky; bottom: 0; z-index: 20;
     align-self: stretch; margin-top: auto;
-    margin-inline: -1.25rem; padding: 1.25rem 1.25rem max(1rem, env(safe-area-inset-bottom));
-    background: linear-gradient(to top, var(--color-dusk) 62%, transparent);
+    margin-inline: calc(-1 * var(--bar-bleed));
+    padding: 1.25rem var(--bar-bleed) max(1rem, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bar-bg) 62%, transparent);
   }
+  .action-bar-panel { --bar-bleed: 1.5rem; --bar-bg: var(--color-surface); }
+  @media (min-width: 40rem) { .action-bar-panel { --bar-bleed: 2rem; } }
   @media (min-width: 64rem) {
     .action-bar { position: static; margin-inline: 0; padding: 0; background: none; }
   }

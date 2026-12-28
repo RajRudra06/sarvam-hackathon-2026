@@ -83,7 +83,9 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
                     ))}
                   </div>
                 </div>
-                <button className="btn btn-wide" disabled={!draft.name.trim()} onClick={() => setStep(1)}>{t("common.next")}</button>
+                <div className="action-bar action-bar-panel">
+                  <button className="btn btn-wide" disabled={!draft.name.trim()} onClick={() => setStep(1)}>{t("common.next")}</button>
+                </div>
               </>
             )}
             {step === 1 && (
@@ -110,7 +112,9 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
                     </div>
                   </div>
                 )}
-                <button className="btn btn-wide" onClick={() => { onAppLanguage?.(appLanguage); setStep(2); }}>{t("common.next")}</button>
+                <div className="action-bar action-bar-panel">
+                  <button className="btn btn-wide" onClick={() => { onAppLanguage?.(appLanguage); setStep(2); }}>{t("common.next")}</button>
+                </div>
                 {appSheet && (
                   <LanguageSheet title={t("sheet.appLanguage")} value={appLanguage} onChoose={(code) => { setAppChoice(code); setAppSheet(false); }} onClose={() => setAppSheet(false)} />
                 )}
@@ -125,7 +129,9 @@ export function Onboarding({ onDone, onCancel, initial, onAppLanguage }: { onDon
                     <button key={a} role="radio" aria-checked={draft.age === a} onClick={() => setDraft({ ...draft, age: a })} className="chip h-16 justify-center rounded-2xl text-2xl font-extrabold">{a}</button>
                   ))}
                 </div>
-                <button className="btn btn-wide" onClick={() => onDone({ ...draft, name: draft.name.trim() })}>{editing ? t("onboard.save") : t("onboard.start")}</button>
+                <div className="action-bar action-bar-panel">
+                  <button className="btn btn-wide" onClick={() => onDone({ ...draft, name: draft.name.trim() })}>{editing ? t("onboard.save") : t("onboard.start")}</button>
+                </div>
               </>
             )}
           </motion.section>
