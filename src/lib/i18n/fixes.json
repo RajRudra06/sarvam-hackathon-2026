@@ -1,5 +1,7 @@
 {
   "hi-IN": {
+    "home.buddyAloud": "बोलकर बात करता है",
+    "home.buddyKnows": "ये कहानियाँ मुझे याद हैं",
     "common.pause": "रुको",
     "common.close": "बंद करो",
     "common.keep": "रहने दो",
@@ -234,6 +236,15 @@
     "map.start": "चलो, शुरू करते हैं"
   },
   "mr-IN": {
+    "home.buddyTitle": "तुझा गोष्टींचा मित्र",
+    "home.buddyAloud": "बोलून गप्पा मारतो",
+    "home.buddyNote": "तू वाचलेली प्रत्येक गोष्ट त्याला माहीत आहे, आणि तो तुझ्याशी {language} मध्ये गप्पा मारतो.",
+    "home.buddyKnows": "मला आठवणाऱ्या गोष्टी",
+    "home.buddyRemember.one": "मला आपली गोष्ट आठवतेय, {title}!",
+    "home.buddyRemember.other": "मला तुझ्या सगळ्या {n} गोष्टी आठवतात!",
+    "home.buddyQuiz": "मी तुझी {title} वर क्विझ घेऊ का?",
+    "home.buddyAsk": "तुझ्या गोष्टींबद्दल मला काहीही विचार!",
+    "home.buddyEmpty": "एखाद्या मोठ्या माणसासोबत एक पान वाच, मी ते लक्षात ठेवेन. मग आपण त्याबद्दल गप्पा मारू!",
     "common.listenTo": "{name}चं ऐक",
     "common.listen": "ऐक",
     "common.cantPlay": "आवाज लागला नाही. पुन्हा टॅप कर",

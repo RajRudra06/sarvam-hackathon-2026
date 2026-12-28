@@ -5,6 +5,7 @@ import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
 import { BuddyCall } from "./BuddyCall";
+import { BuddyCard } from "@/components/buddy/BuddyCard";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
 import type { Book } from "@/lib/client/books";
@@ -72,6 +73,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
           <button className="btn btn-ghost" onClick={onType}><Keyboard size={22} strokeWidth={2.4} aria-hidden /> {t("home.type")}</button>
         </div>
       </section>
+
+      {onBuddy && <BuddyCard profile={profile} shelf={shelf} books={books} onStart={() => onBuddy()} />}
 
       <GrownUpNotes profile={profile} shelf={shelf} onSeen={onNoteSeen} />
 
