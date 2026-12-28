@@ -93,7 +93,8 @@ test("@live the voice buddy: a real quiz chat in Marathi about the crow story, a
     }
   };
   page.on("websocket", (ws) => {
-    frames.push(`socket ${ws.url().replace(/([?&](sig|signature|token|key)[^=]*=)[^&]*/gi, "$1…").slice(0, 400)}`);
+    // The signed link carries its one-time call token in the path (/token/…) as well as the query: hide both.
+    frames.push(`socket ${ws.url().replace(/(\/token\/)[^/?]+/gi, "$1…").replace(/([?&](sig|signature|token|key)[^=]*=)[^&]*/gi, "$1…").slice(0, 400)}`);
     ws.on("framesent", (f) => note("→", f.payload));
     ws.on("framereceived", (f) => note("←", f.payload));
     ws.on("close", () => frames.push(`${((Date.now() - t0) / 1000).toFixed(1)}s socket closed; audio messages sent ${audio["→"]}, received ${audio["←"]}`));
