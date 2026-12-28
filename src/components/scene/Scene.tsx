@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { Scene as SceneSpec } from "@/lib/scene/spec";
+import { H, HORIZON, W, lighting } from "@/lib/scene/paint";
+import { Sky } from "./Sky";
+import "./scene.css";
+
+/**
+ * One moment of the story, drawn: the sky for its time and weather, the place, who is there and what
+ * they do, and the things it is about, all moving a little. `seed` (the card's own text) lays out the
+ * details, so two cards in the same place still differ. Paused while off screen.
+ */
+export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec; seed: string; className?: string; label?: string }) {
+  const id = `sc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const lit = useMemo(() => lighting(scene), [scene]);
+  const ref = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setPaused(!entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className={`scene ${className}`} data-paused={paused || undefined} data-testid="scene"
+      data-place={scene.place} data-time={scene.time} data-weather={scene.weather} data-mood={scene.mood}
+      role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}
+      style={{ aspectRatio: `${W} / ${H}` }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+        <Sky id={id} lit={lit} seed={seed} />
+        <rect x="0" y={HORIZON} width={W} height={H - HORIZON} fill={lit.shade("#7cc46a")} />
+      </svg>
+    </div>
+  );
+}
