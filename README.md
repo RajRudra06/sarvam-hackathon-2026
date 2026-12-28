@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
-  <a href="https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing"><b>🎬 Watch the demo (1:39)</b></a>
+  <a href="https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing"><b>🎬 Watch the demo (1:50)</b></a>
   &nbsp;·&nbsp;
   Built on 10 Sarvam AI products
   &nbsp;·&nbsp;
@@ -24,7 +24,7 @@ Everything around the story speaks the family's language too: every button and h
 
 ## See it work
 
-Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old. The [demo video](https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing) (1:39, with sound) walks through today's app. Meera's part replays this same session's real Sarvam outputs, recorded live on 25 Dec; Aarav's part uses a real story kit from 26 Dec with a sample retelling check. The child's voice in it is made with Bulbul. The last two rows were added on 26 Dec.
+Real screens from the live app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old. The [demo video](https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing) (1:50, narrated) is one live run of the 27 Dec app on a phone, recorded against the live site with real Sarvam calls, ending in a live Voice Agents chat. The child's voice in it is made with Bulbul, and the grown-up voice is the app's labelled sample voice. The last two rows were added on 26 Dec.
 
 <table>
   <tr>

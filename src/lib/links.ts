@@ -1,3 +1,6 @@
-/** The 99-second demo of the 26 Dec app, replaying real Sarvam outputs (labelled in the video). */
-export const DEMO_URL = "https://drive.google.com/file/d/1R6kdu6LMS2gkSWsx1J49YP05kyMMuUZD/view?usp=sharing";
+/**
+ * The narrated demo of the 27 Dec app (1:50): one live run on a phone against the live site, with real
+ * Sarvam calls and a live Voice Agents chat. Doubles as the tutorial video for new families.
+ */
+export const DEMO_URL = "https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing";
 export const GITHUB_URL = "https://github.com/RajRudra06/sarvam-hackathon-2026";
