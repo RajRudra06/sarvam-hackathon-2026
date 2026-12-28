@@ -144,6 +144,21 @@ html[data-theme="morning"] .moon { display: none; }
   .btn-small { min-height: 2.75rem; padding: 0 1.1rem; font-size: 1rem; border-radius: 1rem; box-shadow: 0 4px 0 var(--color-lamp-edge); }
   .btn-small.btn-ghost { box-shadow: 0 4px 0 var(--color-edge); }
 
+  /* A screen's main action. On phones it stays pinned to the bottom of the screen, so a long page never
+     hides it (a parent trying the app for the first time couldn't find "Next" below a long story). It fades
+     into the sky: the sky is a fixed layer, so the colour behind the bottom of the screen is always dusk.
+     Its parent pads 1.25rem (px-5); the bar reaches into that padding so the fade runs edge to edge. Large
+     screens keep the action at the end of the storybook card. */
+  .action-bar {
+    position: sticky; bottom: 0; z-index: 20;
+    align-self: stretch; margin-top: auto;
+    margin-inline: -1.25rem; padding: 1.25rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--color-dusk) 62%, transparent);
+  }
+  @media (min-width: 64rem) {
+    .action-bar { position: static; margin-inline: 0; padding: 0; background: none; }
+  }
+
   .link { color: var(--color-lamp-text); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
   /* A round icon button (back, close, speaker). At least 44 px. */

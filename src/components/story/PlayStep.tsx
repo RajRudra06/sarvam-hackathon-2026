@@ -30,7 +30,9 @@ export function PlayStep({ kit, host, language, lang, voice, onTrace, onNext }: 
           </p>
         </div>
       )}
-      <button className="btn btn-wide mt-auto" disabled={answer === null} onClick={onNext}>{t("play.quiz")}</button>
+      <div className="action-bar">
+        <button className="btn btn-wide" disabled={answer === null} onClick={onNext}>{t("play.quiz")}</button>
+      </div>
     </section>
   );
 }

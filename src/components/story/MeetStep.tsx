@@ -27,7 +27,9 @@ export function MeetStep({ kit, host, language, lang, voice, onTrace, onNext }: 
       </div>
       <p className="bubble story-text w-full max-w-lg text-left text-xl" lang={lang} data-testid="greeting">{kit.greeting}</p>
       <SpeakButton state={speech.state} onClick={() => speech.toggle(kit.greeting)} label={t("common.listenTo", { name: host.name })} />
-      <button className="btn btn-wide mt-auto max-w-lg" onClick={onNext}>{t("meet.tellMe")}</button>
+      <div className="action-bar">
+        <button className="btn btn-wide mx-auto flex max-w-lg" onClick={onNext}>{t("meet.tellMe")}</button>
+      </div>
     </div>
   );
 }

@@ -280,10 +280,12 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
               </div>
             )}
             {mode !== "repeat" && (
-              <button className={`btn btn-wide mt-auto${nudge ? " nudge" : ""}`} data-nudge={nudge || undefined}
-                onClick={() => { if (cardsMode && !lastCard) { line.stop(); setCard(card + 1); } else goOn(); }}>
-                {cardsMode && !lastCard ? t("common.next") : kit.hardWords.length ? t("events.newWords") : t("events.play")}
-              </button>
+              <div className="action-bar">
+                <button className={`btn btn-wide${nudge ? " nudge" : ""}`} data-nudge={nudge || undefined}
+                  onClick={() => { if (cardsMode && !lastCard) { line.stop(); setCard(card + 1); } else goOn(); }}>
+                  {cardsMode && !lastCard ? t("common.next") : kit.hardWords.length ? t("events.newWords") : t("events.play")}
+                </button>
+              </div>
             )}
           </motion.section>
         )}
@@ -300,7 +302,9 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
                 </button>
               ))}
             </div>
-            <button className="btn btn-wide mt-auto" onClick={() => { wordVoice.stop(); onNext(); }}>{t("events.play")}</button>
+            <div className="action-bar">
+              <button className="btn btn-wide" onClick={() => { wordVoice.stop(); onNext(); }}>{t("events.play")}</button>
+            </div>
           </motion.section>
         )}
       </AnimatePresence>

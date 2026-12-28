@@ -56,7 +56,7 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
         </div>
       </details>
 
-      <div className="mt-auto grid gap-3 sm:grid-cols-2">
+      <div className="action-bar grid gap-3 sm:grid-cols-2">
         <button className="btn" onClick={onNext}><Camera size={22} aria-hidden /> {t("done.nextPage")}</button>
         <button className="btn btn-ghost" onClick={onShelf}><BookOpen size={22} aria-hidden /> {t("done.shelf")}</button>
       </div>

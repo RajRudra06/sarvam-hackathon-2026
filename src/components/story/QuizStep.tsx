@@ -50,7 +50,9 @@ export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onN
         </div>
         <p className="text-4xl font-extrabold" data-testid="quiz-score">{score} / {total}</p>
         <p className="text-xl text-muted">{score === total ? t("quiz.allFirst") : score > 0 ? t("quiz.wellDone") : t("quiz.inTheEnd")}</p>
-        <button className="btn btn-wide mt-auto max-w-lg" onClick={onNext}>{t("quiz.teach")}</button>
+        <div className="action-bar">
+          <button className="btn btn-wide mx-auto flex max-w-lg" onClick={onNext}>{t("quiz.teach")}</button>
+        </div>
       </section>
     );
   }
@@ -93,7 +95,9 @@ export function QuizStep({ kit, host, language, lang, voice, older, onTrace, onN
             {!right && tries.length === 1 && <p className="hint text-lg font-bold">{t("quiz.almost")}</p>}
             {!right && tries.length >= 2 && <p className="hint text-lg font-bold">{t("quiz.answer")}</p>}
           </div>
-          <button className="btn btn-wide mt-auto" disabled={!revealed} onClick={next}>{t("common.next")}</button>
+          <div className="action-bar">
+            <button className="btn btn-wide" disabled={!revealed} onClick={next}>{t("common.next")}</button>
+          </div>
         </motion.div>
       </AnimatePresence>
     </section>

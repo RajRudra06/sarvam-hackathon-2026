@@ -171,7 +171,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
       {state.name === "typing" && (
         <div className="flex flex-1 flex-col gap-3">
           <textarea className="input story-text flex-1 text-lg" rows={6} lang={lang} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("teach.writeHere")} aria-label={t("teach.yourRetelling")} />
-          <div className="flex gap-3">
+          <div className="action-bar flex gap-3">
             <button className="btn flex-1" disabled={typed.trim().length < 5} onClick={() => void check(typed.trim(), false)}>{t("teach.finishTyping")}</button>
             <button className="btn btn-ghost" onClick={() => setState({ name: "ready" })}><Mic size={20} aria-hidden /> {t("teach.useMic")}</button>
           </div>
@@ -198,7 +198,7 @@ export function TeachStep({ kit, host, language, lang, voice, childName, onTrace
             </div>
           )}
           {typeof state.check === "object" && <Taught check={state.check} kit={kit} host={host} voice={voice} audience={audience} language={language} lang={lang} onTrace={onTrace} />}
-          <div className="mt-auto flex gap-3">
+          <div className="action-bar flex gap-3">
             {typeof state.check === "object" && <button className="btn flex-1" onClick={onNext}>{t("teach.finish")}</button>}
             <button className="btn btn-ghost" onClick={again}><RotateCcw size={20} aria-hidden /> {t("teach.again")}</button>
           </div>

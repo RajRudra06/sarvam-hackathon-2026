@@ -134,9 +134,11 @@ export function RepeatAfterMe({ sentences, language, lang, voice, hostName, onTr
         </ol>
         <button className="icon-btn" onClick={() => go(index + 1)} disabled={last} aria-label={t("repeat.skip")}><ChevronRight size={24} /></button>
       </div>
-      <button className="btn btn-wide mt-auto" onClick={() => (last ? onDone(perfect, sentences.length) : go(index + 1))}>
-        {last ? doneLabel : t("repeat.next")}
-      </button>
+      <div className="action-bar">
+        <button className="btn btn-wide" onClick={() => (last ? onDone(perfect, sentences.length) : go(index + 1))}>
+          {last ? doneLabel : t("repeat.next")}
+        </button>
+      </div>
     </div>
   );
 }
