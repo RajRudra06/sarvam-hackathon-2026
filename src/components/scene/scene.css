@@ -16,3 +16,23 @@
 @keyframes sc-drift { from { transform: translateX(-140px); } to { transform: translateX(470px); } }
 .sc-spin-slow { animation: sc-spin 40s linear infinite; }
 @keyframes sc-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Weather (drawn over everything) ---------- */
+.sc-rain { animation: sc-rain 0.7s linear infinite; }
+@keyframes sc-rain { from { transform: translateY(0); } to { transform: translateY(275px); } }
+.sc-splash { animation: sc-splash 0.9s ease-out infinite; }
+@keyframes sc-splash { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+/* Lightning: dark most of the time, then a double flicker as the bolt strikes. */
+.sc-flash, .sc-bolt { opacity: 0; animation: sc-flash 6.5s linear infinite; }
+.sc-flash { mix-blend-mode: screen; }
+@keyframes sc-flash { 0%, 84% { opacity: 0; } 85% { opacity: 0.42; } 86.5% { opacity: 0.05; } 88% { opacity: 0.55; } 91% { opacity: 0; } 100% { opacity: 0; } }
+.sc-bolt { animation-name: sc-bolt; }
+@keyframes sc-bolt { 0%, 84% { opacity: 0; } 85% { opacity: 1; } 86.5% { opacity: 0.2; } 88% { opacity: 1; } 90.5% { opacity: 0; } 100% { opacity: 0; } }
+.sc-snow { animation: sc-snow 8s linear infinite; }
+@keyframes sc-snow { 0% { transform: translate(0, 0); } 25% { transform: translate(10px, 66px); } 50% { transform: translate(-8px, 132px); } 75% { transform: translate(10px, 198px); } 100% { transform: translate(0, 262px); } }
+.sc-gust { animation: sc-gust 2s ease-in infinite; }
+@keyframes sc-gust { 0% { transform: translateX(-120px); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateX(520px); opacity: 0; } }
+.sc-fog { animation: sc-fog 24s ease-in-out infinite alternate; }
+@keyframes sc-fog { from { transform: translateX(-50px); } to { transform: translateX(50px); } }
+.sc-haze { animation: sc-haze 3.6s ease-out infinite; }
+@keyframes sc-haze { from { transform: translateY(0); opacity: 0.6; } to { transform: translateY(-34px); opacity: 0; } }
