@@ -460,9 +460,14 @@ test("the voice buddy: the child's own animal, from home; says so kindly when it
   const buddy = await mockBuddy(page, { ready: false });
   await seed(page);
   await open(page);
-  await page.getByTestId("talk-to-buddy").click();
+  // An empty shelf: the buddy says to read a page first, and offers only what needs no story.
+  const card = page.getByTestId("buddy-card");
+  await expect(card.getByTestId("buddy-says")).toContainText("Read a page with a grown-up, and I'll remember it.");
+  await expect(card.getByTestId("buddy-knows")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: /Quiz me/ })).toHaveCount(0);
+  await card.getByRole("button", { name: /Let's just talk/ }).click();
   const sheet = page.getByTestId("buddy");
-  await expect(sheet.getByRole("status")).toHaveText("I'm still getting ready! Ask a grown-up to set me up.");
+  await expect(sheet.getByRole("status").filter({ hasText: "I'm still getting ready! Ask a grown-up to set me up." })).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Quiz me/ })).toHaveCount(0);
   expect(buddy.urlCalls).toBe(0);
 });
@@ -481,12 +486,14 @@ test("the voice buddy: a quiz chat in the child's home language, with the shelf,
   await expect(page.getByTestId("greeting")).toBeVisible();
   expect(mocks.kitRequests).toHaveLength(1);
   await page.getByRole("button", { name: "Close the story" }).click();
-  await expect(page.getByTestId("talk-to-buddy")).toBeVisible();
 
-  await page.getByTestId("talk-to-buddy").click();
+  // The buddy card knows the story, says so, and starts a quiz on it in one tap: no second choice.
+  const card = page.getByTestId("buddy-card");
+  await expect(card.getByTestId("buddy-knows")).toContainText(kit.title);
+  await expect(card.getByTestId("buddy-says")).toContainText(`I remember our story, ${kit.title}!`);
+  await expect(card).toContainText("talks with you in मराठी");
+  await card.getByRole("button", { name: /Quiz me/ }).click();
   const sheet = page.getByTestId("buddy");
-  await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 5");
-  await sheet.getByRole("button", { name: /Quiz me/ }).click();
 
   await expect(sheet.getByTestId("buddy-transcript")).toContainText("नमस्कार आशा! चल, क्विझ खेळूया.");
   await expect(sheet.getByTestId("buddy-transcript").locator("li").last()).toHaveText(/हो!/);
@@ -513,10 +520,11 @@ test("the voice buddy: no chats left today means no new chat", async ({ page }) 
   });
   await seed(page);
   await open(page);
-  await page.getByTestId("talk-to-buddy").click();
+  await page.getByTestId("buddy-card").getByRole("button", { name: /Let's just talk/ }).click();
   const sheet = page.getByTestId("buddy");
+  await expect(sheet.getByRole("alert")).toHaveText("That's all our chats for today. See you tomorrow!");
   await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 0");
-  await expect(sheet.getByRole("button", { name: /Quiz me/ })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: /Spelling game/ })).toBeDisabled();
   expect(buddy.urlCalls).toBe(0);
 });
 

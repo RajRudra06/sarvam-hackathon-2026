@@ -33,8 +33,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 /**
  * The voice buddy: the child's own setup animal, to talk with out loud about their shelf (Sarvam Voice
  * Agents). Outside the story flow, from home. At most 3 minutes a chat and 5 chats a day on this phone.
+ * Opened from the buddy card with a `start` ("Quiz me"), the chat begins at once, with no second choice.
  */
-export function BuddySheet({ profile, shelf, books, onClose }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onClose: () => void }) {
+export function BuddySheet({ profile, shelf, books, start, onClose }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; start?: BuddyStart; onClose: () => void }) {
   const t = useT();
   const lang = htmlLang(profile.language);
   const [ready, setReady] = useState<boolean | null>(null);
@@ -113,6 +114,17 @@ export function BuddySheet({ profile, shelf, books, onClose }: { profile: Profil
     }
   };
 
+  // The child already chose on the card: start that as soon as the buddy is known to be set up, saying
+  // "Getting ready…" meanwhile instead of offering the same choice again.
+  const started = useRef(false);
+  const [launching, setLaunching] = useState(!!start);
+  useEffect(() => {
+    if (ready === false) setLaunching(false);
+    if (!start || !ready || started.current) return;
+    started.current = true;
+    void begin(start).finally(() => setLaunching(false));
+  }, [start, ready]);
+
   const toggleMute = () => {
     if (muted) chat.current?.unmute();
     else chat.current?.mute();
@@ -145,7 +157,9 @@ export function BuddySheet({ profile, shelf, books, onClose }: { profile: Profil
 
         {ready === false && <p className="hint" role="status">{t("buddy.notReady")}</p>}
 
-        {ready && !talking && (
+        {launching && !talking && !problem && <p className="text-lg font-bold" role="status">{t("buddy.connecting")}</p>}
+
+        {ready && !talking && !launching && (
           <>
             {shelf.length === 0 && <p className="text-muted">{t("buddy.emptyShelf")}</p>}
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("buddy.choose")}>

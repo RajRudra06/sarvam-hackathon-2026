@@ -6,6 +6,7 @@ import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
 import { BuddyCall } from "./BuddyCall";
 import { BuddyCard } from "@/components/buddy/BuddyCard";
+import type { BuddyStart } from "@/lib/assistant/buddy-variables";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
 import type { Book } from "@/lib/client/books";
@@ -41,7 +42,7 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
-export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: () => void }) {
+export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: (start?: BuddyStart) => void }) {
   const t = useT();
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
@@ -55,7 +56,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
 
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-5 pb-44 pt-8 lg:pt-12">
-      {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} />}
+      {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={() => onBuddy()} />}
       <section className="flex items-center gap-4">
         <Sticker emoji={profile.avatar} size={84} still />
         <div className="min-w-0 flex-1">
@@ -74,7 +75,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
         </div>
       </section>
 
-      {onBuddy && <BuddyCard profile={profile} shelf={shelf} books={books} onStart={() => onBuddy()} />}
+      {onBuddy && <BuddyCard profile={profile} shelf={shelf} books={books} onStart={onBuddy} />}
 
       <GrownUpNotes profile={profile} shelf={shelf} onSeen={onNoteSeen} />
 
