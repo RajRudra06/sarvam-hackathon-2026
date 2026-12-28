@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Scene as SceneSpec } from "@/lib/scene/spec";
-import { H, W, lighting } from "@/lib/scene/paint";
+import { H, NO_WEATHER, W, lighting } from "@/lib/scene/paint";
 import { Sky } from "./Sky";
 import { Weather } from "./Weather";
 import { Land } from "./land/Land";
@@ -37,7 +37,7 @@ export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec
         <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
       <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
-        <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />
+        {!NO_WEATHER.has(scene.place) && <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />}
       </svg>
     </div>
   );

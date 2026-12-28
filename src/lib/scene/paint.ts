@@ -61,6 +61,12 @@ const WEATHER_SKY: Partial<Record<Weather, Record<Time, [string, string]>>> = {
   hot: { dawn: ["#f2a679", "#ffe0a8"], day: ["#f7c86a", "#fff3c8"], evening: ["#a8402c", "#ffb04a"], night: ["#1a1030", "#4a2c4c"] },
 };
 
+/** Under the sea the "sky" is the water above; in space it is black, whatever the hour. */
+const UNDERWATER: Record<Time, [string, string]> = { dawn: ["#3f8fcf", "#0d4f86"], day: ["#2f9be0", "#0b4f8a"], evening: ["#3a5f9a", "#0b2f5e"], night: ["#0b2848", "#03121f"] };
+const SPACE: [string, string] = ["#04051a", "#1d1444"];
+/** Places with no weather of their own. */
+export const NO_WEATHER = new Set(["underwater", "space"]);
+
 /** How bright the land is: 1 in clear daylight. */
 const TIME_LIGHT: Record<Time, number> = { dawn: 0.82, day: 1, evening: 0.68, night: 0.38 };
 const WEATHER_LIGHT: Record<Weather, number> = { clear: 1, wind: 1, hot: 1, cloudy: 0.9, fog: 0.92, snow: 0.96, rain: 0.78, storm: 0.6 };
@@ -91,9 +97,11 @@ export interface Lighting {
 
 export function lighting(scene: Pick<Scene, "time" | "weather" | "sky" | "place">): Lighting {
   const { time, weather } = scene;
-  const sky = scene.sky ?? WEATHER_SKY[weather]?.[time] ?? CLEAR[time];
-  const light = Math.min(1, TIME_LIGHT[time] * WEATHER_LIGHT[weather]);
-  const tint = weather === "storm" ? "#141a2c" : TIME_TINT[time];
+  const under = scene.place === "underwater";
+  const space = scene.place === "space";
+  const sky = scene.sky ?? (under ? UNDERWATER[time] : space ? SPACE : WEATHER_SKY[weather]?.[time] ?? CLEAR[time]);
+  const light = under ? (time === "night" ? 0.45 : 0.85) : space ? 0.7 : Math.min(1, TIME_LIGHT[time] * WEATHER_LIGHT[weather]);
+  const tint = under ? "#0b3a66" : space ? "#1d1444" : weather === "storm" ? "#141a2c" : TIME_TINT[time];
   const shade = (base: string) => mix(base, tint, (1 - light) * 0.85);
 
   const hidden = weather === "rain" || weather === "storm" || weather === "fog" || weather === "snow";
@@ -101,7 +109,8 @@ export function lighting(scene: Pick<Scene, "time" | "weather" | "sky" | "place"
   const opacity = hidden ? 0.18 : veiled ? 0.55 : 1;
   let sun: Body | undefined;
   let moon: Body | undefined;
-  if (time === "night") moon = { x: 312, y: 48, r: 15, color: "#fdf3cf", opacity: hidden ? 0.25 : veiled ? 0.6 : 1 };
+  if (under || space) { /* no sun or moon: light comes from above the water, or from far stars */ }
+  else if (time === "night") moon = { x: 312, y: 48, r: 15, color: "#fdf3cf", opacity: hidden ? 0.25 : veiled ? 0.6 : 1 };
   else if (time === "dawn") sun = { x: 74, y: 138, r: 20, color: "#ffb27a", opacity };
   else if (time === "evening") sun = { x: 330, y: 132, r: 22, color: "#ff7446", opacity };
   else sun = { x: 318, y: 44, r: weather === "hot" ? 24 : 18, color: weather === "hot" ? "#fff0a0" : "#fff6c9", opacity };

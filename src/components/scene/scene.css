@@ -43,3 +43,21 @@
 @keyframes sc-bend { 50% { transform: rotate(-5deg) skewX(-4deg); } }
 .sc-vine { animation: sc-vine 5s ease-in-out infinite; }
 @keyframes sc-vine { 50% { transform: rotate(4deg); } }
+.sc-shimmer { animation: sc-shimmer 3.2s ease-in-out infinite; }
+@keyframes sc-shimmer { 0%, 100% { transform: translateX(-6px); opacity: 0.2; } 50% { transform: translateX(8px); opacity: 0.9; } }
+.sc-ripple { animation: sc-ripple 3.3s ease-out infinite; }
+@keyframes sc-ripple { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
+.sc-bucket { animation: sc-bucket 3s ease-in-out infinite; }
+@keyframes sc-bucket { 50% { transform: rotate(4deg); } }
+/* Wave lines repeat every 30 units, so moving them 30 loops without a jump. */
+.sc-wave { animation: sc-wave 3.4s linear infinite; }
+.sc-wave-fast { animation-duration: 1.3s; }
+@keyframes sc-wave { from { transform: translateX(0); } to { transform: translateX(30px); } }
+.sc-boat { animation: sc-boat 9s ease-in-out infinite alternate; }
+@keyframes sc-boat { from { translate: -18px 0; rotate: -2deg; } to { translate: 18px 1px; rotate: 2deg; } }
+.sc-foam { animation: sc-foam 3.6s ease-in-out infinite; }
+@keyframes sc-foam { 0%, 100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(5px); opacity: 0.4; } }
+.sc-ray { opacity: 0.12; animation: sc-ray 6s ease-in-out infinite; }
+@keyframes sc-ray { 50% { opacity: 0.3; } }
+.sc-weed { animation: sc-weed 4s ease-in-out infinite; }
+@keyframes sc-weed { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
