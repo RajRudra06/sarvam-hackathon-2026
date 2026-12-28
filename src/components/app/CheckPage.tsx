@@ -16,7 +16,8 @@ export function CheckPage({ pages, photos, picture, lang, childName, onConfirm, 
   const seen = edited ?? picture ?? "";
   const ready = texts.some((t) => t.trim().length > 0);
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-5 py-6 lg:py-10" aria-label={t("check.label")}>
+    // A full-height column, so the confirm row rests at the bottom of the screen (and stays there on long pages).
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 px-5 py-6 lg:min-h-0 lg:py-10" aria-label={t("check.label")}>
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onBack} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
         <div>
@@ -45,7 +46,7 @@ export function CheckPage({ pages, photos, picture, lang, childName, onConfirm, 
           <textarea className="input" rows={3} lang="en" maxLength={800} value={seen} onChange={(e) => setEdited(e.target.value)} aria-label={t("check.picture")} />
         </label>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="action-bar flex flex-wrap gap-3">
         <button className="btn flex-1" disabled={!ready} onClick={() => onConfirm(texts.filter((t) => t.trim()), seen.trim() || undefined)}>{t("check.confirm", { name: childName })}</button>
         <button className="btn btn-ghost" onClick={onBack}>{t("check.retake")}</button>
       </div>

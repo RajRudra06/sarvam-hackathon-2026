@@ -150,19 +150,25 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
                   </li>
                 ))}
               </ul>
-              <button className="btn btn-wide" onClick={() => { stopCamera(); onRead(photos.map((p) => p.file)); }}>
-                {photos.length === 1 ? t("snap.readOne") : t("snap.readMany", { n: photos.length })}
-              </button>
-              <p className="text-center text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
+              <p className="text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
             </div>
           )}
           <p className="mt-auto text-center text-sm text-faint">{t("snap.privacy")}</p>
+          {photos.length > 0 && (
+            <div className="action-bar">
+              <button className="btn btn-wide" onClick={() => { stopCamera(); onRead(photos.map((p) => p.file)); }}>
+                {photos.length === 1 ? t("snap.readOne") : t("snap.readMany", { n: photos.length })}
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="flex flex-1 flex-col gap-4">
           <textarea value={typed} onChange={(e) => setTyped(e.target.value)} rows={10} placeholder={t("snap.typeHere")} className="input min-h-[16rem] flex-1" aria-label={t("snap.pageText")} lang={htmlLang(bookLanguage)} />
-          <button className="btn btn-wide" disabled={typed.trim().length < 20} onClick={() => onTyped(typed.trim())}>{t("snap.useText")}</button>
           <button className="link self-center" onClick={() => setMode("camera")}>{t("snap.useCamera")}</button>
+          <div className="action-bar">
+            <button className="btn btn-wide" disabled={typed.trim().length < 20} onClick={() => onTyped(typed.trim())}>{t("snap.useText")}</button>
+          </div>
         </div>
       )}
     </main>
