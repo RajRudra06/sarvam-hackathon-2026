@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { heroLines } from "@/lib/hero-lines";
 import { questionsFor } from "@/lib/quiz";
-import type { PageKit } from "@/lib/pagekit/schema";
+import { cardLine, type PageKit } from "@/lib/pagekit/schema";
 import mr from "@/lib/i18n/messages/mr-IN.json";
 import hi from "@/lib/i18n/messages/hi-IN.json";
 import ta from "@/lib/i18n/messages/ta-IN.json";
@@ -170,7 +170,7 @@ async function snapAndConfirm(page: Page, name = "Asha") {
 /** Meet → the telling → every event card → new words → the mix-up. */
 async function throughStory(page: Page) {
   // A young reader hears the story one card at a time, each card read out as it comes up.
-  const heard = page.waitForRequest((r) => r.url().endsWith("/api/speak") && (r.postDataJSON() as { text?: string })?.text === kit.events[0].childText);
+  const heard = page.waitForRequest((r) => r.url().endsWith("/api/speak") && (r.postDataJSON() as { text?: string })?.text === cardLine(kit.events[0]));
   await page.getByRole("button", { name: "Tell me the story" }).click();
   await heard;
   for (let i = 0; i < kit.events.length - 1; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -613,15 +613,15 @@ test("a young reader hears the story one card at a time, each read aloud by itse
   await open(page);
   await snapAndConfirm(page);
   await page.getByRole("button", { name: "Tell me the story" }).click();
-  await expect(page.getByTestId("card-text")).toHaveText(kit.events[0].childText);
-  await expect.poll(() => mocks.speakRequests.some((r) => r.text === kit.events[0].childText)).toBe(true); // no tap needed
+  await expect(page.getByTestId("card-text")).toHaveText(cardLine(kit.events[0]));
+  await expect.poll(() => mocks.speakRequests.some((r) => r.text === cardLine(kit.events[0]))).toBe(true); // no tap needed
   expect(mocks.speakRequests.some((r) => r.text === kit.explanation)).toBe(false); // told once, as cards
   await expect(page.getByTestId("listen")).toHaveCount(0); // each card has its own speaker
   for (let i = 1; i < kit.events.length; i++) {
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByTestId("card-text")).toHaveText(kit.events[i].childText);
+    await expect(page.getByTestId("card-text")).toHaveText(cardLine(kit.events[i]));
   }
-  await expect.poll(() => mocks.speakRequests.filter((r) => kit.events.some((e) => e.childText === r.text)).length).toBe(kit.events.length);
+  await expect.poll(() => mocks.speakRequests.filter((r) => kit.events.some((e) => cardLine(e) === r.text)).length).toBe(kit.events.length);
   // The last card goes straight on to the new words: no second retelling.
   await expect(page.getByRole("button", { name: "New words" })).toHaveAttribute("data-nudge", "true", { timeout: 10_000 });
 });
@@ -1219,6 +1219,58 @@ test("older readers (9+): the story starts at the telling, opens on 'explains', 
   await expect(levels.first()).toHaveAttribute("data-suggested", "true");
 });
 
+test("each story card draws its own moment: 105B's scene, the hero in it, the hero's own line", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 6 }]);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  const scene = page.getByTestId("story-card").getByTestId("scene");
+  // Card 1: the crow flies over the hot sky, as 105B described it; the line is the crow's own "I".
+  await expect(scene).toHaveAttribute("data-place", kit.events[0].scene!.place);
+  await expect(scene).toHaveAttribute("data-weather", "hot");
+  await expect(page.getByTestId("card-text")).toHaveText(kit.events[0].says!);
+  await expect(scene.getByTestId("scene-actor")).toHaveCount(1);
+  // Card 3: in the garden, the pebbles drop into the pot, which stayed from the card before.
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(scene).toHaveAttribute("data-place", "garden");
+  await expect(scene.getByTestId("scene-prop")).toHaveCount(4); // the pot and three pebbles
+  await expect(scene.locator("img").first()).toHaveAttribute("src", /fonts\.gstatic\.com\/s\/e\/notoemoji/);
+});
+
+test("a story kit made before scenes still gets one per card, read from each card's sentence", async ({ page }) => {
+  const old: PageKit = { ...kit, events: kit.events.map(({ scene: _s, says: _l, ...e }) => e) };
+  await mockApi(page, { kit: old });
+  await seed(page, [{ ...ASHA, age: 6 }]);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  const scene = page.getByTestId("story-card").getByTestId("scene");
+  await expect(page.getByTestId("card-text")).toHaveText(old.events[0].childText);
+  await expect(scene).toHaveAttribute("data-weather", "hot"); // "thirsty", and the 🥵
+  await expect(scene).toHaveAttribute("data-mood", "sad");
+  await expect(scene.getByTestId("scene-actor")).toHaveCount(1);
+});
+
+test("an older reader's scene follows the hero's voice through the story's moments", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 10 }], "asha");
+  await open(page);
+  await page.getByRole("button", { name: "Snap a page" }).click();
+  await page.getByTestId("photo-input").setInputFiles(PAGE_PHOTO);
+  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+  await page.getByRole("button", { name: "Just this page" }).click();
+  const scene = page.getByTestId("story-scene");
+  await expect(scene).toBeVisible();
+  // The explanation plays by itself; by its end the scene has moved on to the story's last moment.
+  await expect(scene).toHaveAttribute("data-moment", String(kit.events.length - 1));
+  await expect(scene.getByTestId("scene")).toHaveAttribute("data-place", kit.events.at(-1)!.scene!.place);
+  await page.getByRole("radio", { name: /tells the story/ }).click();
+  await expect(scene).toBeVisible();
+});
+
 test("younger readers keep the full flow: the hello first, then the story as told", async ({ page }) => {
   await mockApi(page);
   await seed(page, [{ ...ASHA, age: 6 }], "asha");
@@ -1350,7 +1402,7 @@ test("on a laptop (1366×768), the story card's yellow button stays on screen to
   await open(page);
   await snapAndConfirm(page);
   await page.getByRole("button", { name: "Tell me the story" }).click();
-  await expect(page.getByTestId("card-text")).toHaveText(kit.events[0].childText);
+  await expect(page.getByTestId("card-text")).toHaveText(cardLine(kit.events[0]));
   expect(await overflows(page)).toBe(true); // the storybook card runs past the bottom of the screen
   await onScreen(page, "Next");
   await page.getByRole("radio", { name: /explains the page/ }).click();
