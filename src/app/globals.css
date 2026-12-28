@@ -230,6 +230,9 @@ html[data-theme="morning"] .moon { display: none; }
 /* The hero sticker breathes gently while idle; nothing else loops. */
 .breathe { animation: breathe 3.2s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: translateY(-4px) scale(1.015); } }
+/* The voice buddy bobs as if speaking while its words are being written. */
+.buddy-talking { animation: buddy-talk 0.3s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes buddy-talk { to { transform: scaleY(0.94) translateY(2px); } }
 @keyframes pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* "Go on": a soft lamp ring glows around a button. Only the ring moves (an outline, so the button's own
@@ -239,5 +242,5 @@ html[data-theme="morning"] .moon { display: none; }
 .spin { animation: spin 0.9s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .breathe, .rec-dot, .spin, .nudge, [data-waiting] .action-bar .btn { animation: none; }
+  .breathe, .buddy-talking, .rec-dot, .spin, .nudge, [data-waiting] .action-bar .btn { animation: none; }
 }

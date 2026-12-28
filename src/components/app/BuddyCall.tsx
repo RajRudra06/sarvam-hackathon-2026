@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Sticker } from "@/components/ui/Sticker";
+import { BuddyAnimal } from "@/components/buddy/BuddyAnimal";
 
 /** The half circle the words sit on: centre (76, 90), radius 61, from the left side over the top. */
 const ARC = "M 15 90 A 61 61 0 0 1 137 90";
@@ -10,7 +10,7 @@ const ARC = "M 15 90 A 61 61 0 0 1 137 90";
 const MAX_TEXT = 180;
 
 /**
- * The voice buddy, in the bottom corner of home: the child's own animal in a big round button, bobbing,
+ * The voice buddy, in the bottom corner of home: the child's own animal in a big round button, alive,
  * with "Talk with me!" written over it along a half circle. The words write themselves from left to right,
  * stay a moment, fade, and write again. Tapping opens the voice buddy.
  */
@@ -56,10 +56,8 @@ export function BuddyCall({ emoji, label, onTap }: { emoji: string; label: strin
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.92 }}
       >
-        {/* Only the animal bobs: the button itself stays put, so it is easy to tap. */}
-        <motion.span className="block" animate={still ? undefined : { y: [0, -4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
-          <Sticker emoji={emoji} size={74} />
-        </motion.span>
+        {/* Only the animal moves (its own way, see BuddyAnimal): the button stays put, so it is easy to tap. */}
+        <BuddyAnimal emoji={emoji} size={74} />
       </motion.button>
     </div>
   );
