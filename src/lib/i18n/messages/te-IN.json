@@ -211,6 +211,7 @@
   "story.goTo": "{step}కి వెళ్లండి",
   "story.whereNext": "{step} · తర్వాత: {next}",
   "story.whereLast": "{step} · చివరి దశ",
+  "story.hint": "కొనసాగడానికి పసుపు రంగు బటన్‌ను నొక్కు.",
   "meet.tellMe": "నాకు కథ చెప్పండి",
   "hear.label": "దానిని ఎలా వినాలి",
   "hear.tells": "{name} కథ చెబుతుంది",

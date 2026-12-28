@@ -211,6 +211,7 @@
   "story.goTo": "{step} वर जा",
   "story.whereNext": "{step} · पुढचं: {next}",
   "story.whereLast": "{step} · शेवटची स्टेप",
+  "story.hint": "पुढे जाण्यासाठी पिवळ्या बटणावर टॅप करा.",
   "meet.tellMe": "मला गोष्ट सांग",
   "hear.label": "कसं ऐकायचं",
   "hear.tells": "{name}कडून गोष्ट ऐक",

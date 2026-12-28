@@ -13,3 +13,14 @@ export function hush() {
   nowPlaying.current?.stop();
   nowPlaying.current = null;
 }
+
+/** The microphone streams opened by recorder.ts, so nothing plays by itself into a recording. */
+const openMics = new Set<Pick<MediaStream, "getTracks">>();
+export function micOpened(stream: Pick<MediaStream, "getTracks">) {
+  openMics.add(stream);
+}
+/** True while any of them still has a live track (a stopped or abandoned recording ends its tracks). */
+export function micIsOpen(): boolean {
+  for (const stream of openMics) if (!stream.getTracks().some((track) => track.readyState === "live")) openMics.delete(stream);
+  return openMics.size > 0;
+}

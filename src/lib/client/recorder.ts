@@ -3,7 +3,7 @@
  * Each piece is a complete audio file: a new MediaRecorder starts just before the old one stops,
  * so nothing is lost at the joins (a few milliseconds may be heard twice).
  */
-import { hush } from "./now-playing";
+import { hush, micOpened } from "./now-playing";
 export interface Recording {
   /** Stops and returns the pieces in order. Safe to call more than once. */
   stop(): Promise<Blob[]>;
@@ -30,6 +30,7 @@ export async function startRecording(options: { segmentMs?: number; maxMs?: numb
   } catch {
     throw new MicrophoneError("Please allow the microphone, or type it instead.", "denied");
   }
+  micOpened(stream); // the wait hint (wait-hint.ts) stays quiet while it's open
   const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
 
   const pieces: Blob[] = [];

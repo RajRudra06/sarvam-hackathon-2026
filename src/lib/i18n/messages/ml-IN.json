@@ -211,6 +211,7 @@
   "story.goTo": "{step} ലേക്ക് പോകുക",
   "story.whereNext": "{step} · അടുത്തത്: {next}",
   "story.whereLast": "{step} · അവസാനത്തെ സ്റ്റെപ്പ്",
+  "story.hint": "തുടരാൻ മഞ്ഞ ബട്ടൺ ടാപ്പ് ചെയ്യൂ.",
   "meet.tellMe": "കഥ പറയൂ",
   "hear.label": "ഇത് എങ്ങനെ കേൾക്കാം",
   "hear.tells": "{name} കഥ പറയുന്നു",
