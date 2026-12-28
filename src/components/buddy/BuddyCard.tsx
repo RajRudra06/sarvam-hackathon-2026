@@ -140,9 +140,14 @@ export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile
         </div>
       )}
 
-      {/* Five choices in a tidy grid: on a phone, "just talk" across the card and the rest in pairs. */}
+      {/* Five choices as one full block: "just talk" is the big one (across the card on a phone, a tall
+          button on the left on a wider screen), the four things to do in pairs beside or under it. Three
+          over two left a hole (Rudra, 28 Dec). */}
       <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label={t("buddy.choose")}>
-        <button className="btn btn-small btn-rose col-span-2 w-full sm:col-span-1" onClick={() => onStart("chat")} data-testid="buddy-start-chat"><Mic size={20} strokeWidth={2.6} aria-hidden /> {t("buddy.chat")}</button>
+        <button className="btn btn-small btn-rose col-span-2 w-full sm:col-span-1 sm:row-span-2 sm:h-auto sm:flex-col sm:gap-2 sm:py-3 sm:text-xl" onClick={() => onStart("chat")} data-testid="buddy-start-chat">
+          <span className="grid place-items-center rounded-full sm:h-12 sm:w-12 sm:bg-white/35" aria-hidden><Mic size={20} strokeWidth={2.6} className="sm:h-7 sm:w-7" /></span>
+          {t("buddy.chat")}
+        </button>
         {CHOICES.map(({ start, emoji, label }) => (
           <button key={start} className="btn btn-small btn-ghost w-full px-3 sm:px-[1.1rem]" onClick={() => onStart(start)} data-testid={`buddy-start-${start}`}><span aria-hidden>{emoji}</span> {t(label)}</button>
         ))}
