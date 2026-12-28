@@ -511,6 +511,28 @@ test("the voice buddy: a quiz chat in the child's home language, with the shelf,
   await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 4");
 });
 
+test("the voice buddy: one moving animal on home; on a phone, the corner button comes back only when the card is away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  await mockApi(page);
+  await mockBuddy(page);
+  await seed(page);
+  await open(page);
+  // The greeting's animal is a still picture: the buddy is the one that moves.
+  await expect(page.locator("main section").first().locator("[data-still]")).toHaveCount(1);
+  // A short phone: the card starts below the fold, so the corner button shows the way to the buddy.
+  await expect(page.getByTestId("talk-to-buddy")).toBeVisible();
+  await page.getByTestId("buddy-card").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("talk-to-buddy")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByTestId("talk-to-buddy")).toBeVisible();
+  await page.getByTestId("talk-to-buddy").click();
+  await expect(page.getByTestId("buddy").getByRole("button", { name: /Spelling game/ })).toBeVisible(); // from the corner, the choice
+  await page.getByTestId("buddy").getByRole("button", { name: "Close", exact: true }).click();
+  // A wide screen never shows it: the card is right there.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(page.getByTestId("talk-to-buddy")).toBeHidden();
+});
+
 test("the voice buddy: no chats left today means no new chat", async ({ page }) => {
   await mockApi(page);
   const buddy = await mockBuddy(page);

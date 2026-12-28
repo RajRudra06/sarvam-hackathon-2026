@@ -10,9 +10,10 @@ const ARC = "M 15 90 A 61 61 0 0 1 137 90";
 const MAX_TEXT = 180;
 
 /**
- * The voice buddy, in the bottom corner of home: the child's own animal in a big round button, alive,
- * with "Talk with me!" written over it along a half circle. The words write themselves from left to right,
- * stay a moment, fade, and write again. Tapping opens the voice buddy.
+ * The way back to the voice buddy on a phone, once its card on home has scrolled away: the child's own
+ * animal, alive, in a big round button in the bottom corner, with "Talk with me!" written over it along a
+ * half circle. The words write themselves from left to right, stay a moment, fade, and write again.
+ * Tapping opens the voice buddy.
  */
 export function BuddyCall({ emoji, label, onTap }: { emoji: string; label: string; onTap: () => void }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -25,7 +26,8 @@ export function BuddyCall({ emoji, label, onTap }: { emoji: string; label: strin
   const cycle = { duration: 5, repeat: Infinity, ease: "easeInOut" as const };
 
   return (
-    <div className="pointer-events-none fixed bottom-3 right-3 z-30 h-[9.5rem] w-[9.5rem] lg:bottom-6 lg:right-6">
+    <motion.div className="pointer-events-none fixed bottom-3 right-3 z-30 h-[9.5rem] w-[9.5rem] lg:bottom-6 lg:right-6"
+      initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 22 }}>
       <svg viewBox="0 0 152 152" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         <defs>
           <path id={`arc${id}`} d={ARC} />
@@ -59,6 +61,6 @@ export function BuddyCall({ emoji, label, onTap }: { emoji: string; label: strin
         {/* Only the animal moves (its own way, see BuddyAnimal): the button stays put, so it is easy to tap. */}
         <BuddyAnimal emoji={emoji} size={74} />
       </motion.button>
-    </div>
+    </motion.div>
   );
 }

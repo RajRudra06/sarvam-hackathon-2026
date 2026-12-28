@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
@@ -50,13 +51,27 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   // Only one animal moves at a time on home: the shelf's heroes stand still until a finger or the
   // mouse is on their story, and the child's own animal by the greeting is a still picture.
   const [live, setLive] = useState<string | null>(null);
+  // The corner button is the way back to the buddy once its card has scrolled away, on a phone; while the
+  // card is on screen (and always on a wide screen), a second moving animal would only repeat it.
+  const card = useRef<HTMLDivElement>(null);
+  const [cardOnScreen, setCardOnScreen] = useState(true);
+  const hasBuddy = !!onBuddy;
+  useEffect(() => {
+    const el = card.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setCardOnScreen(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasBuddy]);
   const wake = (id: string) => ({
     onPointerEnter: () => setLive(id), onPointerLeave: () => setLive(null), onFocus: () => setLive(id), onBlur: () => setLive(null),
   });
 
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-5 pb-44 pt-8 lg:pt-12">
-      {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={() => onBuddy()} />}
+      <div className="lg:hidden">
+        <AnimatePresence>{onBuddy && !cardOnScreen && <BuddyCall key="call" emoji={profile.avatar} label={t("buddy.talk")} onTap={() => onBuddy()} />}</AnimatePresence>
+      </div>
       <section className="flex items-center gap-4">
         <Sticker emoji={profile.avatar} size={84} still />
         <div className="min-w-0 flex-1">
@@ -75,7 +90,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
         </div>
       </section>
 
-      {onBuddy && <BuddyCard profile={profile} shelf={shelf} books={books} onStart={onBuddy} />}
+      {onBuddy && <div ref={card}><BuddyCard profile={profile} shelf={shelf} books={books} onStart={onBuddy} /></div>}
 
       <GrownUpNotes profile={profile} shelf={shelf} onSeen={onNoteSeen} />
 
