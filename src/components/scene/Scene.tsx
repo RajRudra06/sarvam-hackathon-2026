@@ -16,13 +16,15 @@ import "./scene.css";
  * they do, and the things it is about, all moving a little. `seed` (the card's own text) lays out the
  * details, so two cards in the same place still differ. Paused while off screen.
  */
-export function Scene({ scene, seed, characters = [], castSize, className = "", label }: {
+export function Scene({ scene, seed, characters = [], castSize, small = false, className = "", label }: {
   scene: SceneSpec;
   seed: string;
   /** The story's characters, so the cast can be drawn with their own emoji. */
   characters?: { name: string; emoji: string }[];
   /** How wide each character is, as a share of the scene (0.26 on story cards; bigger to meet the hero). */
   castSize?: number;
+  /** A thumbnail: lighter weather, for lists where several scenes move at once. */
+  small?: boolean;
   className?: string;
   label?: string;
 }) {
@@ -39,7 +41,7 @@ export function Scene({ scene, seed, characters = [], castSize, className = "", 
   }, []);
 
   return (
-    <div ref={ref} className={`scene ${className}`} data-paused={paused || undefined} data-testid="scene"
+    <div ref={ref} className={`scene ${className}`} data-paused={paused || undefined} data-small={small || undefined} data-testid="scene"
       data-place={scene.place} data-time={scene.time} data-weather={scene.weather} data-mood={scene.mood}
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}
       style={{ aspectRatio: `${W} / ${H}` }}>
@@ -58,7 +60,7 @@ export function Scene({ scene, seed, characters = [], castSize, className = "", 
         {OPENINGS[scene.place] && <clipPath id={`${id}-open`}><path d={OPENINGS[scene.place]} /></clipPath>}
         {!NO_WEATHER.has(scene.place) && (
           <g clipPath={OPENINGS[scene.place] ? `url(#${id}-open)` : undefined}>
-            <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />
+            <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} few={small} />
           </g>
         )}
       </svg>

@@ -5,15 +5,19 @@ import { H, HORIZON, W, r2, rng } from "@/lib/scene/paint";
  * Weather in front of the whole scene: rain (with splashes on the ground), a storm (heavy slanted rain,
  * lightning bolts and the sky flashing white), snow drifting down, gusts of wind, banks of fog, and the
  * shimmer of a hot day. Drawn on its own layer over the characters, so the rain falls on them too.
+ * `few` thins the drops and flakes for small scenes, where many are on screen at once and a full
+ * storm's worth would only blur into grey.
  */
-export function Weather({ id, weather, seed, night }: { id: string; weather: WeatherKind; seed: string; night: boolean }) {
+export function Weather({ id, weather, seed, night, few = false }: { id: string; weather: WeatherKind; seed: string; night: boolean; few?: boolean }) {
   const rand = rng(`${seed}|weather`);
-  const n = (count: number) => Array.from({ length: count }, (_, i) => i);
+  const n = (count: number) => Array.from({ length: few ? Math.ceil(count * 0.4) : count }, (_, i) => i);
 
   if (weather === "rain" || weather === "storm") {
     const heavy = weather === "storm";
     const drops = n(heavy ? 110 : 60).map(() => ({ x: r2(rand() * (W + 80)), len: r2(8 + rand() * 10), t: r2((heavy ? 0.45 : 0.7) + rand() * 0.3), d: r2(rand() * 2) }));
     const splashes = n(heavy ? 12 : 8).map(() => ({ x: r2(rand() * W), y: r2(HORIZON + 20 + rand() * (H - HORIZON - 26)), d: r2(rand() * 1.2) }));
+    // Each storm strikes on its own beat, so a list of stormy scenes never flashes all together.
+    const beat = r2(rand() * 6);
     const bolt = (x: number) => {
       let y = 0;
       const pts = [[x, y]];
@@ -30,10 +34,10 @@ export function Weather({ id, weather, seed, night }: { id: string; weather: Wea
         {heavy && (
           <>
             {/* Two bolts on their own rhythms, each with the sky flashing as it strikes. */}
-            <rect className="sc-flash" width={W} height={H} fill="#f4f7ff" style={{ animationDuration: "6.5s" }} />
-            <rect className="sc-flash" width={W} height={H} fill="#f4f7ff" style={{ animationDuration: "9.7s", animationDelay: "-3.1s" }} />
-            <polyline className="sc-bolt" points={bolt(90 + rand() * 80)} fill="none" stroke="#fffbe0" strokeWidth="3.5" strokeLinejoin="round" style={{ animationDuration: "6.5s" }} />
-            <polyline className="sc-bolt" points={bolt(250 + rand() * 90)} fill="none" stroke="#fffbe0" strokeWidth="2.5" strokeLinejoin="round" style={{ animationDuration: "9.7s", animationDelay: "-3.1s" }} />
+            <rect className="sc-flash" width={W} height={H} fill="#f4f7ff" style={{ animationDuration: "6.5s", animationDelay: `-${beat}s` }} />
+            <rect className="sc-flash" width={W} height={H} fill="#f4f7ff" style={{ animationDuration: "9.7s", animationDelay: `-${r2(beat + 3.1)}s` }} />
+            <polyline className="sc-bolt" points={bolt(90 + rand() * 80)} fill="none" stroke="#fffbe0" strokeWidth="3.5" strokeLinejoin="round" style={{ animationDuration: "6.5s", animationDelay: `-${beat}s` }} />
+            <polyline className="sc-bolt" points={bolt(250 + rand() * 90)} fill="none" stroke="#fffbe0" strokeWidth="2.5" strokeLinejoin="round" style={{ animationDuration: "9.7s", animationDelay: `-${r2(beat + 3.1)}s` }} />
           </>
         )}
         <g transform={heavy ? "skewX(-14)" : "skewX(-6)"}>

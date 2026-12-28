@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { heroLines } from "@/lib/hero-lines";
 import { questionsFor } from "@/lib/quiz";
 import { cardLine, type PageKit } from "@/lib/pagekit/schema";
+import { storyScenes } from "@/lib/scene/story";
 import mr from "@/lib/i18n/messages/mr-IN.json";
 import hi from "@/lib/i18n/messages/hi-IN.json";
 import ta from "@/lib/i18n/messages/ta-IN.json";
@@ -1286,6 +1287,38 @@ test("an older reader's scene follows the hero's voice through the story's momen
   await expect(scene.getByTestId("scene")).toHaveAttribute("data-place", kit.events.at(-1)!.scene!.place);
   await page.getByRole("radio", { name: /tells the story/ }).click();
   await expect(scene).toBeVisible();
+});
+
+test("the grown-ups' recap at the end shows each part with the same small scene as its story card", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await throughStory(page);
+  await throughPlayAndQuiz(page);
+  await page.getByRole("button", { name: /Teach my family/ }).click();
+  await page.getByRole("button", { name: "Type it instead" }).click();
+  await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByText(heroLines("hi-IN").grownUps).click();
+  const parts = page.getByTestId("grown-up-event");
+  await expect(parts).toHaveCount(kit.events.length);
+  const scenes = storyScenes(kit);
+  for (const [i, scene] of scenes.entries()) {
+    const thumb = parts.nth(i).getByTestId("scene");
+    await expect(thumb).toBeVisible();
+    await expect(thumb).toHaveAttribute("data-small", "true");
+    await expect(thumb).toHaveAttribute("data-place", scene.place);
+    await expect(thumb).toHaveAttribute("data-weather", scene.weather);
+    await expect(thumb.getByTestId("scene-actor")).toHaveCount(scene.cast.length);
+  }
+  // Card 3's pot and three pebbles are there too, and the words sit beside their picture.
+  await expect(parts.nth(2).getByTestId("scene-prop")).toHaveCount(4);
+  await expect(parts.nth(2).locator('[lang="hi"]')).toHaveText(kit.events[2].childText);
+  // Shut, the recap's scenes stop moving.
+  await page.getByText(heroLines("hi-IN").grownUps).click();
+  await expect(parts.first().getByTestId("scene")).toHaveAttribute("data-paused", "true");
 });
 
 test("younger readers keep the full flow: the hello first, then the story as told", async ({ page }) => {

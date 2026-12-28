@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import confetti from "canvas-confetti";
 import { BookOpen, Camera, Star } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
+import { Scene } from "@/components/scene/Scene";
+import { storyScenes } from "@/lib/scene/story";
 import { heroLines } from "@/lib/hero-lines";
 import { HeroLine } from "./HeroLine";
 import { AskBack } from "./AskBack";
@@ -23,6 +25,8 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
   const t = useT();
   const lines = heroLines(language);
   const english = language.startsWith("en");
+  // The same scene, with the same seed, as the story card the child saw, so the recap looks like the story.
+  const scenes = useMemo(() => storyScenes(kit), [kit]);
 
   return (
     <section className="flex flex-1 flex-col gap-5" aria-label={t("done.label")}>
@@ -41,11 +45,17 @@ export function DoneStep({ kit, host, language, lang, voice, childName, onTrace,
         <summary className="story-text cursor-pointer text-lg font-extrabold" lang={lang}>{lines.grownUps}</summary>
         <div className="mt-3 space-y-3">
           <p className="story-text text-muted" lang={lang}>{lines.whatHappened}</p>
-          <ol className="list-decimal space-y-1 pl-5" data-testid="grown-up-events">
-            {kit.events.map((e) => (
-              <li key={e.id}>
-                <span className="story-text" lang={lang}>{english ? e.text : e.childText}</span>
-                {!english && <span className="block text-sm text-faint" lang="en">{e.text}</span>}
+          <ol className="space-y-3" data-testid="grown-up-events">
+            {kit.events.map((e, i) => (
+              <li key={e.id} className="flex items-center gap-3" data-testid="grown-up-event">
+                <div className="relative w-28 shrink-0 overflow-hidden rounded-xl border border-line">
+                  <Scene scene={scenes[i]} seed={`${kit.title}|${e.id}`} characters={kit.characters} small />
+                  <span className="absolute left-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/60 px-1 text-xs font-bold text-white" aria-hidden>{i + 1}</span>
+                </div>
+                <div className="min-w-0">
+                  <span className="story-text" lang={lang}>{english ? e.text : e.childText}</span>
+                  {!english && <span className="block text-sm text-faint" lang="en">{e.text}</span>}
+                </div>
               </li>
             ))}
           </ol>

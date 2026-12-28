@@ -45,4 +45,17 @@ describe("Scene", () => {
     expect(inside).toMatch(/clip-path="url\(#[^)]+-open\)"/);
     expect(draw(spec({ place: "underwater", weather: "storm" }), "c")).not.toContain('data-testid="weather"');
   });
+
+  it("draws a thumbnail with fewer raindrops, and two storms flash on their own beats", () => {
+    const storm = spec({ place: "forest", time: "night", weather: "storm" });
+    const drops = (html: string) => html.match(/sc-rain"/g)?.length ?? 0;
+    const small = renderToString(<Scene scene={storm} seed="card" characters={characters} small />);
+    expect(small).toBe(renderToString(<Scene scene={storm} seed="card" characters={characters} small />));
+    expect(small).toContain('data-small="true"');
+    expect(drops(small)).toBeGreaterThan(20);
+    expect(drops(small)).toBeLessThan(drops(draw(storm, "card")) / 2);
+    const beat = (html: string) => html.match(/class="sc-flash"[^>]*animation-delay:(-[\d.]+s)/)?.[1];
+    expect(beat(draw(storm, "card one"))).toBeDefined();
+    expect(beat(draw(storm, "card one"))).not.toBe(beat(draw(storm, "card two")));
+  });
 });
