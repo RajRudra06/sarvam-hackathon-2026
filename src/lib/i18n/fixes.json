@@ -229,7 +229,7 @@
     "buddy.left": "आज की बची हुई बातें: {n}",
     "buddy.mic": "माइक्रोफ़ोन चालू करने दो, ताकि मैं तुम्हारी बात सुन सकूँ।",
     "buddy.failed": "अभी शुरू नहीं हो पाया। फिर से कोशिश करो।",
-    "story.whereLast": "{step} · आखिरी कदम",
+    "story.lastStep": "आखिरी कदम",
     "map.Story": "पेज को 5 में से किसी भी तरीके से सुनो, फिर उसके नए शब्द सीखो।",
     "map.start": "चलो, शुरू करते हैं"
   },
@@ -472,7 +472,10 @@
     "buddy.failed": "आत्ता सुरू करता आलं नाही. पुन्हा प्रयत्न कर."
   },
   "te-IN": {
-    "story.whereNext": "{step} · తర్వాత: {next}",
-    "story.whereLast": "{step} · చివరి దశ"
+    "story.upNext": "తర్వాత: {next}",
+    "story.lastStep": "చివరి దశ"
+  },
+  "pa-IN": {
+    "story.lastStep": "ਆਖਰੀ ਕਦਮ"
   }
 }

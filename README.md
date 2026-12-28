@@ -49,7 +49,7 @@ Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-
   </tr>
   <tr>
     <td align="center"><img src="docs/images/14-story-map.png" width="240"><br><b>A map before the first story</b><br>The five steps, and the one button that moves you on</td>
-    <td align="center"><img src="docs/images/15-next-step.png" width="240"><br><b>Always the next step</b><br>"Story · next: Play", and the button stays on screen</td>
+    <td align="center"><img src="docs/images/15-next-step.png" width="240"><br><b>Always the next step</b><br>"Step 2/5: Story", "Next: Play", and the button stays on screen</td>
     <td align="center"><img src="docs/images/16-wait-hint.png" width="240"><br><b>It speaks up when you wait</b><br>After 8 quiet seconds, in the story's language</td>
   </tr>
   <tr>
@@ -92,7 +92,7 @@ A young reader hears the story one card at a time. Each card is a small moving s
 We handed the app to a parent who had never seen it, and explained nothing. She set it up, snapped a page and heard the story, up to the quiz. The features worked; the flow didn't. On her phone, long screens pushed **Next** out of sight, and she couldn't tell which step she was on. So, on 28 Dec:
 
 - **The main button never leaves the screen.** On every story step, in setup and on the scan, the yellow button is pinned to the bottom, on phones and on laptops (at 1366×768 the story card hid it too).
-- **Where am I, what's next.** Under the step pills: "Story · next: Play", then "Teach · the last step".
+- **Where am I, what's next.** Above the step pills, in plain words: "Step 2/5: Story" and "Next: Play", then "Step 5/5: Teach" and "The last step". On a phone they get the whole width, under the buttons.
 - **It speaks up when a family waits.** After 8 quiet seconds the yellow button glows, and a voice says "Tap the yellow button to go on" in the story's language (11 clips, recorded once with Bulbul, so no credits). Never over another voice or an open mic, and never when a question is waiting for an answer.
 - **A story map first.** Before a family's first story: the five steps and what happens in each. A grown-up can open it again any time.
 

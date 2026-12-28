@@ -728,7 +728,8 @@ test("a child without a mic can type the retelling instead", async ({ page }) =>
   await snapAndConfirm(page);
   await throughStory(page);
   await throughPlayAndQuiz(page);
-  await expect(page.getByTestId("where")).toHaveText("Teach · the last step");
+  await expect(page.getByTestId("where-now")).toHaveText("Step 5/5: Teach");
+  await expect(page.getByTestId("where-next")).toHaveText("The last step");
   await page.getByRole("button", { name: /Teach my family/ }).click();
   await page.getByRole("button", { name: "Type it instead" }).click();
   await page.getByLabel("Your retelling").fill("कौआ प्यासा था और उसने कंकड़ डाले।");
@@ -1365,7 +1366,8 @@ test("a family's first story opens on the story map, only once, and grown-ups ca
   await expect(page.getByTestId("greeting")).toHaveCount(0); // the hero waits for the map
   await page.getByRole("button", { name: "Let's start" }).click();
   await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
-  await expect(page.getByTestId("where")).toHaveText("Meet · next: Story");
+  await expect(page.getByTestId("where-now")).toHaveText("Step 1/5: Meet");
+  await expect(page.getByTestId("where-next")).toHaveText("Next: Story");
 
   // The next story goes straight to the hero.
   await page.getByRole("button", { name: "Close the story" }).click();
@@ -1411,7 +1413,15 @@ test("on a phone, the yellow button stays on screen however long the screen is",
 
   // The explanation and the hero's questions run past the bottom; "New words" doesn't.
   await expect(page.getByRole("radio", { name: /explains the page/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("where")).toHaveText("Story · next: Play");
+  await expect(page.getByTestId("where-now")).toHaveText("Step 2/5: Story");
+  await expect(page.getByTestId("where-next")).toHaveText("Next: Play");
+  // On a phone, where the child is gets the whole width: under the buttons, right above the pills.
+  const where = (await page.getByTestId("where").boundingBox())!;
+  const close = (await page.getByRole("button", { name: "Close the story" }).boundingBox())!;
+  const pills = (await page.getByRole("list", { name: /Step 2\/5/ }).boundingBox())!;
+  expect(where.y).toBeGreaterThanOrEqual(close.y + close.height - 1);
+  expect(where.width).toBeGreaterThan(330);
+  expect(pills.y).toBeGreaterThan(where.y);
   expect(await overflows(page)).toBe(true);
   await onScreen(page, "New words");
 });
@@ -1453,6 +1463,11 @@ test("on a laptop (1366×768), the story card's yellow button stays on screen to
   await snapAndConfirm(page);
   await page.getByRole("button", { name: "Tell me the story" }).click();
   await expect(page.getByTestId("card-text")).toHaveText(cardLine(kit.events[0]));
+  // On a laptop, where the child is sits above the pills, between the buttons, on the buttons' row.
+  const where = (await page.getByTestId("where").boundingBox())!;
+  const close = (await page.getByRole("button", { name: "Close the story" }).boundingBox())!;
+  expect(where.x).toBeGreaterThan(close.x + close.width);
+  expect(where.y).toBeLessThan(close.y + close.height / 2);
   expect(await overflows(page)).toBe(true); // the storybook card runs past the bottom of the screen
   await onScreen(page, "Next");
   await page.getByRole("radio", { name: /explains the page/ }).click();

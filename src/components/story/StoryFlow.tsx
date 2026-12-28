@@ -59,11 +59,14 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
     // Phones: the step fills the screen. Large screens: a storybook card, centred on the sky.
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"} data-waiting={waiting || undefined}>
       <div className="story-card flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
-      <header className="flex items-center gap-3">
-        <button className="icon-btn" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
-        {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label={t("common.back")}><ChevronLeft size={24} strokeWidth={2.6} /></button>}
-        <StepStrip steps={STEPS.map((s) => t(`story.steps.${s}` as MsgKey))} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} named={step < STEPS.length} />
-        <button className="chip" onClick={onLanguage} aria-label={t("common.languageChange", { language: native })}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
+      {/* Phones: the buttons on one row, then where we are and the pills across the whole width under them.
+          Wider screens: all on one row, the pills between the buttons. */}
+      <header className={`grid grid-cols-[auto_auto_1fr_auto] items-center gap-x-3 gap-y-1 ${step < STEPS.length ? "sm:items-end" : ""}`}>
+        <button className="icon-btn col-start-1 row-start-1" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
+        {step > 0 && <button className="icon-btn col-start-2 row-start-1" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label={t("common.back")}><ChevronLeft size={24} strokeWidth={2.6} /></button>}
+        <StepStrip steps={STEPS.map((s) => t(`story.steps.${s}` as MsgKey))} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} named={step < STEPS.length}
+          className="col-span-4 row-start-2 sm:col-span-1 sm:col-start-3 sm:row-start-1" />
+        <button className="chip col-start-4 row-start-1 justify-self-end" onClick={onLanguage} aria-label={t("common.languageChange", { language: native })}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
       </header>
 
       {mapOpen ? (
