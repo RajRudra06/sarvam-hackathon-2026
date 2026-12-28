@@ -209,6 +209,8 @@
   "story.steps.Teach": "શીખવવું",
   "story.stepOf": "પગલું {n}/{total}: {step}",
   "story.goTo": "{step} પર જાઓ",
+  "story.whereNext": "{step} · આગળ: {next}",
+  "story.whereLast": "{step} · છેલ્લું પગલું",
   "meet.tellMe": "મને વાર્તા કહો",
   "hear.label": "તે કેવી રીતે સાંભળવું",
   "hear.tells": "{name} વાર્તા કહે છે",

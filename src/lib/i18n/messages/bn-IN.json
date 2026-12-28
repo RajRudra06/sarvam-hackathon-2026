@@ -209,6 +209,8 @@
   "story.steps.Teach": "শেখানো",
   "story.stepOf": "ধাপ {n}/{total}: {step}",
   "story.goTo": "{step}-এ যান",
+  "story.whereNext": "{step} · পরের ধাপ: {next}",
+  "story.whereLast": "{step} · শেষ ধাপ",
   "meet.tellMe": "গল্পটি বলুন",
   "hear.label": "এটি কীভাবে শুনতে হয়",
   "hear.tells": "{name} গল্পটি বলে",

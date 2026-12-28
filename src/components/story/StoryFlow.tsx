@@ -54,7 +54,7 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
         {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label={t("common.back")}><ChevronLeft size={24} strokeWidth={2.6} /></button>}
-        <StepStrip steps={STEPS.map((s) => t(`story.steps.${s}` as MsgKey))} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} />
+        <StepStrip steps={STEPS.map((s) => t(`story.steps.${s}` as MsgKey))} current={Math.min(step, STEPS.length - 1)} furthest={furthest} onPick={go} named={step < STEPS.length} />
         <button className="chip" onClick={onLanguage} aria-label={t("common.languageChange", { language: native })}><Languages size={18} aria-hidden /> <span lang={lang}>{native}</span></button>
       </header>
 

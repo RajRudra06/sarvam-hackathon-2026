@@ -209,6 +209,8 @@
   "story.steps.Teach": "പഠിപ്പിക്കുക",
   "story.stepOf": "ഘട്ടം {n}/{total}: {step}",
   "story.goTo": "{step} ലേക്ക് പോകുക",
+  "story.whereNext": "{step} · അടുത്തത്: {next}",
+  "story.whereLast": "{step} · അവസാനത്തെ സ്റ്റെപ്പ്",
   "meet.tellMe": "കഥ പറയൂ",
   "hear.label": "ഇത് എങ്ങനെ കേൾക്കാം",
   "hear.tells": "{name} കഥ പറയുന്നു",

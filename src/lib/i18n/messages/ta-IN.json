@@ -209,6 +209,8 @@
   "story.steps.Teach": "கற்பி",
   "story.stepOf": "படி {n}/{total}: {step}",
   "story.goTo": "{step}க்கு செல்லவும்",
+  "story.whereNext": "{step} · அடுத்தது: {next}",
+  "story.whereLast": "{step} · கடைசி படி",
   "meet.tellMe": "கதையைச் சொல்லுங்கள்",
   "hear.label": "எப்படி கேட்பது",
   "hear.tells": "{name} கதையைச் சொல்கிறது",
