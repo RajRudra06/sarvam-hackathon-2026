@@ -148,9 +148,9 @@ html[data-theme="morning"] .moon { display: none; }
      hides it (a parent trying the app for the first time couldn't find "Next" below a long story). It fades
      into the sky: the sky is a fixed layer, so the colour behind the bottom of the screen is always dusk.
      Its parent pads 1.25rem (px-5); the bar reaches into that padding (--bar-bleed) so the fade runs edge to
-     edge. Inside a card (.action-bar-panel) it fades into the card instead. Large screens keep the action at
-     the end of the page or card. Sticky only moves within its parent, so the bar must be a child of a box
-     that runs to the bottom of the page (the screen's main column), not of a small group. */
+     edge. Inside a card (.action-bar-panel) it fades into the card instead. Laptops too: at 1366×768 the
+     story card ran past the bottom and hid "Next". Sticky only moves within its parent, so the bar must be
+     a child of a box that runs to the bottom of the page (the screen's main column), not of a small group. */
   .action-bar {
     --bar-bleed: 1.25rem; --bar-bg: var(--color-dusk);
     position: sticky; bottom: 0; z-index: 20;
@@ -161,8 +161,10 @@ html[data-theme="morning"] .moon { display: none; }
   }
   .action-bar-panel { --bar-bleed: 1.5rem; --bar-bg: var(--color-surface); }
   @media (min-width: 40rem) { .action-bar-panel { --bar-bleed: 2rem; } }
+  /* Large screens show the story as a storybook card (2rem padding, a 45% night tint over the sky, whose
+     bottom colour is dusk): the bar fades into that. */
   @media (min-width: 64rem) {
-    .action-bar { position: static; margin-inline: 0; padding: 0; background: none; }
+    .story-card .action-bar { --bar-bleed: 2rem; --bar-bg: color-mix(in oklab, var(--color-night-deep) 45%, var(--color-dusk)); }
   }
 
   .link { color: var(--color-lamp-text); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

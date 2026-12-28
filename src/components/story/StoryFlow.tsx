@@ -58,7 +58,7 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
   return (
     // Phones: the step fills the screen. Large screens: a storybook card, centred on the sky.
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"} data-waiting={waiting || undefined}>
-      <div className="flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
+      <div className="story-card flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
         {step > 0 && <button className="icon-btn" onClick={() => go(Math.min(step, STEPS.length) - 1)} aria-label={t("common.back")}><ChevronLeft size={24} strokeWidth={2.6} /></button>}

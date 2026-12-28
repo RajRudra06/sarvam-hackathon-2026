@@ -1342,3 +1342,17 @@ test("waiting on a step: after 8 quiet seconds the yellow button glows and a hin
   expect(hints).toHaveLength(before);
   await expect(page.getByTestId("wait-hint")).toHaveCount(0);
 });
+
+test("on a laptop (1366×768), the story card's yellow button stays on screen too", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 6 }]);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Tell me the story" }).click();
+  await expect(page.getByTestId("card-text")).toHaveText(kit.events[0].childText);
+  expect(await overflows(page)).toBe(true); // the storybook card runs past the bottom of the screen
+  await onScreen(page, "Next");
+  await page.getByRole("radio", { name: /explains the page/ }).click();
+  await onScreen(page, "New words");
+});
