@@ -36,3 +36,10 @@
 @keyframes sc-fog { from { transform: translateX(-50px); } to { transform: translateX(50px); } }
 .sc-haze { animation: sc-haze 3.6s ease-out infinite; }
 @keyframes sc-haze { from { transform: translateY(0); opacity: 0.6; } to { transform: translateY(-34px); opacity: 0; } }
+
+/* ---------- Land ---------- */
+/* Trees bend from their foot in wind and storms. */
+.sc-tree { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-bend 2.6s ease-in-out infinite; }
+@keyframes sc-bend { 50% { transform: rotate(-5deg) skewX(-4deg); } }
+.sc-vine { animation: sc-vine 5s ease-in-out infinite; }
+@keyframes sc-vine { 50% { transform: rotate(4deg); } }

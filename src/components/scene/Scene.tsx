@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Scene as SceneSpec } from "@/lib/scene/spec";
-import { H, HORIZON, W, lighting } from "@/lib/scene/paint";
+import { H, W, lighting } from "@/lib/scene/paint";
 import { Sky } from "./Sky";
 import { Weather } from "./Weather";
+import { Land } from "./land/Land";
 import "./scene.css";
 
 /**
@@ -33,7 +34,7 @@ export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec
       {/* Back: sky and land. Middle: who and what is there. Front: weather, over everyone. */}
       <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Sky id={id} lit={lit} seed={seed} />
-        <rect x="0" y={HORIZON} width={W} height={H - HORIZON} fill={lit.shade("#7cc46a")} />
+        <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
       <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Weather id={id} weather={scene.weather} seed={seed} night={scene.time === "night"} />
