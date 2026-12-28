@@ -890,8 +890,15 @@ test("start over: a grown-up deletes everything on the phone, and the app sets u
   expect(left).toEqual(["kahani-saathi:buddy-chats"]); // the buddy's daily count stays
 });
 
-async function openGrownUps(page: Page) {
+/** Taps "Grown-ups": in the sidebar on a wide screen, in the menu on a phone. */
+async function tapGrownUps(page: Page) {
+  const menu = page.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "Grown-ups" }).first().click();
+}
+
+async function openGrownUps(page: Page) {
+  await tapGrownUps(page);
   const lock = page.getByRole("button", { name: "Hold for two seconds to open" });
   await lock.click(); // a quick tap is not enough
   await expect(lock).toBeVisible();
@@ -934,7 +941,7 @@ test("grown-ups can change a child and remove one, behind a hold-to-open gate", 
   expect(saved.map((p: { name: string }) => p.name)).toEqual(["Ravi K"]);
   await page.getByRole("button", { name: "Close the grown-ups' area" }).click();
   // The lock closes again behind them: the next visit needs the hold again.
-  await page.getByRole("button", { name: "Grown-ups" }).first().click();
+  await tapGrownUps(page);
   await expect(page.getByRole("button", { name: "Hold for two seconds to open" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Children" })).toHaveCount(0);
   await page.getByRole("button", { name: "Close the grown-ups' area" }).click();
@@ -1204,7 +1211,7 @@ test("landing: the top bar reaches every section, and tapping a language plays t
   await expect(nav.getByRole("button", { name: "Open the menu" })).toBeVisible(); // the menu closed again
 });
 
-test("sidebar on wide screens: this child's books open from it, the sky switches, and About opens; phones find About with the grown-ups", async ({ page }) => {
+test("sidebar on wide screens: this child's books open from it, the sky switches, and About opens; phones find it all in the menu", async ({ page }) => {
   await mockApi(page);
   await seed(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -1241,13 +1248,45 @@ test("sidebar on wide screens: this child's books open from it, the sky switches
   await page.keyboard.press("Escape");
   await expect(about).toHaveCount(0);
 
-  // Phones have no sidebar: About sits at the end of the grown-ups' area.
+  // Phones have no sidebar: the menu button in the top bar opens all of it, and a choice closes the menu.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).toBeHidden();
   await open(page); // back to the shelf, where the phone's top bar is
-  await openGrownUps(page);
-  await page.getByRole("button", { name: "About Kahani Saathi" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await menu.getByRole("button", { name: "About Kahani Saathi" }).click();
+  await expect(menu).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "About Kahani Saathi" })).toBeVisible();
+});
+
+test("on a phone, the menu holds everything the sidebar has, and takes you to the shelf", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await mockApi(page);
+  await mockBuddy(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  // The top bar stays one line on a small phone: the name, the hero's language, the child, the menu.
+  const bar = (await page.getByRole("button", { name: "Menu" }).boundingBox())!;
+  const logo = (await page.getByRole("link", { name: "कहानी साथी" }).first().boundingBox())!;
+  expect(logo.height).toBeLessThan(40);
+  expect(bar.x + bar.width).toBeLessThanOrEqual(360);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
+  for (const name of ["New page", "Asha's shelf", "Add a child", "Grown-ups", "About Kahani Saathi"]) await expect(menu.getByRole("button", { name })).toBeVisible();
+  await expect(menu.getByRole("radiogroup")).toBeVisible(); // the sky
+  await expect(menu.getByText("The hero speaks")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  // The shelf: the menu closes and home scrolls down to it.
+  await page.getByRole("button", { name: "Menu" }).click();
+  await menu.getByRole("button", { name: "Asha's shelf" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Asha's shelf" })).toBeInViewport();
 });
 
 test("older readers (9+): the story starts at the telling, opens on 'explains', and offers the tricky quiz first", async ({ page }) => {
