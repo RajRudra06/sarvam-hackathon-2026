@@ -15,6 +15,8 @@ import { PlayStep } from "./PlayStep";
 import { QuizStep } from "./QuizStep";
 import { TeachStep } from "./TeachStep";
 import { DoneStep } from "./DoneStep";
+import { WaitHint } from "./WaitHint";
+import { useWaitHint } from "@/lib/client/wait-hint";
 import { useT, type MsgKey } from "@/lib/i18n";
 
 const STEPS = ["Meet", "Story", "Play", "Quiz", "Teach"];
@@ -46,10 +48,12 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
   const voice = host.gender === "male" ? ("male" as const) : ("female" as const);
   const props = { kit, host, language, lang, voice, childName, older, pages: entry.pages, bookLanguage: entry.bookLanguage, onTrace, onNext: () => go(step + 1) };
   const native = SPOKEN_LANGUAGES.find((l) => l.code === language)?.native ?? language;
+  // A family that waits on a step hears what to do next, and the yellow button glows (not on "Done").
+  const waiting = useWaitHint(language, step < STEPS.length);
 
   return (
     // Phones: the step fills the screen. Large screens: a storybook card, centred on the sky.
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"}>
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-5 py-5 lg:max-w-3xl lg:justify-center lg:py-8" data-step={STEPS[step] ?? "Done"} data-waiting={waiting || undefined}>
       <div className="flex flex-1 flex-col gap-5 lg:flex-none lg:min-h-[44rem] lg:rounded-[2rem] lg:border lg:border-line lg:bg-night-deep/45 lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)] lg:backdrop-blur-sm">
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onExit} aria-label={t("story.close")}><X size={22} strokeWidth={2.6} /></button>
@@ -70,6 +74,7 @@ export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExi
         </motion.div>
       </AnimatePresence>
       </div>
+      <WaitHint show={waiting} />
     </main>
   );
 }
