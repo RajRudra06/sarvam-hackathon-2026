@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { isEmoji, type Place, type Scene } from "@/lib/scene/spec";
 import { stickerSources } from "@/lib/client/sticker";
-import { r2, rng } from "@/lib/scene/paint";
+import { H, W, r2, rng } from "@/lib/scene/paint";
 
 /**
  * Who is in the scene and what it is about, as stickers (Noto Emoji, animated where Google has an
@@ -45,7 +45,7 @@ function Placed({ x, y, w, cls, delay, children, testId, shadow }: { x: number; 
 
 const BUBBLE: Partial<Record<string, string>> = { sleep: "💤", think: "💭", talk: "💬", happy: "✨" };
 
-export function Things({ scene, seed, characters }: { scene: Scene; seed: string; characters: { name: string; emoji: string }[] }) {
+export function Things({ scene, seed, characters, castSize = 0.26 }: { scene: Scene; seed: string; characters: { name: string; emoji: string }[]; castSize?: number }) {
   const rand = rng(`${seed}|things`);
   const ground = GROUND[scene.place] ?? 0.88;
   const flying = scene.place === "sky" || scene.place === "space";
@@ -78,9 +78,11 @@ export function Things({ scene, seed, characters }: { scene: Scene; seed: string
     const x = X[a.at] + (scene.cast.slice(0, i).some((b) => b.at === a.at) ? 0.16 : 0);
     const up = a.action === "fly" || flying ? 0.18 : a.action === "swim" && scene.place !== "underwater" ? -0.02 : 0;
     const bubble = BUBBLE[a.action];
+    // Feet low enough that the whole character (and a flight upward) stays inside the scene.
+    const feet = Math.max(ground - up, castSize * (W / H) + (a.action === "fly" || flying ? 0.12 : 0.04));
     items.push(
-      <Placed key={`c${i}`} testId="scene-actor" x={x} y={ground - up} w={0.26} cls={`sc-a-${a.action}`} delay={rand() * 2} shadow={!flying && a.action !== "fly" && scene.place !== "underwater"}>
-        <Sticker emoji={who.emoji} flip={a.at === "left"} w={0.26} />
+      <Placed key={`c${i}`} testId="scene-actor" x={x} y={feet} w={castSize} cls={`sc-a-${a.action}`} delay={rand() * 2} shadow={!flying && a.action !== "fly" && scene.place !== "underwater"}>
+        <Sticker emoji={who.emoji} flip={a.at === "left"} w={castSize} />
         {bubble && (
           <div className="sc-bubble absolute -top-[18%] right-[-14%] w-[42%]"><Sticker emoji={bubble} w={0.11} /></div>
         )}

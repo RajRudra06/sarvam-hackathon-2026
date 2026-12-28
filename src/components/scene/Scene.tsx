@@ -16,11 +16,13 @@ import "./scene.css";
  * they do, and the things it is about, all moving a little. `seed` (the card's own text) lays out the
  * details, so two cards in the same place still differ. Paused while off screen.
  */
-export function Scene({ scene, seed, characters = [], className = "", label }: {
+export function Scene({ scene, seed, characters = [], castSize, className = "", label }: {
   scene: SceneSpec;
   seed: string;
   /** The story's characters, so the cast can be drawn with their own emoji. */
   characters?: { name: string; emoji: string }[];
+  /** How wide each character is, as a share of the scene (0.26 on story cards; bigger to meet the hero). */
+  castSize?: number;
   className?: string;
   label?: string;
 }) {
@@ -47,7 +49,7 @@ export function Scene({ scene, seed, characters = [], className = "", label }: {
         <Effects effects={scene.effects} seed={seed} layer="back" />
         <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
-      <Things scene={scene} seed={seed} characters={characters} />
+      <Things scene={scene} seed={seed} characters={characters} castSize={castSize} />
       {/* The mood colours the light: a dark edge when tense, cooler and greyer when sad, a glow for magic. */}
       {scene.mood !== "calm" && <div className={`sc-mood sc-mood-${scene.mood}`} aria-hidden />}
       <svg className="pointer-events-none absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">

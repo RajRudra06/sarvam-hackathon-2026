@@ -1239,6 +1239,23 @@ test("each story card draws its own moment: 105B's scene, the hero in it, the he
   await expect(scene.locator("img").first()).toHaveAttribute("src", /fonts\.gstatic\.com\/s\/e\/notoemoji/);
 });
 
+test("the hero says hello in their own story's world, alone, with nothing from the story given away", async ({ page }) => {
+  await mockApi(page);
+  await seed(page, [{ ...ASHA, age: 6 }]);
+  await open(page);
+  await snapAndConfirm(page);
+  const meet = page.getByTestId("meet-scene");
+  await expect(meet.getByRole("img", { name: kit.host })).toBeVisible();
+  // Where the story starts (the crow's hot sky), the crow alone, and none of the story's things yet.
+  await expect(meet.getByTestId("scene")).toHaveAttribute("data-place", kit.events[0].scene!.place);
+  await expect(meet.getByTestId("scene")).toHaveAttribute("data-weather", kit.events[0].scene!.weather);
+  await expect(meet.getByTestId("scene-actor")).toHaveCount(1);
+  await expect(meet.getByTestId("scene-prop")).toHaveCount(0);
+  const box = await meet.getByTestId("scene-actor").boundingBox();
+  const frame = await meet.boundingBox();
+  expect(box!.y).toBeGreaterThanOrEqual(frame!.y); // the whole hero is inside the picture
+});
+
 test("a story kit made before scenes still gets one per card, read from each card's sentence", async ({ page }) => {
   const old: PageKit = { ...kit, events: kit.events.map(({ scene: _s, says: _l, ...e }) => e) };
   await mockApi(page, { kit: old });
