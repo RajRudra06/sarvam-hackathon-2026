@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { Camera, Check, Keyboard, NotebookPen } from "lucide-react";
 import { AskBack } from "@/components/story/AskBack";
 import { Sticker } from "@/components/ui/Sticker";
+import { AliveSticker } from "@/components/ui/AliveSticker";
 import { BuddyCall } from "./BuddyCall";
 import { BuddyCard } from "@/components/buddy/BuddyCard";
 import type { BuddyStart } from "@/lib/assistant/buddy-variables";
@@ -48,8 +49,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
   useEffect(() => setHello(greeting(new Date().getHours())), []);
-  // Only one animal moves at a time on home: the shelf's heroes stand still until a finger or the
-  // mouse is on their story, and the child's own animal by the greeting is a still picture.
+  // The shelf's heroes stand still until a finger or the mouse is on their story. The child's own animal
+  // by the greeting is alive in its own way (AliveSticker), never in step with the buddy's.
   const [live, setLive] = useState<string | null>(null);
   // The corner button is the way back to the buddy once its card has scrolled away, on a phone; while the
   // card is on screen (and always on a wide screen), a second moving animal would only repeat it.
@@ -73,7 +74,7 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
         <AnimatePresence>{onBuddy && !cardOnScreen && <BuddyCall key="call" emoji={profile.avatar} label={t("buddy.talk")} onTap={() => onBuddy()} />}</AnimatePresence>
       </div>
       <section className="flex items-center gap-4">
-        <Sticker emoji={profile.avatar} size={84} still />
+        <AliveSticker emoji={profile.avatar} size={84} still every={[2.5, 6.5]} />
         <div className="min-w-0 flex-1">
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>

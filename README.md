@@ -97,7 +97,7 @@ We handed the app to a parent who had never seen it, and explained nothing. She 
 - **Where am I, what's next.** Above the step pills, in plain words: "Step 2/5: Story" and "Next: Play", then "Step 5/5: Teach" and "The last step". On a phone they get the whole width, under the buttons.
 - **It speaks up when a family waits.** After 8 quiet seconds the yellow button glows, and a voice says "Tap the yellow button to go on" in the story's language (11 clips, recorded once with Bulbul, so no credits). Never over another voice or an open mic, and never when a question is waiting for an answer.
 - **A story map first.** Before a family's first story: the five steps and what happens in each. A grown-up can open it again any time.
-- **One animal moves at a time.** Copies of one animated sticker play in step, so the child's fox in the sidebar, by the greeting and in the buddy did the same loop at the same moment. Now only the buddy moves, with moves of its own at random (a hop, a head tilt, a peek), and the shelf's heroes wake up when you point at their story.
+- **No two animals move in step.** Copies of one animated sticker play in step, so the child's fox in the sidebar, by the greeting and in the buddy did the same loop at the same moment. Now only the buddy plays Noto's animation; the others are its still drawing. Each one breathes from its own point in the breath and, at random gaps, does a move of its own (a hop, a head tilt, a peek), scaled to its size. The shelf's heroes wake up when you point at their story.
 
 ## Languages
 

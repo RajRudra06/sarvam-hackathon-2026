@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { BuddyAnimal } from "@/components/buddy/BuddyAnimal";
+import { AliveSticker } from "@/components/ui/AliveSticker";
 
 /** The half circle the words sit on: centre (76, 90), radius 61, from the left side over the top. */
 const ARC = "M 15 90 A 61 61 0 0 1 137 90";
@@ -58,8 +58,8 @@ export function BuddyCall({ emoji, label, onTap }: { emoji: string; label: strin
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.92 }}
       >
-        {/* Only the animal moves (its own way, see BuddyAnimal): the button stays put, so it is easy to tap. */}
-        <BuddyAnimal emoji={emoji} size={74} />
+        {/* Only the animal moves (its own way, see AliveSticker): the button stays put, so it is easy to tap. */}
+        <AliveSticker emoji={emoji} size={74} testId="buddy-animal" />
       </motion.button>
     </motion.div>
   );

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Mic } from "lucide-react";
 import { Sticker } from "@/components/ui/Sticker";
-import { BuddyAnimal } from "./BuddyAnimal";
+import { AliveSticker } from "@/components/ui/AliveSticker";
 import type { BuddyStart } from "@/lib/assistant/buddy-variables";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
@@ -109,7 +109,7 @@ export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile
       {/* Phones: the animal beside the title, then the note and the bubble across the card. Wider: the
           animal on the left, everything else beside it. */}
       <div className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 sm:items-start sm:gap-x-6">
-        <div className="shrink-0 sm:row-span-3 sm:pt-1"><BuddyAnimal emoji={profile.avatar} size={104} talking={writing} /></div>
+        <div className="shrink-0 sm:row-span-3 sm:pt-1"><AliveSticker emoji={profile.avatar} size={104} talking={writing} testId="buddy-animal" /></div>
         <h2 id="buddy-card-title" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-extrabold sm:text-3xl">
           {t("home.buddyTitle")}
           <span className="inline-flex items-center gap-1 rounded-full bg-rose/20 px-2.5 py-0.5 text-sm font-bold text-ink"><Mic size={14} strokeWidth={2.6} aria-hidden /> {t("home.buddyAloud")}</span>

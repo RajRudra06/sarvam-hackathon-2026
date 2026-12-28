@@ -511,14 +511,15 @@ test("the voice buddy: a quiz chat in the child's home language, with the shelf,
   await expect(sheet.getByTestId("chats-left")).toHaveText("Chats left today: 4");
 });
 
-test("the voice buddy: one moving animal on home; on a phone, the corner button comes back only when the card is away", async ({ page }) => {
+test("the voice buddy: each fox on home alive its own way; on a phone, the corner button comes back only when the card is away", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
   await mockApi(page);
   await mockBuddy(page);
   await seed(page);
   await open(page);
-  // The greeting's animal is a still picture: the buddy is the one that moves.
-  await expect(page.locator("main section").first().locator("[data-still]")).toHaveCount(1);
+  // The greeting's fox is Noto's still drawing with moves of its own, so it never plays the buddy's loop in step.
+  await expect(page.locator("main section").first().locator("[data-alive] [data-still]")).toHaveCount(1);
+  await expect(page.getByTestId("buddy-card").locator("[data-alive] [data-still]")).toHaveCount(0);
   // A short phone: the card starts below the fold, so the corner button shows the way to the buddy.
   await expect(page.getByTestId("talk-to-buddy")).toBeVisible();
   await page.getByTestId("buddy-card").scrollIntoViewIfNeeded();
