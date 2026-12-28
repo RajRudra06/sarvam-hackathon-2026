@@ -74,6 +74,20 @@ export function KahaniApp() {
   const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about" | "buddy">(null);
   // What the child tapped on the buddy card ("Quiz me"…): the buddy starts it straight away.
   const [buddyStart, setBuddyStart] = useState<BuddyStart | undefined>(undefined);
+  // The sidebar's shelf button: home, scrolled to the shelf (it did nothing while home was already open).
+  const showShelf = () => {
+    setError(null);
+    setScreen({ name: "home" });
+    let tries = 0;
+    const bring = () => {
+      const shelfEl = document.getElementById("shelf");
+      if (!shelfEl) return void (tries++ < 20 && setTimeout(bring, 50));
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      shelfEl.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+      shelfEl.querySelector("h2")?.focus({ preventScroll: true });
+    };
+    setTimeout(bring, 0);
+  };
   const [seconds, setSeconds] = useState(0);
   // The grown-ups' gate is opened once per visit.
   const [parentUnlocked, setParentUnlocked] = useState(false);
@@ -420,7 +434,7 @@ export function KahaniApp() {
         profiles={profiles}
         mode={screen.name === "home" ? "app" : "focus"}
         onNew={() => snapNew()}
-        onHome={() => { setError(null); setScreen({ name: "home" }); }}
+        onHome={showShelf}
         onPick={pick}
         onAdd={() => setScreen({ name: "onboard" })}
         onWho={() => setScreen({ name: "who" })}

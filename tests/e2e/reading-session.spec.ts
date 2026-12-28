@@ -533,6 +533,22 @@ test("the voice buddy: one moving animal on home; on a phone, the corner button 
   await expect(page.getByTestId("talk-to-buddy")).toBeHidden();
 });
 
+test("on a laptop, the sidebar's shelf button scrolls home down to the shelf", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await mockApi(page);
+  await mockBuddy(page);
+  await seed(page);
+  await open(page);
+  await snapAndConfirm(page);
+  await page.getByRole("button", { name: "Close the story" }).click();
+  const shelf = page.getByRole("heading", { name: "Asha's shelf" });
+  await expect(shelf).not.toBeInViewport(); // under the page card and the buddy card
+  await page.getByRole("button", { name: "Asha's shelf" }).click();
+  await expect(shelf).toBeInViewport();
+  await expect(shelf).toBeFocused();
+  await expect(page.getByRole("button", { name: `Open ${kit.title}` })).toBeInViewport();
+});
+
 test("the voice buddy: no chats left today means no new chat", async ({ page }) => {
   await mockApi(page);
   const buddy = await mockBuddy(page);

@@ -94,8 +94,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
 
       <GrownUpNotes profile={profile} shelf={shelf} onSeen={onNoteSeen} />
 
-      <section className="space-y-4">
-        <h2 className="text-2xl font-extrabold">{t("home.shelf", { name: profile.name })}</h2>
+      <section id="shelf" className="scroll-mt-6 space-y-4">
+        <h2 className="text-2xl font-extrabold outline-none" tabIndex={-1}>{t("home.shelf", { name: profile.name })}</h2>
         {shelf.length === 0 ? (
           <div className="flex items-center gap-5 rounded-[var(--radius-card)] border-2 border-dashed border-line p-6 text-muted">
             <span className="h-14 w-14 shrink-0 rounded-full bg-[#ffe9a8] shadow-[0_0_40px_10px_rgb(255_233_168/0.15)]" aria-hidden />
