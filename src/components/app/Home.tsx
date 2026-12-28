@@ -45,12 +45,18 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
   useEffect(() => setHello(greeting(new Date().getHours())), []);
+  // Only one animal moves at a time on home: the shelf's heroes stand still until a finger or the
+  // mouse is on their story, and the child's own animal by the greeting is a still picture.
+  const [live, setLive] = useState<string | null>(null);
+  const wake = (id: string) => ({
+    onPointerEnter: () => setLive(id), onPointerLeave: () => setLive(null), onFocus: () => setLive(id), onBlur: () => setLive(null),
+  });
 
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-5 pb-44 pt-8 lg:pt-12">
       {onBuddy && <BuddyCall emoji={profile.avatar} label={t("buddy.talk")} onTap={onBuddy} />}
       <section className="flex items-center gap-4">
-        <Sticker emoji={profile.avatar} size={84} />
+        <Sticker emoji={profile.avatar} size={84} still />
         <div className="min-w-0 flex-1">
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
@@ -85,8 +91,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
                 return (
                   <li key={book.id}>
                     {/* Two pages peeking out under the card: a book holds several. */}
-                    <button onClick={() => onOpenBook(book)} className="panel mb-3 flex w-full items-center gap-4 p-4 text-left shadow-[0_6px_0_-2px_var(--color-surface-2),0_12px_0_-5px_var(--color-surface-3)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.openBook", { title: book.title })}>
-                      <Sticker emoji={host.emoji} size={72} />
+                    <button {...wake(book.id)} onClick={() => onOpenBook(book)} className="panel mb-3 flex w-full items-center gap-4 p-4 text-left shadow-[0_6px_0_-2px_var(--color-surface-2),0_12px_0_-5px_var(--color-surface-3)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.openBook", { title: book.title })}>
+                      <Sticker emoji={host.emoji} size={72} still={live !== book.id} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-lg font-extrabold leading-snug">{book.title}</span>
                         <span className="block truncate text-muted" lang={htmlLang(latest.language)}>{host.name}</span>
@@ -104,8 +110,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
               const lang = htmlLang(e.language);
               return (
                 <li key={e.id}>
-                  <button onClick={() => onOpen(e)} className="panel flex w-full items-center gap-4 p-4 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.open", { title: e.kit.title })}>
-                    <Sticker emoji={host.emoji} size={72} />
+                  <button {...wake(e.id)} onClick={() => onOpen(e)} className="panel flex w-full items-center gap-4 p-4 text-left transition-transform hover:-translate-y-0.5 active:scale-[0.98]" aria-label={t("home.open", { title: e.kit.title })}>
+                    <Sticker emoji={host.emoji} size={72} still={live !== e.id} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-lg font-extrabold leading-snug" lang={lang}>{host.name}</span>
                       <span className="block truncate text-muted">{e.kit.title}</span>
@@ -146,7 +152,7 @@ function GrownUpNotes({ profile, shelf, onSeen }: { profile: Profile; shelf: She
           return (
             <li key={e.id} className="panel space-y-3 p-5" data-testid="grown-up-note">
               <div className="flex items-center gap-3">
-                <Sticker emoji={host.emoji} size={52} />
+                <Sticker emoji={host.emoji} size={52} still />
                 <p>
                   <span className="block text-lg font-extrabold">{t.rich("home.noteTaught", { name: profile.name, host: <span lang={lang}>{host.name}</span>, told: String(e.taught!.told), total: String(e.taught!.total) })}</span>
                   <span className="text-sm text-faint">{e.kit.title} · {when(e.taught!.at ?? e.createdAt, t, locale)}</span>

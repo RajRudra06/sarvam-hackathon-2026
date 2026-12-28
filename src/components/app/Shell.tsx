@@ -66,7 +66,7 @@ export function Shell({ profile, profiles, mode = "app", onNew, onHome, onPick, 
           <p className="px-3 text-sm font-bold text-faint">{t("shell.children")}</p>
           {profiles.map((p) => (
             <button key={p.id} onClick={() => onPick(p)} aria-current={p.id === profile.id || undefined} className={`flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left ${p.id === profile.id ? "bg-surface-2" : "hover:bg-surface"}`}>
-              <Sticker emoji={p.avatar} size={40} />
+              <Sticker emoji={p.avatar} size={40} still />
               <span className="flex-1">
                 <span className="block font-bold leading-tight">{p.name}</span>
                 <span className="text-sm text-muted" lang={htmlLang(p.language)}>{nativeName(p.language)}</span>
@@ -97,7 +97,7 @@ export function Shell({ profile, profiles, mode = "app", onNew, onHome, onPick, 
               <Languages size={18} aria-hidden /> <span lang={htmlLang(profile.language)}>{nativeName(profile.language)}</span>
             </button>
             <button className="icon-btn" onClick={onGrownUps} aria-label={t("common.grownUps")}><UserCog size={20} aria-hidden /></button>
-            <button onClick={onWho} aria-label={t("shell.switchChild", { name: profile.name })} className="rounded-full bg-surface-2 p-0.5"><Sticker emoji={profile.avatar} size={40} /></button>
+            <button onClick={onWho} aria-label={t("shell.switchChild", { name: profile.name })} className="rounded-full bg-surface-2 p-0.5"><Sticker emoji={profile.avatar} size={40} still /></button>
           </div>
         </header>
       )}
