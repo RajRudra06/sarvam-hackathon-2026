@@ -144,7 +144,7 @@ export function BuddyCard({ profile, shelf, books, onStart }: { profile: Profile
       <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label={t("buddy.choose")}>
         <button className="btn btn-small btn-rose col-span-2 w-full sm:col-span-1" onClick={() => onStart("chat")} data-testid="buddy-start-chat"><Mic size={20} strokeWidth={2.6} aria-hidden /> {t("buddy.chat")}</button>
         {CHOICES.map(({ start, emoji, label }) => (
-          <button key={start} className="btn btn-small btn-ghost w-full" onClick={() => onStart(start)} data-testid={`buddy-start-${start}`}><span aria-hidden>{emoji}</span> {t(label)}</button>
+          <button key={start} className="btn btn-small btn-ghost w-full px-3 sm:px-[1.1rem]" onClick={() => onStart(start)} data-testid={`buddy-start-${start}`}><span aria-hidden>{emoji}</span> {t(label)}</button>
         ))}
       </div>
     </section>
