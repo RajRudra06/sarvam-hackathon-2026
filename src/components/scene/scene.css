@@ -75,3 +75,58 @@
 @keyframes sc-float-slow { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
 .sc-shoot { opacity: 0; animation: sc-shoot 7s ease-out infinite; }
 @keyframes sc-shoot { 0%, 80% { opacity: 0; transform: translate(0, 0); } 82% { opacity: 1; } 92% { opacity: 0; transform: translate(-120px, 40px); } 100% { opacity: 0; } }
+
+/* ---------- Things and characters (HTML stickers over the land) ---------- */
+/* How a thing moves (props[].motion). */
+.sc-m-bob { animation: sc-bob 2.6s ease-in-out infinite; }
+@keyframes sc-bob { 50% { transform: translateY(-6%); } }
+.sc-m-sway { transform-origin: 50% 0%; animation: sc-sway 3s ease-in-out infinite; }
+@keyframes sc-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+/* Dropped in from above, one after another (pebbles into a pot). */
+.sc-m-drop { animation: sc-drop 3.2s cubic-bezier(.55, 0, .9, .45) infinite; }
+@keyframes sc-drop { 0% { transform: translateY(-260%); opacity: 0; } 8% { opacity: 1; } 40% { transform: translateY(0); } 46% { transform: translateY(-12%); } 52%, 88% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.sc-m-fall { animation: sc-fall 4.5s ease-in infinite; }
+@keyframes sc-fall { 0% { transform: translateY(-300%) rotate(-30deg); opacity: 0; } 10% { opacity: 1; } 80% { transform: translateY(0) rotate(20deg); opacity: 1; } 100% { transform: translateY(0) rotate(20deg); opacity: 0; } }
+.sc-m-rise { animation: sc-rise 5s ease-out infinite; }
+@keyframes sc-rise { 0% { transform: translateY(20%); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-260%); opacity: 0; } }
+.sc-m-fly { animation: sc-fly 6s ease-in-out infinite; }
+@keyframes sc-fly { 0%, 100% { transform: translate(-40%, 0); } 25% { transform: translate(0, -18%); } 50% { transform: translate(40%, 0); } 75% { transform: translate(0, 14%); } }
+.sc-m-run { animation: sc-run 0.45s ease-in-out infinite; }
+@keyframes sc-run { 50% { transform: translateY(-10%) rotate(-4deg); } }
+.sc-m-grow { transform-origin: 50% 100%; animation: sc-grow 3.4s ease-in-out infinite; }
+@keyframes sc-grow { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.12); } }
+.sc-m-shake { animation: sc-shake 1.6s ease-in-out infinite; }
+@keyframes sc-shake { 0%, 60%, 100% { transform: translateX(0); } 65%, 75%, 85% { transform: translateX(-5%) rotate(-3deg); } 70%, 80%, 90% { transform: translateX(5%) rotate(3deg); } }
+.sc-m-spin { animation: sc-spin 4s linear infinite; }
+.sc-m-bounce { animation: sc-bounce 1.2s cubic-bezier(.3, 0, .7, 1) infinite; }
+@keyframes sc-bounce { 0%, 100% { transform: translateY(0) scale(1.06, 0.94); } 50% { transform: translateY(-30%) scale(0.96, 1.04); } }
+.sc-m-float { animation: sc-float 4.4s ease-in-out infinite; }
+@keyframes sc-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-12%) rotate(3deg); } }
+
+/* What a character is doing (cast[].action). */
+.sc-a-idle { transform-origin: 50% 100%; animation: sc-breathe 3.2s ease-in-out infinite; }
+@keyframes sc-breathe { 50% { transform: scale(1.03, 0.97); } }
+.sc-a-walk { animation: sc-walk 4s ease-in-out infinite; }
+@keyframes sc-walk { 0%, 100% { transform: translateX(-14%); } 12.5%, 37.5%, 62.5%, 87.5% { translate: 0 -4%; } 25%, 75% { translate: 0 0; } 50% { transform: translateX(14%); } }
+.sc-a-run { animation: sc-run 0.4s ease-in-out infinite; }
+.sc-a-fly { animation: sc-fly 5s ease-in-out infinite; }
+.sc-a-jump { animation: sc-jump 1.6s cubic-bezier(.3, 0, .7, 1) infinite; transform-origin: 50% 100%; }
+@keyframes sc-jump { 0%, 100% { transform: translateY(0) scale(1.08, 0.92); } 15% { transform: translateY(0) scale(0.95, 1.05); } 45% { transform: translateY(-42%); } 75% { transform: translateY(0) scale(1.06, 0.94); } }
+.sc-a-swim { animation: sc-swim 4.6s ease-in-out infinite; }
+@keyframes sc-swim { 0%, 100% { transform: translate(-16%, 0) rotate(4deg); } 50% { transform: translate(16%, -8%) rotate(-4deg); } }
+.sc-a-sleep { transform-origin: 50% 100%; animation: sc-sleep 4s ease-in-out infinite; }
+@keyframes sc-sleep { 0%, 100% { transform: rotate(-8deg) scale(1, 0.96); } 50% { transform: rotate(-8deg) scale(1.03, 1); } }
+.sc-a-think { transform-origin: 50% 100%; animation: sc-think 5s ease-in-out infinite; }
+@keyframes sc-think { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.sc-a-happy { animation: sc-hop 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes sc-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16%) rotate(-5deg); } 60% { transform: translateY(-12%) rotate(5deg); } }
+.sc-a-sad { transform-origin: 50% 100%; animation: sc-sad 5s ease-in-out infinite; filter: saturate(0.6); }
+@keyframes sc-sad { 0%, 100% { transform: rotate(6deg) translateY(2%); } 50% { transform: rotate(4deg) translateY(4%); } }
+.sc-a-talk { transform-origin: 50% 100%; animation: sc-talk 0.7s ease-in-out infinite; }
+@keyframes sc-talk { 50% { transform: rotate(-3deg) scale(1.02); } }
+.sc-a-look { animation: sc-look 4s steps(1) infinite; }
+@keyframes sc-look { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+
+/* The 💤 💭 💬 ✨ over a character. */
+.sc-bubble { animation: sc-bubble 2.4s ease-in-out infinite; transform-origin: 0% 100%; }
+@keyframes sc-bubble { 0% { transform: scale(0.6) translateY(10%); opacity: 0; } 25%, 75% { transform: scale(1) translateY(0); opacity: 1; } 100% { transform: scale(1.05) translateY(-20%); opacity: 0; } }

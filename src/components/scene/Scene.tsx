@@ -7,6 +7,7 @@ import { Sky } from "./Sky";
 import { Weather } from "./Weather";
 import { Land } from "./land/Land";
 import { OPENINGS } from "./land/inside";
+import { Things } from "./Things";
 import "./scene.css";
 
 /**
@@ -14,7 +15,14 @@ import "./scene.css";
  * they do, and the things it is about, all moving a little. `seed` (the card's own text) lays out the
  * details, so two cards in the same place still differ. Paused while off screen.
  */
-export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec; seed: string; className?: string; label?: string }) {
+export function Scene({ scene, seed, characters = [], className = "", label }: {
+  scene: SceneSpec;
+  seed: string;
+  /** The story's characters, so the cast can be drawn with their own emoji. */
+  characters?: { name: string; emoji: string }[];
+  className?: string;
+  label?: string;
+}) {
   const id = `sc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const lit = useMemo(() => lighting(scene), [scene]);
   const ref = useRef<HTMLDivElement>(null);
@@ -37,7 +45,8 @@ export function Scene({ scene, seed, className = "", label }: { scene: SceneSpec
         <Sky id={id} lit={lit} seed={seed} />
         <Land place={scene.place} lit={lit} seed={seed} id={id} windy={scene.weather === "wind" || scene.weather === "storm"} hot={scene.weather === "hot"} />
       </svg>
-      <svg className="absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+      <Things scene={scene} seed={seed} characters={characters} />
+      <svg className="pointer-events-none absolute inset-0" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         {/* Inside a home or a cave, the weather only shows through the window or the mouth. */}
         {OPENINGS[scene.place] && <clipPath id={`${id}-open`}><path d={OPENINGS[scene.place]} /></clipPath>}
         {!NO_WEATHER.has(scene.place) && (

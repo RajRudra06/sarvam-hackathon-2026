@@ -19,7 +19,8 @@ const STORIES: { title: string; seed: string; raw: unknown }[] = [
   { title: "Up above the clouds", seed: "sky", raw: { place: "sky", time: "dawn", weather: "clear", mood: "happy", cast: [{ name: "Crow", action: "fly", at: "center" }], props: [], effects: ["birds"] } },
   { title: "Snow on the mountain", seed: "snow", raw: { place: "mountain", time: "dawn", weather: "snow", mood: "calm", cast: [{ name: "Goat", action: "walk", at: "left" }], props: [] } },
 ];
-const NAMES = ["Crow", "Fox", "Fish", "Goat"];
+const CHARACTERS = [{ name: "Crow", emoji: "🐦‍⬛" }, { name: "Fox", emoji: "🦊" }, { name: "Fish", emoji: "🐠" }, { name: "Goat", emoji: "🐐" }];
+const NAMES = CHARACTERS.map((c) => c.name);
 
 export default function Scenes() {
   const [place, setPlace] = useState<string>("village");
@@ -36,7 +37,7 @@ export default function Scenes() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="story-scenes">
           {STORIES.map((s) => (
             <figure key={s.seed} className="space-y-1">
-              <Scene scene={normalizeScene(s.raw, NAMES)!} seed={s.seed} className="rounded-2xl" />
+              <Scene scene={normalizeScene(s.raw, NAMES)!} seed={s.seed} characters={CHARACTERS} className="rounded-2xl" />
               <figcaption className="text-sm text-muted">{s.title}</figcaption>
             </figure>
           ))}
