@@ -28,6 +28,9 @@ import type { PageKit } from "@/lib/pagekit/schema";
 import { useSky } from "@/components/ui/SkySwitch";
 import { startOver } from "@/lib/client/reset";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
+import { CallsSheet } from "./CallsSheet";
+import { DEMO_BOOK_ID, DEMO_CHILD, sampleFile, seedDemoShelf, type SamplePage } from "@/lib/demo/demo";
+import { markTried, type TourId } from "@/lib/demo/tour";
 
 type Screen =
   | { name: "start" }
@@ -42,7 +45,7 @@ type Screen =
   | { name: "which-book"; pages: string[]; bookLanguage: string; picture?: string }
   | { name: "book"; bookId: string }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
-  | { name: "story"; entry: ShelfEntry };
+  | { name: "story"; entry: ShelfEntry; step?: number };
 
 /** An error as the family should read it, in the app language where it is one the app knows. */
 function errorText(err: unknown, t: Translate): string {
@@ -71,7 +74,7 @@ export function KahaniApp() {
   const [error, setError] = useState<string | null>(null);
   /** The language a story is switching to, while its new kit is made. */
   const [switching, setSwitching] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about" | "buddy">(null);
+  const [sheet, setSheet] = useState<null | "language" | "book" | "app" | "about" | "buddy" | "calls">(null);
   // What the child tapped on the buddy card ("Quiz me"…): the buddy starts it straight away.
   const [buddyStart, setBuddyStart] = useState<BuddyStart | undefined>(undefined);
   // The sidebar's shelf button: home, scrolled to the shelf (it did nothing while home was already open).
@@ -111,12 +114,23 @@ export function KahaniApp() {
 
   // Saved data is read after the first render, so the server and the browser render the same page.
   // The app language's words are loaded before the first screen, so it never flashes in English.
+  // "Try a sample story" (/read?try): the made-up demo child, with her shelf, skipping setup.
   useEffect(() => {
-    const list = loadProfiles();
+    let list = loadProfiles();
+    const trying = new URLSearchParams(window.location.search).has("try");
+    if (trying) {
+      if (!list.some((p) => p.id === DEMO_CHILD.id)) {
+        list = [...list.slice(0, 7), DEMO_CHILD];
+        saveProfiles(list);
+      }
+      saveActiveId(DEMO_CHILD.id);
+    }
     const active = list.find((p) => p.id === loadActiveId()) ?? (list.length === 1 ? list[0] : null);
     const settings = loadSettings();
     const code = settings.appLanguage ?? "en-IN";
-    void loadMessages(code).then((m) => {
+    void Promise.all([loadMessages(code), trying ? seedDemoShelf(Date.now()) : null]).then(([m]) => {
+      // The link is cleaned only once her shelf is saved, so a second run of this effect waits for it too.
+      if (trying) window.history.replaceState(null, "", "/read");
       setAppLanguage(code);
       setMessages(m);
       setProfiles(list);
@@ -233,7 +247,7 @@ export function KahaniApp() {
     setScreen(back);
   };
 
-  const scan = async (files: File[]) => {
+  const scan = async (files: File[], language = bookLanguage) => {
     setError(null);
     // Previews of the photos for the reading animation and the check screen.
     const photos = files.map((f) => (f.type.startsWith("image/") ? URL.createObjectURL(f) : ""));
@@ -242,15 +256,25 @@ export function KahaniApp() {
       const shrunk = await Promise.all(files.map(async (f, i) => ({ name: f.name || `page-${i + 1}.jpg`, data: await shrinkImage(f) })));
       // Token Factory looks at the picture while Document AI reads the words; neither waits for the other.
       const looking = describePagePicture(shrunk);
-      const result = await scanPages(shrunk, bookLanguage, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
+      const result = await scanPages(shrunk, language, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
       addTrace(result.trace);
       const pages = result.pages.map((p) => p.text);
-      setScreen({ name: "check", pages, bookLanguage, photos, picture: null });
+      setScreen({ name: "check", pages, bookLanguage: language, photos, picture: null });
       // The picture card fills in when it arrives, if the grown-up is still on this check screen.
       void looking.then(({ picture, trace }) => {
         addTrace(trace);
         if (picture) setScreen((s) => (s.name === "check" && s.pages === pages ? { ...s, picture } : s));
       });
+    } catch (err) {
+      fail(err, { name: "snap" });
+    }
+  };
+
+  /** A sample page from the photo screen: its real photo goes through the same live reading. */
+  const readSample = async (sample: SamplePage) => {
+    setError(null);
+    try {
+      await scan([await sampleFile(sample)], sample.language);
     } catch (err) {
       fail(err, { name: "snap" });
     }
@@ -278,6 +302,8 @@ export function KahaniApp() {
       setNextBook(null);
       setShelf((list) => upsertInList(list, entry));
       void saveEntry(entry);
+      if (!old) markTried("snap");
+      if (!old && book) markTried("book");
       setScreen({ name: "story", entry });
     } catch (err) {
       fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [], picture });
@@ -343,6 +369,7 @@ export function KahaniApp() {
       const next: ShelfEntry = { ...entry, language, kit, kits: { ...kits, [language]: kit }, taught: undefined, quiz: undefined };
       setShelf((list) => upsertInList(list, next));
       void saveEntry(next);
+      markTried("language");
       setScreen({ name: "story", entry: next });
     };
     setError(null);
@@ -367,6 +394,35 @@ export function KahaniApp() {
     if (!profile || code === profile.language) return;
     updateProfile({ ...profile, language: code });
     if (screen.name === "story") void retell(screen.entry, code);
+  };
+
+  const openBuddy = (start?: BuddyStart) => {
+    setBuddyStart(start);
+    setSheet("buddy");
+    markTried("buddy");
+  };
+  const openCalls = () => {
+    setSheet("calls");
+    markTried("calls");
+  };
+
+  /**
+   * The checklist's "Try it": takes the judge to the feature. Story features open the newest story the
+   * judge made (else the demo's finished one) on the right step.
+   */
+  const tryFeature = (id: TourId) => {
+    setError(null);
+    const story = shelf.find((e) => !e.id.startsWith("demo-")) ?? shelf.find((e) => !e.bookId) ?? shelf[0];
+    const at: Partial<Record<TourId, number>> = { hear: 1, voice: 1, language: 1, mixup: 2, quiz: 3, teach: 4 };
+    if (id === "buddy") return openBuddy();
+    if (id === "calls") return openCalls();
+    // The checklist sits low on home: the screen it opens starts at its top.
+    window.scrollTo({ top: 0 });
+    if (id === "snap") return snapNew();
+    if (id === "book") return books.some((b) => b.id === DEMO_BOOK_ID) ? setScreen({ name: "book", bookId: DEMO_BOOK_ID }) : snapNew();
+    if (!story) return snapNew();
+    setScreen({ name: "story", entry: story, step: at[id] });
+    if (id === "language") setSheet("language");
   };
 
   const wrap = (node: ReactNode) => (
@@ -458,7 +514,7 @@ export function KahaniApp() {
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
         {screen.name === "home" && (
-          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onBuddy={(start) => { setBuddyStart(start); setSheet("buddy"); }} onNoteSeen={(entry) => {
+          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onBuddy={openBuddy} onTry={tryFeature} onNoteSeen={(entry) => {
             const seen = { ...entry, taught: { ...entry.taught!, seen: true } };
             setShelf((list) => upsertInList(list, seen));
             void saveEntry(seen);
@@ -487,7 +543,9 @@ export function KahaniApp() {
             bookLanguage={bookLanguage}
             startTyping={screen.typing}
             onBookLanguage={() => setSheet("book")}
-            onRead={scan}
+            onRead={(files) => void scan(files)}
+            onSample={(sample) => void readSample(sample)}
+            samplesFirst={profile.demo}
             onTyped={(text) => setScreen({ name: "check", pages: [text], bookLanguage, photos: [] })}
             onBack={() => setScreen({ name: "home" })}
           />
@@ -518,6 +576,7 @@ export function KahaniApp() {
           <StoryFlow
             key={screen.entry.id}
             entry={screen.entry}
+            startAt={screen.step}
             childName={profile.name}
             childAge={profile.age}
             onTrace={addTrace}
@@ -533,6 +592,7 @@ export function KahaniApp() {
         )}
       </Shell>
 
+      {sheet === "calls" && <CallsSheet calls={trace.current} onClose={() => setSheet(null)} />}
       {sheet === "buddy" && profile && <BuddySheet profile={profile} shelf={shelf} books={books} start={buddyStart} onClose={() => setSheet(null)} />}
       {sheet === "book" && (
         <LanguageSheet kind="book" title={t("sheet.bookIn")} note={t("sheet.bookNote")} value={bookLanguage} onChoose={(code) => { chooseBookLanguage(code); setSheet(null); }} onClose={() => setSheet(null)} />

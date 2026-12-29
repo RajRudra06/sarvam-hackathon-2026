@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Cpu, FileText, HeartHandshake, Languages, Lock, MessageCircleQuestion, Mic, PlayCircle, ShieldCheck, Volume2 } from "lucide-react";
+import { BookOpen, Camera, Cpu, FileText, HeartHandshake, Languages, Lock, MessageCircleQuestion, Mic, PlayCircle, ShieldCheck, Volume2 } from "lucide-react";
 import { GreetingCycle } from "@/components/landing/GreetingCycle";
 import { HelloLanguages } from "@/components/landing/HelloLanguages";
 import { LandingNav } from "@/components/landing/LandingNav";
@@ -40,6 +40,9 @@ export default function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/read" className="btn">Start reading</Link>
+            <Link href="/read?try=1" className="btn btn-ghost" data-testid="try-sample">
+              <BookOpen size={22} strokeWidth={2.4} aria-hidden /> Try a sample story
+            </Link>
             <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               <PlayCircle size={22} strokeWidth={2.4} aria-hidden /> Watch the demo
             </a>
@@ -78,7 +81,7 @@ export default function Landing() {
       <section id="demo" className="scroll-mt-24 py-14">
         <div className="panel grid gap-10 p-8 md:grid-cols-2 md:p-12">
           <div>
-            <h2 className="text-4xl font-extrabold">See it in 80 seconds</h2>
+            <h2 className="text-4xl font-extrabold">See it in two minutes</h2>
             <p className="mt-3 text-lg text-muted">
               The live app with real Sarvam calls: a photo of a book page, its hero telling it in the home language, a
               game, a quiz, and a child teaching it back.
@@ -87,8 +90,12 @@ export default function Landing() {
               <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="btn">
                 <PlayCircle size={22} strokeWidth={2.4} aria-hidden /> Play the demo
               </a>
-              <Link href="/read" className="btn btn-ghost">Try it yourself</Link>
+              <Link href="/read?try=1" className="btn btn-ghost"><BookOpen size={22} strokeWidth={2.4} aria-hidden /> Try a sample story</Link>
             </div>
+            <p className="mt-4 text-muted">
+              No book needed: a made-up child with a book already started, three printed sample pages to snap, and a
+              list of every feature to try, all running live.
+            </p>
           </div>
           <div>
             <h3 className="text-xl font-bold">Built on Sarvam AI</h3>
