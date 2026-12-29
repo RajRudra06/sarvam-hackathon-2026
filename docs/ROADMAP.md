@@ -54,17 +54,26 @@ by default; the parent can lock one character as the book's hero. Single pages w
 - Dictate for the retelling (character names as keyterms); the page's picture read by a Token Factory
   vision model.
 
-## The judge's tour (decided 29 Dec)
+## The judge's way in (decided 29 Dec, changed the same afternoon)
 
-A judge comes with no book, no child and a few minutes, and should still try every feature live. So the
-app gets a one-tap way in, real pages to snap, and a list of everything to try.
+A judge comes with no book. The first try was a separate track (a made-up demo child, a ready shelf and a
+10-item checklist); Rudra found it felt like a checkpoint dumped on the judge, and pulled them away from
+the story, which is the product. So judges take **the same track as every family**, and the only thing
+they lack, a book, comes from a small library of printed sample pages.
 
-| # | Stage | What happens | Live Sarvam calls |
+| # | Stage | What a judge does | What is new |
 |---|---|---|---|
-| 1 | Landing | "Try a sample story" opens the app as a made-up demo child (labelled "Demo"), skipping setup | none |
-| 2 | Ready shelf | The demo child already has a 2-page book with page 1 read, and one finished story, so the buddy knows them from the start | none (made once by 105B and saved) |
-| 3 | Photo screen | "No book at hand? Try a sample page": page 2 of the demo book (Hindi), "The Clever Rabbit" (Hindi) and "The Thirsty Crow" with a drawing (English). Shown to every family, not only judges | Document AI reads it; Gemma on Token Factory describes a drawing; 105B writes the kit |
-| 4 | Try everything | A card on the demo child's home lists each feature with the product behind it and a "Try it" button, and ticks what has been tried: a sample page, the four ways to hear it, the mix-up, the quiz, teaching it back, the buddy's five choices, page 2 into the book, a grown-up's voice, switching language, and every call in "How it works" | each feature's own |
+| 1 | Setup | The same 3 questions (name and animal, home language, age) | nothing: picking their own language is the point |
+| 2 | Photo screen | "No book? Pick a sample page" beside the camera opens a sheet of sample books | the sheet |
+| 3 | Reading | The page's real photo goes through Document AI, then the check screen, like any photo | nothing |
+| 4 | Book | A sample page goes straight into its book (made on first use), so page 2 carries on from page 1 | samples know their book |
+| 5 | Next page | "Read the next page" offers that book's next sample page first | the suggestion |
+| 6 | Buddy, grown-up's voice, language switch | As for every family; the buddy knows what the judge read | nothing |
+| 7 | Behind the scenes | Every Sarvam call of the visit, with times, from the sidebar or the phone menu | for everyone |
 
-Setup stays as it is for real families. The demo child's stories are made up, and the grown-up's voice is
-the Bulbul sample, so no real person's voice or data is used.
+**The library:** 6 stories, 10 printed pages in 5 languages (4 scripts), each in a different world so the
+scenes differ: *The Thirsty Crow* (English, 1 page with a drawing, a hot garden), *बंदर और मगरमच्छ* (Hindi,
+2 pages, a river), *चतुर खरगोश* (Hindi, 1 page, a jungle well), *चिऊ आणि काऊ* (Marathi, 2 pages, a stormy
+night), a little fish lost in the sea (Tamil, 2 pages, the first with a drawing) and a little star visiting
+the earth (Bengali, 2 pages, the night sky). Old fables and folk tales retold for the app; the Tamil and
+Bengali text by Sarvam 105B from an English draft, checked by translating it back.
