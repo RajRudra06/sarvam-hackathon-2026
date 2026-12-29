@@ -10,7 +10,6 @@ import { useSpeech } from "@/lib/client/useSpeech";
 import { translatePage } from "@/lib/client/api";
 import { loadGrownUpVoice, sampleVoice, type GrownUpVoice } from "@/lib/client/grown-up-voice";
 import { GrownUpVoiceSection } from "@/components/app/GrownUpVoiceSection";
-import { markTried } from "@/lib/demo/tour";
 import { htmlLang } from "@/lib/client/settings";
 import { bookLines } from "@/lib/client/booklines";
 import { splitSentences } from "@/lib/client/sentences";
@@ -113,7 +112,6 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
   const pick = (next: HearMode) => {
     quiet();
     setMode(next);
-    if (next === "voice") markTried("voice");
     if ((next === "exact" || next === "voice") && exact.text === undefined && exact.state !== "loading") void loadExact();
   };
   const trySample = async () => {

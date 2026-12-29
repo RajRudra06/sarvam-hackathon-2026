@@ -40,9 +40,6 @@ export default function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/read" className="btn">Start reading</Link>
-            <Link href="/read?try=1" className="btn btn-ghost" data-testid="try-sample">
-              <BookOpen size={22} strokeWidth={2.4} aria-hidden /> Try a sample story
-            </Link>
             <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               <PlayCircle size={22} strokeWidth={2.4} aria-hidden /> Watch the demo
             </a>
@@ -90,11 +87,11 @@ export default function Landing() {
               <a href={DEMO_URL} target="_blank" rel="noopener noreferrer" className="btn">
                 <PlayCircle size={22} strokeWidth={2.4} aria-hidden /> Play the demo
               </a>
-              <Link href="/read?try=1" className="btn btn-ghost"><BookOpen size={22} strokeWidth={2.4} aria-hidden /> Try a sample story</Link>
+              <Link href="/read" className="btn btn-ghost"><BookOpen size={22} strokeWidth={2.4} aria-hidden /> Try it yourself</Link>
             </div>
             <p className="mt-4 text-muted">
-              No book needed: a made-up child with a book already started, three printed sample pages to snap, and a
-              list of every feature to try, all running live.
+              No book at hand? The photo screen has sample books in five languages, read live like a photo of your
+              own page.
             </p>
           </div>
           <div>

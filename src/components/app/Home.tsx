@@ -8,8 +8,6 @@ import { Sticker } from "@/components/ui/Sticker";
 import { AliveSticker } from "@/components/ui/AliveSticker";
 import { BuddyCall } from "./BuddyCall";
 import { BuddyCard } from "@/components/buddy/BuddyCard";
-import { TryEverything } from "@/components/demo/TryEverything";
-import type { TourId } from "@/lib/demo/tour";
 import type { BuddyStart } from "@/lib/assistant/buddy-variables";
 import type { Profile } from "@/lib/client/profiles";
 import type { ShelfEntry } from "@/lib/client/shelf";
@@ -46,7 +44,7 @@ function shelfItems(shelf: ShelfEntry[], books: Book[]): ShelfItem[] {
 }
 
 /** Home: one big "read a new page" action, then the child's shelf of books and stories read so far. */
-export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy, onTry }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: (start?: BuddyStart) => void; onTry?: (id: TourId) => void }) {
+export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook, onNoteSeen, onBuddy }: { profile: Profile; shelf: ShelfEntry[]; books: Book[]; onNew: () => void; onType: () => void; onOpen: (e: ShelfEntry) => void; onOpenBook: (b: Book) => void; onNoteSeen?: (e: ShelfEntry) => void; onBuddy?: (start?: BuddyStart) => void }) {
   const t = useT();
   const locale = useAppLanguage();
   const [hello, setHello] = useState<MsgKey>("home.hello");
@@ -81,10 +79,8 @@ export function Home({ profile, shelf, books, onNew, onType, onOpen, onOpenBook,
           <p className="text-lg text-muted">{t(hello)},</p>
           <h1 className="text-4xl font-extrabold leading-tight">{profile.name}!</h1>
         </div>
-        {profile.demo && <span className="chip shrink-0 font-extrabold text-lamp-text" data-testid="demo-badge">{t("tour.demo")}</span>}
       </section>
 
-      {profile.demo && onTry && <TryEverything name={profile.name} onTry={onTry} />}
 
       <section className="panel relative overflow-hidden p-6 sm:p-8">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-lamp/15 blur-2xl" aria-hidden />

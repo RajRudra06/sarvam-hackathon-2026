@@ -1,52 +1,8 @@
 /**
- * The judge's way in (docs/ROADMAP.md, "The judge's tour"): a made-up demo child, labelled as one, whose
- * shelf already holds a started book and a finished story, plus the sample pages anyone can snap.
- *
- * The two ready stories were written once by Sarvam 105B (the same /api/page-kit call a family makes) and
- * saved, so the buddy knows them from the first second without spending credits. Everything the judge
- * does from there (a sample page, the quiz, the buddy…) is live.
+ * Sample pages for anyone without a book at hand: real photos of printed pages that go through the whole
+ * live pipeline, like a family's own photo.
  */
-import type { Profile } from "@/lib/client/profiles";
-import { allEntries, saveEntry, type ShelfEntry } from "@/lib/client/shelf";
-import { allBooks, saveBook, type Book } from "@/lib/client/books";
-import type { PageKit } from "@/lib/pagekit/schema";
-import { LION_MOUSE_PAGE, MONKEY_PAGE_1, MONKEY_TITLE } from "./pages";
-import monkeyKit from "./kits/monkey-1.hi.json";
-import lionKit from "./kits/lion-mouse.hi.json";
-
-export const DEMO_CHILD_ID = "demo-child";
-export const DEMO_BOOK_ID = "demo-book-monkey";
-const DAY = 24 * 60 * 60 * 1000;
-
-/** A made-up child: Riya, 8, Hindi at home. `demo` puts the "Demo" label and the checklist on her home. */
-export const DEMO_CHILD: Profile = { id: DEMO_CHILD_ID, name: "Riya", avatar: "🦊", language: "hi-IN", age: 8, demo: true };
-
-/** Her shelf as of `now`: a book with page 1 read yesterday, and a story finished two days ago. */
-export function demoShelf(now: number): { book: Book; entries: ShelfEntry[] } {
-  const book: Book = { id: DEMO_BOOK_ID, profileId: DEMO_CHILD_ID, title: MONKEY_TITLE, createdAt: now - DAY };
-  const lion = lionKit as PageKit;
-  const entries: ShelfEntry[] = [
-    {
-      id: "demo-monkey-1", profileId: DEMO_CHILD_ID, createdAt: now - DAY, language: "hi-IN", bookLanguage: "hi-IN",
-      pages: [MONKEY_PAGE_1], kit: monkeyKit as PageKit, bookId: DEMO_BOOK_ID, pageNumber: 1,
-    },
-    {
-      id: "demo-lion-mouse", profileId: DEMO_CHILD_ID, createdAt: now - 2 * DAY, language: "hi-IN", bookLanguage: "en-IN",
-      pages: [LION_MOUSE_PAGE], kit: lion,
-      quiz: { score: lion.quiz.length, total: lion.quiz.length },
-      taught: { told: lion.events.length - 1, total: lion.events.length, to: "family", at: now - 2 * DAY, seen: true },
-    },
-  ];
-  return { book, entries };
-}
-
-/** Puts the demo child's book and stories on this phone, unless they are there already (a judge's own reading stays). */
-export async function seedDemoShelf(now: number): Promise<void> {
-  const { book, entries } = demoShelf(now);
-  const have = new Set((await allEntries()).map((e) => e.id));
-  for (const entry of entries) if (!have.has(entry.id)) await saveEntry(entry);
-  if (!(await allBooks()).some((b) => b.id === book.id)) await saveBook(book);
-}
+import { MONKEY_TITLE } from "./pages";
 
 export interface SamplePage {
   id: string;

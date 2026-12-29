@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { markTried } from "@/lib/demo/tour";
+import { useState } from "react";
 import { isOlderReader } from "@/lib/age";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, Languages, X } from "lucide-react";
@@ -25,10 +24,8 @@ import { useT, type MsgKey } from "@/lib/i18n";
 const STEPS = ["Meet", "Story", "Play", "Quiz", "Teach"];
 
 /** One story session, one step per screen, with the step strip and the language always at hand. */
-export function StoryFlow({ entry, childName, childAge, startAt, onTrace, onUpdate, onExit, onNextPage, onLanguage }: {
+export function StoryFlow({ entry, childName, childAge, onTrace, onUpdate, onExit, onNextPage, onLanguage }: {
   entry: ShelfEntry;
-  /** Open on this step (the demo checklist's "Try it"), else the first. */
-  startAt?: number;
   childName: string;
   childAge?: number;
   onTrace: (t: TraceEntry[]) => void;
@@ -40,15 +37,9 @@ export function StoryFlow({ entry, childName, childAge, startAt, onTrace, onUpda
   const t = useT();
   // Older readers start at the telling; the hello stays one tap back on the step bar.
   const older = isOlderReader(childAge);
-  const first = startAt ?? (older ? 1 : 0);
-  const [step, setStep] = useState(first);
+  const [step, setStep] = useState(older ? 1 : 0);
   // The furthest step reached: the step bar lets the child go back, and forward again up to here.
-  const [furthest, setFurthest] = useState(first);
-  // The demo checklist ticks the story's parts as they are reached.
-  useEffect(() => {
-    if (step === 1) markTried("hear");
-    if (step === 2) markTried("mixup");
-  }, [step]);
+  const [furthest, setFurthest] = useState(older ? 1 : 0);
   const go = (next: number) => {
     setStep(next);
     setFurthest((f) => Math.max(f, Math.min(next, STEPS.length - 1)));
@@ -87,8 +78,8 @@ export function StoryFlow({ entry, childName, childAge, startAt, onTrace, onUpda
           {step === 0 && <MeetStep {...props} />}
           {step === 1 && <StoryStep {...props} />}
           {step === 2 && <PlayStep {...props} />}
-          {step === 3 && <QuizStep {...props} onScore={(score, total) => { markTried("quiz"); onUpdate({ ...entry, quiz: { score, total } }); }} />}
-          {step === 4 && <TeachStep {...props} onResult={(taught) => { markTried("teach"); onUpdate({ ...entry, taught: { ...taught, at: Date.now() } }); }} />}
+          {step === 3 && <QuizStep {...props} onScore={(score, total) => onUpdate({ ...entry, quiz: { score, total } })} />}
+          {step === 4 && <TeachStep {...props} onResult={(taught) => onUpdate({ ...entry, taught: { ...taught, at: Date.now() } })} />}
           {step >= 5 && <DoneStep {...props} onNext={onNextPage} onShelf={onExit} taught={entry.taught} quiz={entry.quiz} />}
         </motion.div>
       </AnimatePresence>

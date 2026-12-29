@@ -11,8 +11,6 @@ export interface Profile {
   /** The language the hero speaks to this child, e.g. "mr-IN". */
   language: string;
   age: number;
-  /** A made-up child for trying the app (src/lib/demo/demo.ts): labelled "Demo", with a checklist on home. */
-  demo?: boolean;
 }
 
 /** Animals with an animated Noto sticker, for the avatar picker. */

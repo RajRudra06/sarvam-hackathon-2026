@@ -29,8 +29,7 @@ import { useSky } from "@/components/ui/SkySwitch";
 import { startOver } from "@/lib/client/reset";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 import { CallsSheet } from "./CallsSheet";
-import { DEMO_BOOK_ID, DEMO_CHILD, sampleFile, seedDemoShelf, type SamplePage } from "@/lib/demo/demo";
-import { markTried, type TourId } from "@/lib/demo/tour";
+import { sampleFile, type SamplePage } from "@/lib/demo/demo";
 
 type Screen =
   | { name: "start" }
@@ -45,7 +44,7 @@ type Screen =
   | { name: "which-book"; pages: string[]; bookLanguage: string; picture?: string }
   | { name: "book"; bookId: string }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
-  | { name: "story"; entry: ShelfEntry; step?: number };
+  | { name: "story"; entry: ShelfEntry };
 
 /** An error as the family should read it, in the app language where it is one the app knows. */
 function errorText(err: unknown, t: Translate): string {
@@ -114,23 +113,12 @@ export function KahaniApp() {
 
   // Saved data is read after the first render, so the server and the browser render the same page.
   // The app language's words are loaded before the first screen, so it never flashes in English.
-  // "Try a sample story" (/read?try): the made-up demo child, with her shelf, skipping setup.
   useEffect(() => {
-    let list = loadProfiles();
-    const trying = new URLSearchParams(window.location.search).has("try");
-    if (trying) {
-      if (!list.some((p) => p.id === DEMO_CHILD.id)) {
-        list = [...list.slice(0, 7), DEMO_CHILD];
-        saveProfiles(list);
-      }
-      saveActiveId(DEMO_CHILD.id);
-    }
+    const list = loadProfiles();
     const active = list.find((p) => p.id === loadActiveId()) ?? (list.length === 1 ? list[0] : null);
     const settings = loadSettings();
     const code = settings.appLanguage ?? "en-IN";
-    void Promise.all([loadMessages(code), trying ? seedDemoShelf(Date.now()) : null]).then(([m]) => {
-      // The link is cleaned only once her shelf is saved, so a second run of this effect waits for it too.
-      if (trying) window.history.replaceState(null, "", "/read");
+    void loadMessages(code).then((m) => {
       setAppLanguage(code);
       setMessages(m);
       setProfiles(list);
@@ -302,8 +290,6 @@ export function KahaniApp() {
       setNextBook(null);
       setShelf((list) => upsertInList(list, entry));
       void saveEntry(entry);
-      if (!old) markTried("snap");
-      if (!old && book) markTried("book");
       setScreen({ name: "story", entry });
     } catch (err) {
       fail(err, entryId ? { name: "home" } : { name: "check", pages, bookLanguage: pageLanguage, photos: [], picture });
@@ -369,7 +355,6 @@ export function KahaniApp() {
       const next: ShelfEntry = { ...entry, language, kit, kits: { ...kits, [language]: kit }, taught: undefined, quiz: undefined };
       setShelf((list) => upsertInList(list, next));
       void saveEntry(next);
-      markTried("language");
       setScreen({ name: "story", entry: next });
     };
     setError(null);
@@ -399,30 +384,6 @@ export function KahaniApp() {
   const openBuddy = (start?: BuddyStart) => {
     setBuddyStart(start);
     setSheet("buddy");
-    markTried("buddy");
-  };
-  const openCalls = () => {
-    setSheet("calls");
-    markTried("calls");
-  };
-
-  /**
-   * The checklist's "Try it": takes the judge to the feature. Story features open the newest story the
-   * judge made (else the demo's finished one) on the right step.
-   */
-  const tryFeature = (id: TourId) => {
-    setError(null);
-    const story = shelf.find((e) => !e.id.startsWith("demo-")) ?? shelf.find((e) => !e.bookId) ?? shelf[0];
-    const at: Partial<Record<TourId, number>> = { hear: 1, voice: 1, language: 1, mixup: 2, quiz: 3, teach: 4 };
-    if (id === "buddy") return openBuddy();
-    if (id === "calls") return openCalls();
-    // The checklist sits low on home: the screen it opens starts at its top.
-    window.scrollTo({ top: 0 });
-    if (id === "snap") return snapNew();
-    if (id === "book") return books.some((b) => b.id === DEMO_BOOK_ID) ? setScreen({ name: "book", bookId: DEMO_BOOK_ID }) : snapNew();
-    if (!story) return snapNew();
-    setScreen({ name: "story", entry: story, step: at[id] });
-    if (id === "language") setSheet("language");
   };
 
   const wrap = (node: ReactNode) => (
@@ -514,7 +475,7 @@ export function KahaniApp() {
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
         {screen.name === "home" && (
-          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onBuddy={openBuddy} onTry={tryFeature} onNoteSeen={(entry) => {
+          <Home profile={profile} shelf={shelf} books={books} onNew={() => snapNew()} onType={() => snapNew(true)} onOpen={(entry) => setScreen({ name: "story", entry })} onOpenBook={(book) => setScreen({ name: "book", bookId: book.id })} onBuddy={openBuddy} onNoteSeen={(entry) => {
             const seen = { ...entry, taught: { ...entry.taught!, seen: true } };
             setShelf((list) => upsertInList(list, seen));
             void saveEntry(seen);
@@ -545,7 +506,6 @@ export function KahaniApp() {
             onBookLanguage={() => setSheet("book")}
             onRead={(files) => void scan(files)}
             onSample={(sample) => void readSample(sample)}
-            samplesFirst={profile.demo}
             onTyped={(text) => setScreen({ name: "check", pages: [text], bookLanguage, photos: [] })}
             onBack={() => setScreen({ name: "home" })}
           />
@@ -576,7 +536,6 @@ export function KahaniApp() {
           <StoryFlow
             key={screen.entry.id}
             entry={screen.entry}
-            startAt={screen.step}
             childName={profile.name}
             childAge={profile.age}
             onTrace={addTrace}

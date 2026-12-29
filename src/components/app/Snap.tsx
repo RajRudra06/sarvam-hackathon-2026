@@ -15,7 +15,7 @@ type Photo = { file: File; url: string };
  * Snap the page: a live camera with corner guides and a shutter, a gallery button, or typing the text.
  * Up to 4 pages go in one story. Without a camera (or permission), the gallery takes over.
  */
-export function Snap({ bookLanguage, startTyping = false, samplesFirst = false, onBookLanguage, onRead, onTyped, onSample, onBack }: {
+export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead, onTyped, onSample, onBack }: {
   bookLanguage: string;
   startTyping?: boolean;
   onBookLanguage: () => void;
@@ -23,8 +23,6 @@ export function Snap({ bookLanguage, startTyping = false, samplesFirst = false, 
   onTyped: (text: string) => void;
   /** "No book at hand?": a real photo of a printed page, read like any other. */
   onSample?: (sample: SamplePage) => void;
-  /** The demo child: the sample pages come before the camera. */
-  samplesFirst?: boolean;
   onBack: () => void;
 }) {
   const t = useT();
@@ -124,8 +122,6 @@ export function Snap({ bookLanguage, startTyping = false, samplesFirst = false, 
         </button>
       </header>
 
-      {mode === "camera" && samplesFirst && samples}
-
       {mode === "camera" ? (
         <>
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[1.75rem] border-2 border-line bg-night-deep">
@@ -179,7 +175,7 @@ export function Snap({ bookLanguage, startTyping = false, samplesFirst = false, 
               <p className="text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
             </div>
           )}
-          {!samplesFirst && samples}
+          {samples}
           <p className="mt-auto text-center text-sm text-faint">{t("snap.privacy")}</p>
           {photos.length > 0 && (
             <div className="action-bar">
