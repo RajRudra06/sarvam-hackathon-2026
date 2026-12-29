@@ -1,0 +1,257 @@
+{
+  "title": "बंदर और मगरमच्छ",
+  "characters": [
+    {
+      "name": "बंदर",
+      "emoji": "🐒",
+      "role": "पेड़ पर रहने वाला",
+      "gender": "male",
+      "guide": false
+    },
+    {
+      "name": "मगरमच्छ",
+      "emoji": "🐊",
+      "role": "नदी में रहने वाला",
+      "gender": "male",
+      "guide": false
+    },
+    {
+      "name": "मगरमच्छ की पत्नी",
+      "emoji": "🐊",
+      "role": "मगरमच्छ की घरवाली",
+      "gender": "female",
+      "guide": false
+    }
+  ],
+  "host": "बंदर",
+  "events": [
+    {
+      "id": "e1",
+      "text": "A monkey lived on a large jamun tree by a river.",
+      "childText": "एक बंदर नदी के किनारे एक बड़े जामुन के पेड़ पर रहता था।",
+      "emoji": "🌳",
+      "askBack": "Where did the monkey live?",
+      "askBackHome": "बंदर कहाँ रहता था?",
+      "says": "मैं एक बड़े जामुन के पेड़ पर रहता था जो नदी के किनारे था।",
+      "scene": {
+        "place": "river",
+        "time": "day",
+        "weather": "clear",
+        "mood": "calm",
+        "cast": [
+          {
+            "name": "बंदर",
+            "action": "idle",
+            "at": "center"
+          }
+        ],
+        "props": [
+          {
+            "emoji": "🌳",
+            "motion": "sway",
+            "at": "center",
+            "size": "big",
+            "count": 1
+          },
+          {
+            "emoji": "🌊",
+            "motion": "still",
+            "at": "far",
+            "size": "medium",
+            "count": 1
+          }
+        ],
+        "effects": [
+          "leaves"
+        ]
+      }
+    },
+    {
+      "id": "e2",
+      "text": "A tired and hungry crocodile came out of the river.",
+      "childText": "एक थका हुआ और भूखा मगरमच्छ नदी से बाहर आया।",
+      "emoji": "🐊",
+      "askBack": "Who came out of the river?",
+      "askBackHome": "नदी से कौन बाहर आया?",
+      "says": "एक दिन एक मगरमच्छ नदी से बाहर आया, वह बहुत थका हुआ और भूखा था।",
+      "scene": {
+        "place": "river",
+        "time": "day",
+        "weather": "clear",
+        "mood": "tense",
+        "cast": [
+          {
+            "name": "बंदर",
+            "action": "look",
+            "at": "left"
+          },
+          {
+            "name": "मगरमच्छ",
+            "action": "walk",
+            "at": "left"
+          }
+        ],
+        "props": [
+          {
+            "emoji": "🐊",
+            "motion": "bob",
+            "at": "left",
+            "size": "medium",
+            "count": 1
+          }
+        ],
+        "effects": [
+          "leaves"
+        ]
+      }
+    },
+    {
+      "id": "e3",
+      "text": "The monkey gave sweet jamuns and they became good friends.",
+      "childText": "बंदर ने मीठे जामुन दिए और दोनों पक्के दोस्त बन गए।",
+      "emoji": "🍇",
+      "askBack": "What did the monkey give the crocodile?",
+      "askBackHome": "बंदर ने मगरमच्छ को क्या दिया?",
+      "says": "मैंने उसे मीठे-मीठे जामुन दिए और हम पक्के दोस्त बन गए।",
+      "scene": {
+        "place": "river",
+        "time": "day",
+        "weather": "clear",
+        "mood": "happy",
+        "cast": [
+          {
+            "name": "बंदर",
+            "action": "talk",
+            "at": "center"
+          },
+          {
+            "name": "मगरमच्छ",
+            "action": "talk",
+            "at": "center"
+          }
+        ],
+        "props": [
+          {
+            "emoji": "🍇",
+            "motion": "drop",
+            "at": "center",
+            "size": "small",
+            "count": 3
+          }
+        ],
+        "effects": [
+          "sparkles"
+        ]
+      }
+    },
+    {
+      "id": "e4",
+      "text": "The crocodile took jamuns home for his wife.",
+      "childText": "मगरमच्छ कुछ जामुन अपनी पत्नी के लिए घर ले गया।",
+      "emoji": "🏠",
+      "askBack": "Who did the crocodile take the jamuns for?",
+      "askBackHome": "मगरमच्छ जामुन किसके लिए घर ले गया?",
+      "says": "मगरमच्छ कुछ जामुन अपनी पत्नी के लिए घर ले जाने लगा।",
+      "scene": {
+        "place": "river",
+        "time": "day",
+        "weather": "clear",
+        "mood": "calm",
+        "cast": [
+          {
+            "name": "मगरमच्छ",
+            "action": "walk",
+            "at": "right"
+          }
+        ],
+        "props": [
+          {
+            "emoji": "🏠",
+            "motion": "still",
+            "at": "far",
+            "size": "small",
+            "count": 1
+          },
+          {
+            "emoji": "🍇",
+            "motion": "drop",
+            "at": "right",
+            "size": "small",
+            "count": 2
+          }
+        ],
+        "effects": []
+      }
+    }
+  ],
+  "hardWords": [
+    {
+      "word": "जामुन",
+      "meaning": "एक छोटा और मीठा फल जो पेड़ पर उगता है"
+    },
+    {
+      "word": "पक्के दोस्त",
+      "meaning": "ऐसे दोस्त जो हमेशा एक-दूसरे की मदद करते हैं"
+    },
+    {
+      "word": "भूखा",
+      "meaning": "जब पेट में खाना न हो और भूख लगी हो"
+    }
+  ],
+  "greeting": "नमस्ते! मैं बंदर हूँ। क्या तुम्हें पता है कि मेरी एक नदी के पास रहने वाले मगरमच्छ से बहुत अच्छी दोस्ती हो गई थी? चलो, मैं तुम्हें बताता हूँ!",
+  "explanation": "नदी के किनारे एक बड़े जामुन के पेड़ पर एक बंदर रहता था। एक दिन एक मगरमच्छ वहाँ आया। बंदर ने उसे मीठे जामुन दिए। मगरमच्छ को जामुन बहुत पसंद आए। वे दोनों रोज़ मिलने लगे और पक्के दोस्त बन गए। मगरमच्छ कुछ जामुन अपनी पत्नी के लिए घर ले जाने लगा।",
+  "meaning": "यह कहानी दिखाती है कि कैसे दो अलग-अलग जानवर अपनी अच्छी बातचीत और मीठे जामुन शेयर करने से पक्के दोस्त बन सकते हैं। पत्नी का यह सोचना कि मीठा खाना खाने वाले का दिल भी मीठा होता है, एक पुरानी सोच को दर्शाता है।",
+  "wonder": [
+    {
+      "q": "तुमने इतने मीठे जामुन खाए, तुम्हारा दिल भी कितना मीठा होगा?",
+      "a": "हाँ, मैंने जामुन बाँटे और मगरमच्छ के साथ बातें कीं, इसलिए हम अच्छे दोस्त बन गए।"
+    },
+    {
+      "q": "मगरमच्छ रोज़ नदी से तुम्हारे पास क्यों आने लगा?",
+      "a": "क्योंकि मैंने उसे मीठे-मीठे जामुन दिए जो उसे बहुत अच्छे लगे।"
+    }
+  ],
+  "mixUp": {
+    "line": "तो मैंने मगरमच्छ को मीठे जामुन की जगह कड़वे नींबू दिए, है ना?",
+    "wrongDetail": "कड़वे नींबू",
+    "correctDetail": "मीठे जामुन"
+  },
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "who",
+      "level": "easy",
+      "question": "नदी के किनारे कौन सा पेड़ था?",
+      "options": [
+        "आम का पेड़",
+        "बरगद का पेड़",
+        "जामुन का पेड़"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "q2",
+      "kind": "truefalse",
+      "level": "easy",
+      "question": "मगरमच्छ शुरू में बहुत भूखा था।",
+      "options": [
+        "सच",
+        "झूठ"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "q3",
+      "kind": "why",
+      "level": "tricky",
+      "question": "मगरमच्छ रोज़ नदी से बाहर क्यों आता था?",
+      "options": [
+        "जामुन खाने और बंदर से बात करने के लिए",
+        "पानी पीने के लिए",
+        "पेड़ पर चढ़ने के लिए"
+      ],
+      "answer": 0
+    }
+  ],
+  "nextHook": "मगरमच्छ की पत्नी ने जामुन खाए और कुछ सोचा। आगे क्या हुआ, यह जानने के लिए चलो अगला पेज पढ़ते हैं!"
+}

@@ -1,0 +1,255 @@
+{
+  "title": "The Lion and the Mouse",
+  "characters": [
+    {
+      "name": "शेर",
+      "emoji": "🦁",
+      "role": "एक बड़ा जानवर जो पेड़ के नीचे सो रहा था",
+      "gender": "male",
+      "guide": false
+    },
+    {
+      "name": "चूहा",
+      "emoji": "🐭",
+      "role": "एक छोटा जानवर जो शेर के नाक के ऊपर से दौड़ गया",
+      "gender": "male",
+      "guide": false
+    }
+  ],
+  "host": "शेर",
+  "events": [
+    {
+      "id": "e1",
+      "text": "A big lion was sleeping under a tree.",
+      "childText": "एक बड़ा शेर एक पेड़ के नीचे सो रहा था।",
+      "emoji": "🌳",
+      "askBack": "Where was the lion sleeping?",
+      "askBackHome": "शेर कहाँ सो रहा था?",
+      "says": "मैं पेड़ के नीचे सो रहा था।",
+      "scene": {
+        "place": "forest",
+        "time": "day",
+        "weather": "clear",
+        "mood": "calm",
+        "cast": [
+          {
+            "name": "शेर",
+            "action": "sleep",
+            "at": "center"
+          }
+        ],
+        "props": [
+          {
+            "emoji": "🌳",
+            "motion": "still",
+            "at": "center",
+            "size": "big",
+            "count": 1
+          }
+        ],
+        "effects": [
+          "leaves"
+        ]
+      }
+    },
+    {
+      "id": "e2",
+      "text": "A little mouse ran across his nose and the lion woke up with a roar.",
+      "childText": "एक छोटा चूहा उसकी नाक के ऊपर से दौड़ा और शेर जाग गया।",
+      "emoji": "🐭",
+      "askBack": "What woke the lion up?",
+      "askBackHome": "शेर को किसने जगाया?",
+      "says": "एक छोटा चूहा मेरी नाक के ऊपर से दौड़ा और मैं ज़ोर से दहाड़ा।",
+      "scene": {
+        "place": "forest",
+        "time": "day",
+        "weather": "clear",
+        "mood": "tense",
+        "cast": [
+          {
+            "name": "शेर",
+            "action": "look",
+            "at": "center"
+          },
+          {
+            "name": "चूहा",
+            "action": "run",
+            "at": "right"
+          }
+        ],
+        "props": [],
+        "effects": []
+      }
+    },
+    {
+      "id": "e3",
+      "text": "The lion caught the mouse in his huge paw.",
+      "childText": "शेर ने चूहे को अपने बड़े पंजे में पकड़ लिया।",
+      "emoji": "🦁",
+      "askBack": "How did the lion catch the mouse?",
+      "askBackHome": "शेर ने चूहे को कैसे पकड़ा?",
+      "says": "मैंने चूहे को अपने बड़े पंजे में पकड़ लिया।",
+      "scene": {
+        "place": "forest",
+        "time": "day",
+        "weather": "clear",
+        "mood": "tense",
+        "cast": [
+          {
+            "name": "शेर",
+            "action": "talk",
+            "at": "center"
+          },
+          {
+            "name": "चूहा",
+            "action": "think",
+            "at": "left"
+          }
+        ],
+        "props": [],
+        "effects": []
+      }
+    },
+    {
+      "id": "e4",
+      "text": "Hunters caught the lion in a net a few days later.",
+      "childText": "कुछ दिनों बाद शिकारियों ने शेर को एक जाल में पकड़ लिया।",
+      "emoji": "🦁",
+      "askBack": "Who caught the lion in a net?",
+      "askBackHome": "जाल में शेर को किसने पकड़ा?",
+      "says": "कुछ दिनों बाद शिकारियों ने मुझे एक जाल में पकड़ लिया।",
+      "scene": {
+        "place": "forest",
+        "time": "day",
+        "weather": "clear",
+        "mood": "tense",
+        "cast": [
+          {
+            "name": "शेर",
+            "action": "think",
+            "at": "center"
+          }
+        ],
+        "props": [],
+        "effects": []
+      }
+    },
+    {
+      "id": "e5",
+      "text": "The little mouse heard him and bit the ropes to free the lion.",
+      "childText": "छोटे चूहे ने उसे सुना और रस्सियों को एक-एक करके काट दिया।",
+      "emoji": "🐭",
+      "askBack": "How did the mouse free the lion?",
+      "askBackHome": "चूहे ने शेर को कैसे आज़ाद किया?",
+      "says": "छोटे चूहे ने मुझे सुना और रस्सियों को एक-एक करके काट दिया।",
+      "scene": {
+        "place": "forest",
+        "time": "day",
+        "weather": "clear",
+        "mood": "happy",
+        "cast": [
+          {
+            "name": "चूहा",
+            "action": "run",
+            "at": "left"
+          },
+          {
+            "name": "शेर",
+            "action": "happy",
+            "at": "center"
+          }
+        ],
+        "props": [],
+        "effects": [
+          "sparkles"
+        ]
+      }
+    }
+  ],
+  "hardWords": [
+    {
+      "word": "roared",
+      "meaning": "ज़ोर से दहाड़ा"
+    },
+    {
+      "word": "huge",
+      "meaning": "बहुत बड़ा"
+    },
+    {
+      "word": "hunters",
+      "meaning": "शिकारी"
+    },
+    {
+      "word": "net",
+      "meaning": "जाल"
+    }
+  ],
+  "greeting": "नमस्ते! मैं शेर हूँ। आज मेरे साथ एक बहुत छोटी सी बात हुई। क्या तुम्हें सुनना है?",
+  "explanation": "एक बड़ा शेर पेड़ के नीचे सो रहा था। तभी एक छोटा चूहा उसकी नाक के ऊपर से दौड़ गया। शेर जाग गया और उसने चूहे को पकड़ लिया। चूहे ने कहा कि वह एक दिन उसकी मदद करेगा। कुछ दिनों बाद शिकारियों ने शेर को जाल में पकड़ लिया। चूहे ने रस्सियाँ काट दीं और शेर आज़ाद हो गया। फिर दोनों दोस्त बन गए।",
+  "meaning": "यह कहानी बताती है कि कोई भी छोटा हो, वह भी मदद कर सकता है। शेर ने चूहे को छोड़ दिया, इसलिए चूहे ने बाद में उसकी जान बचाई।",
+  "wonder": [
+    {
+      "q": "आपने चूहे को तुरंत क्यों नहीं खाया?",
+      "a": "क्योंकि चूहे ने वादा किया था कि वह एक दिन मेरी मदद करेगा। मैंने उसकी बात मान ली।"
+    },
+    {
+      "q": "चूहा इतनी बड़ी रस्सियाँ कैसे काट पाया?",
+      "a": "चूहे ने हिम्मत दिखाई और एक-एक करके रस्सियाँ काट दीं, जिससे मैं आज़ाद हो गया।"
+    }
+  ],
+  "mixUp": {
+    "line": "तो मैंने चूहे को अपने बड़े पंजे में पकड़ लिया और फिर चूहा जाल में फँस गया, है ना?",
+    "wrongDetail": "चूहा जाल में फँस गया",
+    "correctDetail": "शेर जाल में फँस गया"
+  },
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "who",
+      "level": "easy",
+      "question": "कहानी का मुख्य जानवर कौन है?",
+      "options": [
+        "चूहा",
+        "शिकारी",
+        "शेर"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "q2",
+      "kind": "truefalse",
+      "level": "easy",
+      "question": "क्या चूहे ने शेर को जाल से बाहर निकाला?",
+      "options": [
+        "हाँ",
+        "नहीं"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "q3",
+      "kind": "why",
+      "level": "tricky",
+      "question": "शेर ने चूहे को क्यों छोड़ दिया?",
+      "options": [
+        "क्योंकि चूहे ने मदद का वादा किया था",
+        "क्योंकि चूहा बहुत तेज़ दौड़ता था",
+        "क्योंकि शेर भूखा नहीं था"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "q4",
+      "kind": "order",
+      "level": "tricky",
+      "question": "इनमें से सही क्रम कौन सा है?",
+      "options": [
+        "शेर ने चूहे को पकड़ा, फिर चूहे ने रस्सियाँ काटीं, फिर शेर जाल में फँसा",
+        "शेर ने चूहे को पकड़ा, फिर शेर जाल में फँसा, फिर चूहे ने रस्सियाँ काटीं",
+        "शेर जाल में फँसा, फिर शेर ने चूहे को पकड़ा, फिर चूहे ने रस्सियाँ काटीं"
+      ],
+      "answer": 1
+    }
+  ],
+  "nextHook": "अब चलो देखते हैं कि आगे इस दोस्ती का क्या मज़ेदार किस्सा होता है!"
+}
