@@ -35,7 +35,7 @@ the device). A backup file moves them to another phone.
 | 2 | Check | Unchanged (parent fixes any misread word) |
 | 3 | Kit | 105B also gets the book so far (a running summary), so page 7 builds on pages 1–6. Each character has a gender; a page with no character gets a kid-friendly guide with a name |
 | 4 | Meet | The hero greets the child in a voice matching the character (female or male Bulbul voice per language; female when unknown) |
-| 5 | Hear it | Four ways: **tells the story**, **explains the page**, **word for word**, **repeat after me** (the child says each sentence back; Saaras checks it) |
+| 5 | Hear it | Five ways: **tells the story**, **explains the page**, **word for word**, **repeat after me** (the child says each sentence back; Saaras checks it) and **a grown-up reads it** (in their own voice, cloned once with consent) |
 | 6 | What happened → Play → Quiz → Teach | Shared by all modes, adapting to the mode chosen. The step bar is tappable: the child can go back to any step |
 
 **Books.** A book keeps its pages, its hero and a running summary. The hero is each page's main character
@@ -48,30 +48,36 @@ by default; the parent can lock one character as the book's hero. Single pages w
 - **Landing page:** text that fits both families ("Reading, together"), a top nav, and a scroll story where
   the hero hops through each stage. Tapping a language plays the hero's hello in Bulbul's voice.
 
-## Later
+## Later (both built on 27–28 Dec)
 
-- The hero calls the child (Sarvam Voice Agents), after a spike to check it runs in the browser.
-- Dictate for the retelling (character names as keyterms); the page's picture read by a Token Factory
-  vision model.
+- The hero calls the child: built as the **voice buddy** on Sarvam Voice Agents. It knows the child's shelf,
+  and its card on home offers five ways to talk.
+- Dictate writes down the child's retelling (Saaras as the fallback), and a Token Factory vision model
+  reads the page's picture.
 
 ## The judge's way in (decided 29 Dec, changed the same afternoon)
 
 A judge comes with no book. The first try was a separate track (a made-up demo child, a ready shelf and a
 10-item checklist); Rudra found it felt like a checkpoint dumped on the judge, and pulled them away from
 the story, which is the product. So judges take **the same track as every family**, and the only thing
-they lack, a book, comes from a small library of printed sample pages.
+they lack, a book, comes from a small library of sample books: real published pages, and pages printed for
+the app.
 
 | # | Stage | What a judge does | What is new |
 |---|---|---|---|
 | 1 | Setup | The same 3 questions (name and animal, home language, age) | nothing: picking their own language is the point |
 | 2 | Photo screen | "No book? Pick a sample page" beside the camera opens a sheet of sample books | the sheet |
-| 3 | Reading | The page's real photo goes through Document AI, then the check screen, like any photo | nothing |
+| 3 | Reading | The page's real photos go through Document AI, then the check screen, like any photo | nothing |
 | 4 | Book | A sample page goes straight into its book (made on first use), so page 2 carries on from page 1 | samples know their book |
 | 5 | Next page | "Read the next page" offers that book's next sample page first | the suggestion |
 | 6 | Buddy, grown-up's voice, language switch | As for every family; the buddy knows what the judge read | nothing |
 | 7 | Behind the scenes | Every Sarvam call of the visit, with times, from the sidebar or the phone menu | for everyone |
 
-**The library:** 6 stories, 10 printed pages in 5 languages (4 scripts), each in a different world so the
+**The library** has two groups. **Real books:** *लाल बरसाती* (The Red Raincoat, Hindi), by Kiran Kasturia,
+illustrated by Zainab Tambawalla, translated by Arti Smit (Pratham Books on StoryWeaver, CC BY 4.0): six
+printed pages in two parts of three, so Document AI reads real published pages with their pictures. Only one
+was taken, since StoryWeaver asks for a login after one book. **Printed for Kahani Saathi:** 6 stories, 10
+printed pages in 5 languages (4 scripts), each in a different world so the
 scenes differ: *The Thirsty Crow* (English, 1 page with a drawing, a hot garden), *बंदर और मगरमच्छ* (Hindi,
 2 pages, a river), *चतुर खरगोश* (Hindi, 1 page, a jungle well), *चिऊ आणि काऊ* (Marathi, 2 pages, a stormy
 night), a little fish lost in the sea (Tamil, 2 pages, the first with a drawing) and a little star visiting
