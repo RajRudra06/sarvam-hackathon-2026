@@ -7,6 +7,7 @@ import { storyScenes } from "@/lib/scene/story";
 import mr from "@/lib/i18n/messages/mr-IN.json";
 import hi from "@/lib/i18n/messages/hi-IN.json";
 import ta from "@/lib/i18n/messages/ta-IN.json";
+import monkeyKit from "@/lib/demo/kits/monkey-1.hi.json";
 
 /**
  * Offline: the app's own API routes are replaced with recorded replies, so these check the screens'
@@ -1587,4 +1588,77 @@ test("a link to the app unfurls into a card with the landing page (Discord, X, W
   }
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");
+});
+
+/** The judge's tour (docs/ROADMAP.md): no book, no setup, every feature within reach. */
+test.describe("the judge's tour", () => {
+  test("'Try a sample story' opens a labelled demo child with a started book, a finished story and the checklist", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("try-sample").first().click();
+    await expect(page.locator("[data-ready]")).toBeAttached();
+    // No setup questions, and the link is clean again (a reload doesn't add anything twice).
+    await expect(page).toHaveURL(/\/read$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Riya!");
+    await expect(page.getByTestId("demo-badge")).toHaveText("Demo");
+    const tour = page.getByTestId("try-everything");
+    await expect(tour.getByTestId("tour-count")).toHaveText("0 of 10 tried");
+    await expect(tour.getByRole("listitem")).toHaveCount(10);
+    await expect(tour.getByTestId("tour-snap")).toContainText("Document AI");
+    // The buddy knows both ready stories from the first second.
+    await expect(page.getByTestId("buddy-knows").getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByTestId("buddy-knows")).toContainText("The Lion and the Mouse");
+    await expect(page.getByTestId("buddy-knows")).toContainText("बंदर और मगरमच्छ");
+    await page.reload();
+    await expect(page.locator("[data-ready]")).toBeAttached();
+    await expect(page.getByTestId("buddy-knows").getByRole("listitem")).toHaveCount(2);
+  });
+
+  test("a sample page goes through the whole live reading, ticks the checklist and shows its calls", async ({ page }) => {
+    await mockApi(page);
+    await page.addInitScript(() => localStorage.setItem("kahani-saathi:story-map-seen", "1"));
+    await page.goto("/read?try=1");
+    await expect(page.locator("[data-ready]")).toBeAttached();
+    await page.getByTestId("tour-snap").getByRole("button").click();
+    // For the demo child the samples come first, before the camera.
+    const samples = page.getByTestId("samples");
+    await expect(samples.getByRole("button")).toHaveCount(3);
+    const scan = page.waitForRequest((r) => r.url().endsWith("/api/scan"));
+    await page.getByTestId("sample-rabbit").click();
+    const body = (await scan).postDataBuffer()!.toString("latin1");
+    expect(body).toMatch(/name="language"\r\n\r\nhi-IN/);
+    expect(body).toContain("image/");
+    await expect(page.getByLabel("Text of page 1")).toHaveValue(PAGE_TEXT);
+    await page.getByRole("button", { name: "Yes, tell Riya the story" }).click();
+    await page.getByRole("button", { name: "Just this page" }).click();
+    await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+    await page.getByRole("button", { name: "Close the story" }).click();
+    await expect(page.getByTestId("tour-snap")).toHaveAttribute("data-tried", "true");
+    await expect(page.getByTestId("tour-count")).toHaveText("1 of 10 tried");
+    // Behind the scenes: the calls this visit made, newest first.
+    await page.getByTestId("tour-calls").getByRole("button").click();
+    const calls = page.getByTestId("calls-sheet");
+    for (const product of ["Document AI", "Sarvam 105B", "Bulbul"]) await expect(calls).toContainText(product);
+    // Newest first: the hero's hello (Bulbul) came after the kit, which came after the reading.
+    const order = await calls.getByTestId("call").allInnerTexts();
+    expect(order.findIndex((c) => c.includes("Bulbul"))).toBeLessThan(order.findIndex((c) => c.includes("Document AI")));
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("tour-calls")).toHaveAttribute("data-tried", "true");
+  });
+
+  test("the checklist's book step puts sample page 2 straight into the book, after page 1", async ({ page }) => {
+    const mocks = await mockApi(page);
+    await page.addInitScript(() => localStorage.setItem("kahani-saathi:story-map-seen", "1"));
+    await page.goto("/read?try=1");
+    await expect(page.locator("[data-ready]")).toBeAttached();
+    await page.getByTestId("tour-book").getByRole("button").click();
+    await page.getByRole("button", { name: "Read the next page" }).click();
+    await expect(page.getByTestId("next-book-page")).toHaveText("Page 2 of बंदर और मगरमच्छ");
+    await page.getByTestId("sample-monkey-2").click();
+    await page.getByRole("button", { name: "Yes, tell Riya the story" }).click();
+    // Straight into the book (no "which book?"), and 105B hears page 1 first.
+    await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+    expect(mocks.kitRequests[0].book).toMatchObject({ title: "बंदर और मगरमच्छ", storySoFar: monkeyKit.events.map((e) => e.text) });
+    await page.getByRole("button", { name: "Close the story" }).click();
+    await expect(page.getByTestId("tour-book")).toHaveAttribute("data-tried", "true");
+  });
 });

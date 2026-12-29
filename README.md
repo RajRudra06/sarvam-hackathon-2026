@@ -5,6 +5,8 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
+  <a href="https://kahani-saathi-liard.vercel.app/read?try=1"><b>📖 Try a sample story (no book needed)</b></a>
+  &nbsp;·&nbsp;
   <a href="https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing"><b>🎬 Watch the demo (1:50)</b></a>
   &nbsp;·&nbsp;
   Built on 10 Sarvam AI products
@@ -21,6 +23,25 @@ A child brings home a story in English. At home, the family speaks Marathi. **Ka
 A parent snaps the page. The story's own hero (here, the crow) tells it to the child **in the language spoken at home**, out loud, in a voice that fits the hero, and plays with them. Then the child becomes the teacher: they tell the story back to Aai in their own words, and the app shows which parts they taught and what to ask about the rest. No red crosses.
 
 Everything around the story speaks the family's language too, in 11 languages. Pages from one book stay together, the hero remembers what happened before, and the child's own animal is always there to talk to, out loud, about everything on their shelf.
+
+## Try it with no book
+
+Open **[Try a sample story](https://kahani-saathi-liard.vercel.app/read?try=1)** (also on the landing page). It skips setup and opens Riya, a made-up 8-year-old labelled "Demo". Her shelf already holds page 1 of *बंदर और मगरमच्छ* (The Monkey and the Crocodile) and a finished *The Lion and the Mouse*. Sarvam 105B wrote those two stories once and they were saved, so the buddy knows them from the start. Everything you do next is live, and a checklist on her home takes you to each feature and ticks it once tried:
+
+| # | On the checklist | What runs live |
+|---|---|---|
+| 1 | Read a sample page: three printed pages on the photo screen (page 2 of Riya's book in Hindi, a Hindi story, an English page with a drawing) | Document AI reads the photo, Token Factory describes the drawing, Sarvam 105B writes the story |
+| 2 | Hear it four ways | Bulbul speaks; Saaras listens in "repeat after me" |
+| 3 | Spot the mix-up | 105B wrote it, Bulbul says it |
+| 4 | Take the quiz | 105B wrote it |
+| 5 | Teach it back | Dictate and Saaras hear the child, Sarvam Prism checks which parts they told |
+| 6 | Talk with the buddy: a quiz, a page read aloud, a spelling game, the story so far, or a chat | Voice Agents, with the whole shelf in its context |
+| 7 | Add page 2 to the book | 105B hears page 1 first |
+| 8 | Hear a grown-up's voice | Content Studio voice cloning, with the labelled sample voice |
+| 9 | Switch language mid-story | 105B and Bulbul |
+| 10 | See every Sarvam call | "Behind the scenes": each call of the visit, with its time |
+
+The sample pages are on every family's photo screen too, and typing a page works wherever a photo does.
 
 ## See it work
 
