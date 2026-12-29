@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Camera, ImagePlus, Keyboard, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Camera, ChevronRight, ImagePlus, Keyboard, X } from "lucide-react";
 import { BOOK_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { useT } from "@/lib/i18n";
-import { SAMPLE_PAGES, type SamplePage } from "@/lib/demo/demo";
+import type { SamplePage } from "@/lib/samples/library";
+import { SampleSheet } from "./SampleSheet";
 
 const MAX_PAGES = 4;
 type Photo = { file: File; url: string };
@@ -15,7 +16,7 @@ type Photo = { file: File; url: string };
  * Snap the page: a live camera with corner guides and a shutter, a gallery button, or typing the text.
  * Up to 4 pages go in one story. Without a camera (or permission), the gallery takes over.
  */
-export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead, onTyped, onSample, onBack }: {
+export function Snap({ bookLanguage, startTyping = false, suggested, onBookLanguage, onRead, onTyped, onSample, onBack }: {
   bookLanguage: string;
   startTyping?: boolean;
   onBookLanguage: () => void;
@@ -23,6 +24,8 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
   onTyped: (text: string) => void;
   /** "No book at hand?": a real photo of a printed page, read like any other. */
   onSample?: (sample: SamplePage) => void;
+  /** The next part of the sample book being read ("Read the next page"): offered above the camera. */
+  suggested?: SamplePage;
   onBack: () => void;
 }) {
   const t = useT();
@@ -93,24 +96,13 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
 
   const book = BOOK_LANGUAGES.find((l) => l.code === bookLanguage);
 
-  // Real printed pages for anyone without a book at hand: they go through Document AI like a photo.
-  const samples = onSample && photos.length === 0 && (
-    <section aria-labelledby="samples-title" className="space-y-2.5" data-testid="samples">
-      <h2 id="samples-title" className="font-extrabold">{t("snap.samplesTitle")}</h2>
-      <ul className="grid grid-cols-3 gap-3">
-        {SAMPLE_PAGES.map((sample) => (
-          <li key={sample.id}>
-            <button className="group flex w-full flex-col gap-1.5 text-left" onClick={() => { stopCamera(); onSample(sample); }} data-testid={`sample-${sample.id}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sample.src} alt="" className="aspect-[3/4] w-full rounded-xl object-cover object-top ring-2 ring-line transition group-hover:ring-lamp" />
-              <span className="text-sm font-bold leading-tight" lang={sample.lang}>{sample.title}</span>
-              <span className="text-xs leading-snug text-faint">{t(sample.note)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  // "No book? Pick a sample page": the sample library, real books and pages printed for the app.
+  const [picking, setPicking] = useState(false);
+  const pickSample = (page: SamplePage) => {
+    setPicking(false);
+    stopCamera();
+    onSample?.(page);
+  };
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-5 lg:min-h-0 lg:py-10">
@@ -121,6 +113,20 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
           <span className="text-muted">{t("snap.book")}</span> <span lang={htmlLang(bookLanguage)}>{book?.native ?? t("snap.indian")}</span>
         </button>
       </header>
+
+      {mode === "camera" && suggested && onSample && photos.length === 0 && (
+        <button className="panel flex items-center gap-4 p-3 text-left transition hover:ring-2 hover:ring-lamp" onClick={() => pickSample(suggested)} data-testid="sample-next">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={suggested.photos[0]} alt="" className="h-16 w-12 rounded-lg object-cover object-top ring-2 ring-line" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-lamp-text">{t("samples.next")}</span>
+            <b className="block truncate text-lg" lang={suggested.book.lang}>{suggested.book.title}</b>
+            <span className="text-sm text-muted">{suggested.book.real ? t("samples.pageRange", { range: suggested.book.real.partLabels[suggested.n - 1] }) : t("snap.page", { n: suggested.n })}</span>
+          </span>
+          <ChevronRight size={24} strokeWidth={2.6} aria-hidden />
+        </button>
+      )}
+      {picking && <SampleSheet onPick={pickSample} onClose={() => setPicking(false)} />}
 
       {mode === "camera" ? (
         <>
@@ -175,7 +181,11 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
               <p className="text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
             </div>
           )}
-          {samples}
+          {onSample && photos.length === 0 && (
+            <button className="btn btn-ghost btn-wide" onClick={() => setPicking(true)} data-testid="samples-button">
+              <BookOpen size={22} strokeWidth={2.4} aria-hidden /> {t("snap.samplesButton")}
+            </button>
+          )}
           <p className="mt-auto text-center text-sm text-faint">{t("snap.privacy")}</p>
           {photos.length > 0 && (
             <div className="action-bar">

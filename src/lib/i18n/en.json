@@ -124,10 +124,7 @@
   "snap.useCamera": "Use the camera instead",
   "snap.nextOfBook": "The next page of {title}",
   "snap.pageOfBook": "Page {n} of {title}",
-  "snap.samplesTitle": "No book at hand? Try a sample page",
-  "snap.sampleBookNote": "Page 2 of a book on the shelf",
-  "snap.sampleHindiNote": "A whole story in Hindi",
-  "snap.samplePictureNote": "In English, with a drawing",
+  "snap.samplesButton": "No book? Pick a sample page",
 
   "working.read1": "Reading your page…",
   "working.read2": "Finding every word…",
@@ -423,6 +420,15 @@
   "error.noText": "I couldn't find any words in that photo. Try again with the page flat and in good light.",
   "error.cantRecord": "This browser can't record. Type it instead.",
   "error.allowMic": "Please allow the microphone, or type it instead.",
+
+  "samples.title": "Sample books",
+  "samples.note": "Tap a page, and it's read live, like a photo of your own book.",
+  "samples.real": "Real books",
+  "samples.realNote": "Pages from published children's books, shared openly by the people who made them.",
+  "samples.printed": "Printed for Kahani Saathi",
+  "samples.printedNote": "Old tales retold for the app, in five languages.",
+  "samples.pageRange": "Pages {range}",
+  "samples.next": "Next in this book",
 
   "calls.title": "Behind the scenes",
   "calls.note": "Every Sarvam call of this visit, newest first, with how long it took.",
