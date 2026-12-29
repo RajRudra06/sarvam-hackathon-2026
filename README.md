@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
-  <a href="https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing"><b>🎬 Watch the demo (1:50)</b></a>
+  <a href="https://youtu.be/ADd5x27UPX8"><b>🎬 Watch the demo (3:08)</b></a>
   &nbsp;·&nbsp;
   Built on 10 Sarvam AI products
   &nbsp;·&nbsp;
@@ -42,7 +42,7 @@ The printed stories are old fables and folk tales retold for the app; the Tamil 
 
 ## See it work
 
-Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old (the last row, added on 28 Dec, tells it in Hindi). The [demo video](https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing) (1:50, narrated) is one live run on a phone against the live site, with real Sarvam calls, ending in a live Voice Agents chat. The child's voice in it is made with Bulbul, and the grown-up voice is the app's labelled sample voice.
+Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old (the last row, added on 28 Dec, tells it in Hindi). The [demo video](https://youtu.be/ADd5x27UPX8) (3:08, narrated, on YouTube) is one live run on a phone against the live site on 29 Dec, with real Sarvam calls: a sample book, the story cards, teach-back, the book carrying on to its next part, and a live Voice Agents chat. The child's voice in it is made with Bulbul, and the grown-up voice is the app's labelled sample voice.
 
 <table>
   <tr>
