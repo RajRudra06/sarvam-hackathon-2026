@@ -29,6 +29,12 @@ const TERMINAL = new Set(["completed", "partially_completed", "failed", "rejecte
  * (Document AI tagged the Hindi title of our sample page as "header", the English one as "section-title").
  */
 const FURNITURE_TAGS = new Set(["footer", "page-header", "page-footer", "page-number", "pagenumber"]);
+/**
+ * Document AI writes its own description of a picture into an "image" block ("चित्र में दो पात्रों को…").
+ * It is not the book's words, so it stays out of the page text; Token Factory describes the picture
+ * separately, and that reaches 105B as the picture. (A "footnote" is kept: on a real page it held dialogue.)
+ */
+const PICTURE_TAGS = new Set(["image", "figure", "picture"]);
 
 interface ResultBlock {
   text?: string;
@@ -127,7 +133,10 @@ export function extractPages(results: ParseResults): ParsedPage[] {
     for (const page of document.pages ?? []) {
       pageNum += 1;
       const text = [...(page.blocks ?? [])]
-        .filter((block) => block.text && !FURNITURE_TAGS.has((block.layout_tag ?? "").toLowerCase()))
+        .filter((block) => {
+          const tag = (block.layout_tag ?? "").toLowerCase();
+          return block.text && !FURNITURE_TAGS.has(tag) && !PICTURE_TAGS.has(tag);
+        })
         .sort((a, b) => (a.reading_order ?? 0) - (b.reading_order ?? 0))
         .map((block) => cleanBlockText(block.text ?? ""))
         .filter((text) => text.length > 0 && !isBarePageNumber(text))

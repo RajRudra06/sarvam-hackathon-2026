@@ -41,6 +41,18 @@ const twoPageResults: ParseResults = {
 };
 
 describe("extractPages", () => {
+  it("leaves Document AI's own picture descriptions out of the page's words, and keeps dialogue tagged as a footnote", () => {
+    // As Document AI returned the real page of Pratham Books' "Laal Barsaati" (29 Dec).
+    const pages = extractPages({
+      documents: [{ filename: "red-raincoat-1-1.jpg", pages: [{ blocks: [
+        { text: "चित्र में दो पात्रों को दिखाया गया है। बाईं ओर एक छोटा लड़का है।", layout_tag: "image", reading_order: 1 },
+        { text: "रविवार के दिन, माँ-बाबा ने मनु को एक लाल रंग की बरसाती ख़रीद कर दी।", layout_tag: "paragraph", reading_order: 2 },
+        { text: "\"नहीं, बेटे! केवल तभी, जब बारिश होगी।\"", layout_tag: "footnote", reading_order: 3 },
+      ] }] }],
+    } as ParseResults);
+    expect(pages[0].text).toBe("रविवार के दिन, माँ-बाबा ने मनु को एक लाल रंग की बरसाती ख़रीद कर दी।\n\n\"नहीं, बेटे! केवल तभी, जब बारिश होगी।\"");
+  });
+
   it("orders blocks by reading order, keeps a title tagged as header, and drops running headers and page numbers in any script", () => {
     const pages = extractPages(twoPageResults);
     expect(pages).toHaveLength(2);
