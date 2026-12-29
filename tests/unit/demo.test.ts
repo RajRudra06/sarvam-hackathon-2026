@@ -8,6 +8,7 @@ import { parseTried, TOUR } from "@/lib/demo/tour";
 import { parseProfiles } from "@/lib/client/profiles";
 import { bookContext, nextPageNumber } from "@/lib/client/books";
 import en from "@/lib/i18n/en.json";
+import { callWorked } from "@/components/app/CallsSheet";
 
 describe("the judge's demo child", () => {
   const now = Date.UTC(2026, 11, 29, 6);
@@ -78,5 +79,12 @@ describe("the try-everything checklist", () => {
     expect([...parseTried(JSON.stringify(["snap", "quiz", "nope", 3]))]).toEqual(["snap", "quiz"]);
     expect(parseTried("{oops").size).toBe(0);
     expect(parseTried(null).size).toBe(0);
+  });
+});
+
+describe("behind the scenes", () => {
+  it("shows any 2xx as worked (Document AI's new job is 201), and errors and timeouts as not", () => {
+    expect([200, 201, 204].map(callWorked)).toEqual([true, true, true]);
+    expect([400, 429, 500, "timeout", "network-error"].map((s) => callWorked(s as 400))).toEqual([false, false, false, false, false]);
   });
 });

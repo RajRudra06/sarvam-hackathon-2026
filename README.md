@@ -43,6 +43,8 @@ Open **[Try a sample story](https://kahani-saathi-liard.vercel.app/read?try=1)**
 
 The sample pages are on every family's photo screen too, and typing a page works wherever a photo does.
 
+<p align="center"><img src="docs/images/21-try-everything.png" alt="The demo child's 'Try everything' checklist: ten features, each with the Sarvam products behind it and a 'Try it' button; three are ticked" width="640"></p>
+
 ## See it work
 
 Real screens from the app: an English page of *The Thirsty Crow*, for a Marathi-speaking 8-year-old (the last row, added on 28 Dec, tells it in Hindi). The [demo video](https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing) (1:50, narrated) is one live run on a phone against the live site, with real Sarvam calls, ending in a live Voice Agents chat. The child's voice in it is made with Bulbul, and the grown-up voice is the app's labelled sample voice.

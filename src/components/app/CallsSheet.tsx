@@ -6,6 +6,9 @@ import { X } from "lucide-react";
 import type { TraceEntry } from "@/lib/sarvam/client";
 import { useT } from "@/lib/i18n";
 
+/** A call that worked: any 2xx (Document AI answers a new job with 201 Created). */
+export const callWorked = (status: TraceEntry["status"]) => typeof status === "number" && status >= 200 && status < 300;
+
 /**
  * Behind the scenes: every Sarvam call of this visit, newest first, with how long it took. It shows a
  * judge (or a curious grown-up) that each story was made live, not played back.
@@ -46,14 +49,14 @@ export function CallsSheet({ calls, onClose }: { calls: TraceEntry[]; onClose: (
           <ol className="mt-5 space-y-2" aria-label={t("calls.title")}>
             {newest.map((call, i) => (
               <li key={i} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-2.5" data-testid="call">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${call.status === 200 ? "bg-mint" : "bg-rose"}`} aria-hidden />
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${callWorked(call.status) ? "bg-mint" : "bg-rose"}`} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <b lang="en">{call.product}</b>
                   <span className="block truncate font-mono text-xs text-faint" lang="en">{call.endpoint}</span>
                 </span>
                 <span className="text-right text-sm tabular-nums" lang="en">
                   {seconds(call.ms)}
-                  {call.status !== 200 && <span className="block text-xs text-rose">{call.status}</span>}
+                  {!callWorked(call.status) && <span className="block text-xs text-rose">{call.status}</span>}
                 </span>
               </li>
             ))}
