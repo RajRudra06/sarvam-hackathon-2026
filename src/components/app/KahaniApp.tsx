@@ -29,7 +29,7 @@ import { useSky } from "@/components/ui/SkySwitch";
 import { startOver } from "@/lib/client/reset";
 import { I18nProvider, loadMessages, translator, type Messages, type Translate } from "@/lib/i18n";
 import { CallsSheet } from "./CallsSheet";
-import { sampleFile, type SamplePage } from "@/lib/demo/demo";
+import { sampleFiles, sampleFor, type SamplePage } from "@/lib/samples/library";
 
 type Screen =
   | { name: "start" }
@@ -40,7 +40,7 @@ type Screen =
   | { name: "home" }
   | { name: "snap"; typing?: boolean }
   | { name: "scanning"; progress: ScanProgress; photos: string[] }
-  | { name: "check"; pages: string[]; bookLanguage: string; photos: string[]; picture?: string | null }
+  | { name: "check"; pages: string[]; bookLanguage: string; photos: string[]; picture?: string | null; sample?: SamplePage }
   | { name: "which-book"; pages: string[]; bookLanguage: string; picture?: string }
   | { name: "book"; bookId: string }
   | { name: "building"; pages: string[]; bookLanguage: string; entryId?: string }
@@ -235,7 +235,8 @@ export function KahaniApp() {
     setScreen(back);
   };
 
-  const scan = async (files: File[], language = bookLanguage) => {
+  /** Reads photos of a page. `sample`: they are a sample page's, so the story knows its book. */
+  const scan = async (files: File[], language = bookLanguage, sample?: SamplePage) => {
     setError(null);
     // Previews of the photos for the reading animation and the check screen.
     const photos = files.map((f) => (f.type.startsWith("image/") ? URL.createObjectURL(f) : ""));
@@ -247,7 +248,7 @@ export function KahaniApp() {
       const result = await scanPages(shrunk, language, { onProgress: (progress) => setScreen({ name: "scanning", progress, photos }) });
       addTrace(result.trace);
       const pages = result.pages.map((p) => p.text);
-      setScreen({ name: "check", pages, bookLanguage: language, photos, picture: null });
+      setScreen({ name: "check", pages, bookLanguage: language, photos, picture: null, ...(sample ? { sample } : {}) });
       // The picture card fills in when it arrives, if the grown-up is still on this check screen.
       void looking.then(({ picture, trace }) => {
         addTrace(trace);
@@ -258,11 +259,11 @@ export function KahaniApp() {
     }
   };
 
-  /** A sample page from the photo screen: its real photo goes through the same live reading. */
+  /** A sample page from the photo screen: its real photos go through the same live reading, in its language. */
   const readSample = async (sample: SamplePage) => {
     setError(null);
     try {
-      await scan([await sampleFile(sample)], sample.language);
+      await scan(await sampleFiles(sample), sample.book.language, sample);
     } catch (err) {
       fail(err, { name: "snap" });
     }
@@ -296,9 +297,23 @@ export function KahaniApp() {
     }
   };
 
-  /** After "Is this the page?": straight on for a book's next page, else ask whether it is from a book. */
-  const confirmPage = (pages: string[], pageLanguage: string, picture?: string) => {
+  /**
+   * After "Is this the page?": a sample goes into its own book (made on first use; a one-page sample is a
+   * story of its own), a book's next page straight on, and anything else asks whether it is from a book.
+   */
+  const confirmPage = (pages: string[], pageLanguage: string, picture?: string, sample?: SamplePage) => {
     if (!profile) return;
+    if (sample) {
+      if (sample.book.pages === 1) return void build(pages, pageLanguage, profile.language, undefined, undefined, picture);
+      let own = books.find((b) => b.profileId === profile.id && b.title === sample.book.title);
+      if (!own) {
+        own = { id: newId(), profileId: profile.id, title: sample.book.title, createdAt: Date.now() };
+        const made = own;
+        setBooks((list) => [made, ...list]);
+        void saveBook(made);
+      }
+      return void build(pages, pageLanguage, profile.language, undefined, { book: own, pageNumber: sample.n }, picture);
+    }
     const book = nextBook && books.find((b) => b.id === nextBook.bookId);
     if (book) return void build(pages, pageLanguage, profile.language, undefined, { book, pageNumber: nextBook!.pageNumber }, picture);
     setScreen({ name: "which-book", pages, bookLanguage: pageLanguage, picture });
@@ -471,6 +486,7 @@ export function KahaniApp() {
         current={screen.name === "home" ? "shelf" : screen.name === "book" ? screen.bookId : undefined}
         sky={sky}
         onAbout={() => setSheet("about")}
+        onCalls={() => setSheet("calls")}
       >
         {error && <p className="alert mx-5 mt-5" role="alert">{error}</p>}
 
@@ -506,6 +522,7 @@ export function KahaniApp() {
             onBookLanguage={() => setSheet("book")}
             onRead={(files) => void scan(files)}
             onSample={(sample) => void readSample(sample)}
+            suggested={nextBook ? sampleFor(bookFor(nextBook.bookId)?.title, nextBook.pageNumber) : undefined}
             onTyped={(text) => setScreen({ name: "check", pages: [text], bookLanguage, photos: [] })}
             onBack={() => setScreen({ name: "home" })}
           />
@@ -514,7 +531,7 @@ export function KahaniApp() {
         {screen.name === "scanning" && <Working stage="read" photo={screen.photos[0]} seconds={seconds} />}
 
         {screen.name === "check" && (
-          <CheckPage pages={screen.pages} photos={screen.photos} picture={screen.picture} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages, picture) => confirmPage(pages, screen.bookLanguage, picture)} onBack={() => setScreen({ name: "snap" })} />
+          <CheckPage pages={screen.pages} photos={screen.photos} picture={screen.picture} lang={htmlLang(screen.bookLanguage)} childName={profile.name} onConfirm={(pages, picture) => confirmPage(pages, screen.bookLanguage, picture, screen.sample)} onBack={() => setScreen({ name: "snap" })} />
         )}
 
         {screen.name === "which-book" && (
