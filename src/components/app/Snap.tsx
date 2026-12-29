@@ -6,6 +6,7 @@ import { ArrowLeft, Camera, ImagePlus, Keyboard, X } from "lucide-react";
 import { BOOK_LANGUAGES } from "@/lib/languages";
 import { htmlLang } from "@/lib/client/settings";
 import { useT } from "@/lib/i18n";
+import { SAMPLE_PAGES, type SamplePage } from "@/lib/demo/demo";
 
 const MAX_PAGES = 4;
 type Photo = { file: File; url: string };
@@ -14,12 +15,16 @@ type Photo = { file: File; url: string };
  * Snap the page: a live camera with corner guides and a shutter, a gallery button, or typing the text.
  * Up to 4 pages go in one story. Without a camera (or permission), the gallery takes over.
  */
-export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead, onTyped, onBack }: {
+export function Snap({ bookLanguage, startTyping = false, samplesFirst = false, onBookLanguage, onRead, onTyped, onSample, onBack }: {
   bookLanguage: string;
   startTyping?: boolean;
   onBookLanguage: () => void;
   onRead: (files: File[]) => void;
   onTyped: (text: string) => void;
+  /** "No book at hand?": a real photo of a printed page, read like any other. */
+  onSample?: (sample: SamplePage) => void;
+  /** The demo child: the sample pages come before the camera. */
+  samplesFirst?: boolean;
   onBack: () => void;
 }) {
   const t = useT();
@@ -90,6 +95,25 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
 
   const book = BOOK_LANGUAGES.find((l) => l.code === bookLanguage);
 
+  // Real printed pages for anyone without a book at hand: they go through Document AI like a photo.
+  const samples = onSample && photos.length === 0 && (
+    <section aria-labelledby="samples-title" className="space-y-2.5" data-testid="samples">
+      <h2 id="samples-title" className="font-extrabold">{t("snap.samplesTitle")}</h2>
+      <ul className="grid grid-cols-3 gap-3">
+        {SAMPLE_PAGES.map((sample) => (
+          <li key={sample.id}>
+            <button className="group flex w-full flex-col gap-1.5 text-left" onClick={() => { stopCamera(); onSample(sample); }} data-testid={`sample-${sample.id}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sample.src} alt="" className="aspect-[3/4] w-full rounded-xl object-cover object-top ring-2 ring-line transition group-hover:ring-lamp" />
+              <span className="text-sm font-bold leading-tight" lang={sample.lang}>{sample.title}</span>
+              <span className="text-xs leading-snug text-faint">{t(sample.note)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-5 lg:min-h-0 lg:py-10">
       <header className="flex items-center gap-3">
@@ -99,6 +123,8 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
           <span className="text-muted">{t("snap.book")}</span> <span lang={htmlLang(bookLanguage)}>{book?.native ?? t("snap.indian")}</span>
         </button>
       </header>
+
+      {mode === "camera" && samplesFirst && samples}
 
       {mode === "camera" ? (
         <>
@@ -153,6 +179,7 @@ export function Snap({ bookLanguage, startTyping = false, onBookLanguage, onRead
               <p className="text-sm text-faint">{full ? t("snap.full") : t("snap.addMore", { n: MAX_PAGES - photos.length })}</p>
             </div>
           )}
+          {!samplesFirst && samples}
           <p className="mt-auto text-center text-sm text-faint">{t("snap.privacy")}</p>
           {photos.length > 0 && (
             <div className="action-bar">
