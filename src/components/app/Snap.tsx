@@ -104,8 +104,9 @@ export function Snap({ bookLanguage, startTyping = false, suggested, onBookLangu
     onSample?.(page);
   };
 
+  const nextShown = mode === "camera" && !!suggested && !!onSample && photos.length === 0;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-5 lg:min-h-0 lg:py-10">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-5 lg:min-h-0 lg:py-8">
       <header className="flex items-center gap-3">
         <button className="icon-btn" onClick={onBack} aria-label={t("common.back")}><ArrowLeft size={22} strokeWidth={2.6} /></button>
         <h1 className="flex-1 text-xl font-extrabold sm:text-2xl">{mode === "camera" ? t("snap.snapTitle") : t("snap.typeTitle")}</h1>
@@ -114,7 +115,7 @@ export function Snap({ bookLanguage, startTyping = false, suggested, onBookLangu
         </button>
       </header>
 
-      {mode === "camera" && suggested && onSample && photos.length === 0 && (
+      {nextShown && suggested && (
         <button className="panel flex items-center gap-4 p-3 text-left transition hover:ring-2 hover:ring-lamp" onClick={() => pickSample(suggested)} data-testid="sample-next">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={suggested.photos[0]} alt="" className="h-16 w-12 rounded-lg object-cover object-top ring-2 ring-line" />
@@ -130,7 +131,9 @@ export function Snap({ bookLanguage, startTyping = false, suggested, onBookLangu
 
       {mode === "camera" ? (
         <>
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[1.75rem] border-2 border-line bg-night-deep">
+          {/* A page is 3:4, but the box never grows past the window: the camera buttons and "No book?" below
+              must show without scrolling on a short laptop screen too (Rudra, 29 Dec). The video fills it. */}
+          <div className={`relative aspect-[3/4] min-h-28 w-full overflow-hidden rounded-[1.75rem] border-2 border-line bg-night-deep ${nextShown ? "max-h-[calc(100dvh-27.5rem)]" : "max-h-[calc(100dvh-19.5rem)]"}`} data-testid="viewfinder">
             <video ref={video} playsInline muted className={`h-full w-full object-cover ${camera === "live" ? "" : "hidden"}`} aria-label={t("snap.camera")} />
             {camera !== "live" && (
               <button onClick={() => pick.current?.click()} disabled={full} className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center text-muted">
