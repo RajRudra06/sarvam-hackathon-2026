@@ -159,14 +159,17 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
         {part === "tell" && (
           <motion.section key="tell" className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} aria-label={t("story.label")}>
             <div className="flex items-center gap-3">
-              <Sticker emoji={host.emoji} size={76} mood={reader.state === "playing" || answer.state === "playing" ? "happy" : "idle"} label={host.name} />
+              <Sticker emoji={host.emoji} size={60} mood={reader.state === "playing" || answer.state === "playing" ? "happy" : "idle"} label={host.name} />
               <h1 className="flex-1 text-2xl font-extrabold" lang={lang}>{host.name}</h1>
+              {cardsMode && event && <button className="link shrink-0 text-sm" onClick={() => setEnglish(!english)}>{english ? t("events.hideEnglish") : t("events.showEnglish")}</button>}
             </div>
-            <div role="radiogroup" aria-label={t("hear.label")} className="grid grid-cols-2 gap-2">
-              {modes.map(({ value, icon: Icon, label, name }, i) => (
+            {/* Small chips: as big boxes they took ~190px and pushed the card's words below the fold. On a phone
+                they are one row that scrolls sideways (wrapped, the long labels took four rows); wider, they wrap. */}
+            <div role="radiogroup" aria-label={t("hear.label")} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              {modes.map(({ value, icon: Icon, label, name }) => (
                 <button key={value} role="radio" aria-checked={mode === value} aria-label={name} onClick={() => pick(value)}
-                  className={`${i === modes.length - 1 && modes.length % 2 ? "col-span-2 " : ""}flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold leading-tight transition-colors sm:text-base ${mode === value ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
-                  <Icon size={20} className="shrink-0" aria-hidden />
+                  className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-left text-sm font-bold leading-tight transition-colors ${mode === value ? "border-lamp bg-lamp text-on-lamp" : "border-line bg-night-deep/60 text-muted hover:text-ink"}`}>
+                  <Icon size={18} className="shrink-0" aria-hidden />
                   <span>{label}</span>
                 </button>
               ))}
@@ -178,11 +181,11 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
 
             {cardsMode && event && (
               <div className="flex flex-col gap-3" data-testid="story-cards">
-                <button className="link self-end text-sm" onClick={() => setEnglish(!english)}>{english ? t("events.hideEnglish") : t("events.showEnglish")}</button>
                 <AnimatePresence mode="wait">
-                  <motion.div key={card} className="panel flex flex-col overflow-hidden text-center" data-testid="story-card" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
-                    <Scene scene={scenes[card]} seed={`${kit.title}|${event.id}`} characters={kit.characters} className="border-b border-line" />
-                    <div className="flex flex-col items-center gap-3 p-5">
+                  <motion.div key={card} className="panel flex flex-col overflow-hidden text-center lg:flex-row lg:items-center" data-testid="story-card" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
+                    <Scene scene={scenes[card]} seed={`${kit.title}|${event.id}`} characters={kit.characters} className="w-full shrink-0 border-b border-line lg:w-3/5 lg:self-start lg:border-b-0 lg:border-r" />
+                    {/* Laptops: the words beside the picture, so both show above the yellow button. */}
+                    <div className="flex flex-col items-center gap-3 p-5 lg:flex-1">
                     <p className="story-text text-2xl font-bold" lang={lang} data-testid="card-text">{cardLine(event)}</p>
                     {english && (
                       <div className="max-w-prose space-y-2 text-base text-muted">
@@ -210,7 +213,7 @@ export function StoryStep({ kit, host, language, lang, voice, older, pages, book
             )}
 
             {followed && (
-              <div className="panel relative overflow-hidden" data-testid="story-scene" data-moment={moment}>
+              <div className="panel relative mx-auto w-full overflow-hidden" style={{ maxWidth: "min(100%, max(15rem, calc((100dvh - 36rem) * 5 / 3)))" }} data-testid="story-scene" data-moment={moment}>
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={moment} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
                     <Scene scene={scenes[moment]} seed={`${kit.title}|${kit.events[moment].id}`} characters={kit.characters} />

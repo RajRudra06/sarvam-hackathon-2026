@@ -1553,7 +1553,7 @@ test("waiting on a step: after 8 quiet seconds the yellow button glows and a hin
   await expect(page.getByTestId("wait-hint")).toHaveCount(0);
 });
 
-test("on a laptop (1366×768), the story card's yellow button stays on screen too", async ({ page }) => {
+test("on a laptop (1366×768), the story card fits, and a long explanation keeps its yellow button on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await mockApi(page);
   await seed(page, [{ ...ASHA, age: 6 }]);
@@ -1566,9 +1566,12 @@ test("on a laptop (1366×768), the story card's yellow button stays on screen to
   const close = (await page.getByRole("button", { name: "Close the story" }).boundingBox())!;
   expect(where.x).toBeGreaterThan(close.x + close.width);
   expect(where.y).toBeLessThan(close.y + close.height / 2);
-  expect(await overflows(page)).toBe(true); // the storybook card runs past the bottom of the screen
+  // The card's picture and words sit side by side, so the whole card fits (29 Dec).
+  expect(await overflows(page)).toBe(false);
   await onScreen(page, "Next");
+  // The explanation is long and runs past the bottom; its button still stays on screen.
   await page.getByRole("radio", { name: /explains the page/ }).click();
+  expect(await overflows(page)).toBe(true);
   await onScreen(page, "New words");
 });
 
@@ -1653,4 +1656,35 @@ test.describe("sample books", () => {
     const calls = page.getByTestId("calls-sheet");
     for (const product of ["Document AI", "Sarvam 105B", "Bulbul"]) await expect(calls).toContainText(product);
   });
+});
+
+/** Shown without scrolling: above the yellow bar when one shows, else above the bottom of the window. */
+async function inFirstView(page: Page, target: ReturnType<Page["locator"]>) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = (await target.boundingBox())!;
+  const limit = await page.evaluate(() => {
+    const bars = [...document.querySelectorAll(".action-bar")].map((b) => b.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < innerHeight);
+    return bars.length ? Math.min(...bars.map((r) => r.top)) + 24 : innerHeight;
+  });
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(limit);
+}
+
+// Rudra, 29 Dec: on a laptop the photo box was taller than the window, so "No book?" needed a scroll.
+test("the photo screen, the hero's greeting and the story card's words fit in one view on phones and laptops", async ({ page }) => {
+  await mockApi(page);
+  await seed(page);
+  for (const [width, height] of [[1512, 841], [1280, 650], [390, 844], [360, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await page.getByRole("button", { name: "Snap a page" }).click();
+    await inFirstView(page, page.getByTestId("samples-button"));
+    await page.getByTestId("samples-button").click();
+    await page.getByTestId("sample-crow-1").click();
+    await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+    await inFirstView(page, page.getByTestId("greeting"));
+    await page.getByRole("button", { name: "Tell me the story" }).click();
+    await inFirstView(page, page.getByTestId("card-text"));
+    await page.getByRole("button", { name: "Close the story" }).click();
+  }
 });

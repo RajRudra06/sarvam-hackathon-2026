@@ -31,7 +31,9 @@ export function MeetStep({ kit, host, language, lang, voice, onTrace, onNext }: 
 
   return (
     <div className="flex flex-1 flex-col items-center gap-5 text-center">
-      <motion.div className="panel w-full max-w-lg overflow-hidden" data-testid="meet-scene" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}>
+      {/* The scene is 5:3. On a short laptop screen it is narrowed (it scales as one), so the hero's name and
+          greeting still show above the yellow button without scrolling (Rudra, 29 Dec). */}
+      <motion.div className="panel w-full max-w-lg overflow-hidden" style={{ maxWidth: "min(32rem, max(15rem, calc((100dvh - 28rem) * 5 / 3)))" }} data-testid="meet-scene" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}>
         <Scene scene={opening} seed={`${kit.title}|meet`} characters={kit.characters} castSize={0.4} label={host.name} />
       </motion.div>
       <div>
