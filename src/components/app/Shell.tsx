@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Camera, Info, Languages, Menu, Plus, UserCog, X } from "lucide-react";
+import { Activity, BookOpen, Camera, Info, Languages, Menu, Plus, UserCog, X } from "lucide-react";
 import { SkySwitch, type useSky } from "@/components/ui/SkySwitch";
 import { Sticker } from "@/components/ui/Sticker";
 import { AliveSticker } from "@/components/ui/AliveSticker";
@@ -32,6 +32,8 @@ export interface ShellProps {
   current?: string;
   sky?: ReturnType<typeof useSky>;
   onAbout?: () => void;
+  /** Behind the scenes: every Sarvam call of this visit. */
+  onCalls?: () => void;
   children: React.ReactNode;
 }
 
@@ -40,7 +42,7 @@ const nativeName = (code: string) => SPOKEN_LANGUAGES.find((l) => l.code === cod
 type ItemsProps = Omit<ShellProps, "mode" | "children" | "onWho"> & { onDone?: () => void };
 
 /** What the sidebar holds, shared by the wide-screen sidebar and the phone menu (where each tap also closes the menu). */
-function SidebarItems({ profile, profiles, onNew, onHome, onPick, onAdd, onLanguage, onGrownUps, books = [], onBook, current, sky, onAbout, onDone }: ItemsProps) {
+function SidebarItems({ profile, profiles, onNew, onHome, onPick, onAdd, onLanguage, onGrownUps, books = [], onBook, current, sky, onAbout, onCalls, onDone }: ItemsProps) {
   const t = useT();
   const booksId = useId();
   const act = (fn?: () => void) => () => {
@@ -85,6 +87,7 @@ function SidebarItems({ profile, profiles, onNew, onHome, onPick, onAdd, onLangu
         {sky && <SkySwitch setting={sky.setting} shown={sky.shown} onChange={sky.choose} className="px-1" />}
         <button onClick={act(onGrownUps)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-bold text-muted hover:bg-surface hover:text-ink"><UserCog size={22} aria-hidden /> {t("common.grownUps")}</button>
         {onAbout && <button onClick={act(onAbout)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-bold text-muted hover:bg-surface hover:text-ink"><Info size={22} aria-hidden /> {t("shell.about")}</button>}
+        {onCalls && <button onClick={act(onCalls)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-bold text-muted hover:bg-surface hover:text-ink" data-testid="calls-button"><Activity size={22} aria-hidden /> {t("calls.title")}</button>}
         <button onClick={act(onLanguage)} className="panel flex w-full items-center gap-3 p-3 text-left">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-lamp text-on-lamp"><Languages size={22} aria-hidden /></span>
           <span>
