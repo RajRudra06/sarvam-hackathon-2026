@@ -1588,3 +1588,69 @@ test("a link to the app unfurls into a card with the landing page (Discord, X, W
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");
 });
+
+/** No book at hand (a judge, or a family trying the app): the sample library on the photo screen. */
+test.describe("sample books", () => {
+  test("the sheet lists real books and printed ones; a sample is read in its own language, straight into its book", async ({ page }) => {
+    const mocks = await mockApi(page);
+    await seed(page);
+    await open(page);
+    await page.getByRole("button", { name: "Snap a page" }).click();
+    await page.getByTestId("samples-button").click();
+    const sheet = page.getByTestId("sample-sheet");
+    await expect(sheet.getByTestId("samples-real")).toContainText("लाल बरसाती");
+    await expect(sheet.getByTestId("samples-real")).toContainText("CC BY 4.0");
+    await expect(sheet.getByTestId("samples-printed").getByRole("listitem").filter({ has: page.locator("b") })).toHaveCount(6);
+    const scan = page.waitForRequest((r) => r.url().endsWith("/api/scan"));
+    await sheet.getByTestId("sample-meenu-1").click();
+    const body = (await scan).postDataBuffer()!.toString("latin1");
+    expect(body).toMatch(/name="language"\r\n\r\nta-IN/);
+    await expect(page.getByLabel("Text of page 1")).toHaveValue(PAGE_TEXT);
+    await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+    // No "which book?": the sample's own book is made, and this is its page 1.
+    await expect(page.getByTestId("greeting")).toHaveText(kit.greeting);
+    expect(mocks.kitRequests[0]).toMatchObject({ bookLanguage: "ta-IN", book: { title: "மீனு என்ற சிறிய மீன்", storySoFar: [] } });
+    await page.getByRole("button", { name: "Close the story" }).click();
+    await expect(page.getByRole("button", { name: "Open the book மீனு என்ற சிறிய மீன்" })).toBeVisible();
+  });
+
+  test("a real book's part is three photos read together, and 'Read the next page' offers its next part", async ({ page }) => {
+    const mocks = await mockApi(page);
+    await seed(page);
+    await open(page);
+    await page.getByRole("button", { name: "Snap a page" }).click();
+    await page.getByTestId("samples-button").click();
+    const scan = page.waitForRequest((r) => r.url().endsWith("/api/scan"));
+    await page.getByTestId("sample-red-raincoat-1").click();
+    const body = (await scan).postDataBuffer()!.toString("latin1");
+    expect(body.match(/filename="red-raincoat-1-\d\.jpg"/g)).toHaveLength(3);
+    await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+    await expect(page.getByTestId("greeting")).toBeVisible();
+    await page.getByRole("button", { name: "Close the story" }).click();
+    await page.getByRole("button", { name: "Open the book लाल बरसाती" }).click();
+    await page.getByRole("button", { name: "Read the next page" }).click();
+    // The book's next part is offered first; one tap reads it into the book after part 1.
+    const next = page.getByTestId("sample-next");
+    await expect(next).toContainText("Pages 5–7");
+    await next.click();
+    await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+    await expect(page.getByTestId("greeting")).toBeVisible();
+    expect(mocks.kitRequests[1].book).toMatchObject({ title: "लाल बरसाती", storySoFar: kit.events.map((e) => e.text) });
+  });
+
+  test("behind the scenes lists the visit's Sarvam calls, from the phone menu", async ({ page }) => {
+    await mockApi(page);
+    await seed(page);
+    await open(page);
+    await page.getByRole("button", { name: "Snap a page" }).click();
+    await page.getByTestId("samples-button").click();
+    await page.getByTestId("sample-crow-1").click();
+    await page.getByRole("button", { name: "Yes, tell Asha the story" }).click();
+    await expect(page.getByTestId("greeting")).toBeVisible();
+    await page.getByRole("button", { name: "Close the story" }).click();
+    await page.getByTestId("menu-button").click();
+    await page.getByTestId("phone-menu").getByTestId("calls-button").click();
+    const calls = page.getByTestId("calls-sheet");
+    for (const product of ["Document AI", "Sarvam 105B", "Bulbul"]) await expect(calls).toContainText(product);
+  });
+});

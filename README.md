@@ -5,8 +5,6 @@
 <p align="center">
   <a href="https://kahani-saathi-liard.vercel.app"><b>▶ Try it live</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kahani-saathi-liard.vercel.app/read?try=1"><b>📖 Try a sample story (no book needed)</b></a>
-  &nbsp;·&nbsp;
   <a href="https://drive.google.com/file/d/1bpDH4Ru8UfsSKDvmPnVkN85yRPZ1I9sq/view?usp=sharing"><b>🎬 Watch the demo (1:50)</b></a>
   &nbsp;·&nbsp;
   Built on 10 Sarvam AI products
@@ -26,24 +24,21 @@ Everything around the story speaks the family's language too, in 11 languages. P
 
 ## Try it with no book
 
-Open **[Try a sample story](https://kahani-saathi-liard.vercel.app/read?try=1)** (also on the landing page). It skips setup and opens Riya, a made-up 8-year-old labelled "Demo". Her shelf already holds page 1 of *बंदर और मगरमच्छ* (The Monkey and the Crocodile) and a finished *The Lion and the Mouse*. Sarvam 105B wrote those two stories once and they were saved, so the buddy knows them from the start. Everything you do next is live, and a checklist on her home takes you to each feature and ticks it once tried:
+Open the [live app](https://kahani-saathi-liard.vercel.app/read), answer the three setup questions (your child's name, the language spoken at home, their age), tap **Snap a page**, then **No book? Pick a sample page**. Every sample is a real photo that goes through the same live pipeline as a family's own: Document AI reads it, the check screen shows the words, and Sarvam 105B writes the story in the home language you picked. A part of a longer book goes into its own book, and "Read the next page" offers the next part, so you see the story carry on.
 
-| # | On the checklist | What runs live |
-|---|---|---|
-| 1 | Read a sample page: three printed pages on the photo screen (page 2 of Riya's book in Hindi, a Hindi story, an English page with a drawing) | Document AI reads the photo, Token Factory describes the drawing, Sarvam 105B writes the story |
-| 2 | Hear it four ways | Bulbul speaks; Saaras listens in "repeat after me" |
-| 3 | Spot the mix-up | 105B wrote it, Bulbul says it |
-| 4 | Take the quiz | 105B wrote it |
-| 5 | Teach it back | Dictate and Saaras hear the child, Sarvam Prism checks which parts they told |
-| 6 | Talk with the buddy: a quiz, a page read aloud, a spelling game, the story so far, or a chat | Voice Agents, with the whole shelf in its context |
-| 7 | Add page 2 to the book | 105B hears page 1 first |
-| 8 | Hear a grown-up's voice | Content Studio voice cloning, with the labelled sample voice |
-| 9 | Switch language mid-story | 105B and Bulbul |
-| 10 | See every Sarvam call | "Behind the scenes": each call of the visit, with its time |
+| Group | Book | Language | Parts | Its world |
+|---|---|---|---|---|
+| Real books | *लाल बरसाती* (The Red Raincoat) by Kiran Kasturia, illustrated by Zainab Tambawalla, translated by Arti Smit ([Pratham Books, StoryWeaver](https://storyweaver.org.in/en/stories/370-laal-barsaati), CC BY 4.0) | Hindi | 2 (three printed pages each) | rain that won't come |
+| Printed for Kahani Saathi | *The Thirsty Crow* | English | 1, with a drawing | a hot garden |
+| | *बंदर और मगरमच्छ* (The Monkey and the Crocodile) | Hindi | 2 | a river |
+| | *चिऊ आणि काऊ* (Chiu and Kau, the Marathi folk tale) | Marathi | 2 | a stormy night |
+| | *மீனு என்ற சிறிய மீன்* (Meenu the Little Fish) | Tamil | 2, the first with a drawing | under the sea |
+| | *ছোট্ট তারা* (The Little Star) | Bengali | 2 | the night sky |
+| | *चतुर खरगोश* (The Clever Rabbit) | Hindi | 1 | a jungle well |
 
-The sample pages are on every family's photo screen too, and typing a page works wherever a photo does.
+The printed stories are old fables and folk tales retold for the app; the Tamil and Bengali text is by Sarvam 105B from English drafts, translated back to check it. `scripts/make-sample-pages.mjs` prints them. Everything after that is the app as any family uses it: the buddy knows the stories you read, and **Behind the scenes** (in the sidebar, or the menu on a phone) lists every Sarvam call of your visit with its time.
 
-<p align="center"><img src="docs/images/21-try-everything.png" alt="The demo child's 'Try everything' checklist: ten features, each with the Sarvam products behind it and a 'Try it' button; three are ticked" width="640"></p>
+<p align="center"><img src="docs/images/21-sample-books.png" alt="The sample books sheet: a real book, The Red Raincoat in Hindi, credited and CC BY 4.0, then six stories printed for the app in English, Hindi, Marathi, Tamil and Bengali" width="560"></p>
 
 ## See it work
 
