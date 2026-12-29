@@ -53,3 +53,18 @@ by default; the parent can lock one character as the book's hero. Single pages w
 - The hero calls the child (Sarvam Voice Agents), after a spike to check it runs in the browser.
 - Dictate for the retelling (character names as keyterms); the page's picture read by a Token Factory
   vision model.
+
+## The judge's tour (decided 29 Dec)
+
+A judge comes with no book, no child and a few minutes, and should still try every feature live. So the
+app gets a one-tap way in, real pages to snap, and a list of everything to try.
+
+| # | Stage | What happens | Live Sarvam calls |
+|---|---|---|---|
+| 1 | Landing | "Try a sample story" opens the app as a made-up demo child (labelled "Demo"), skipping setup | none |
+| 2 | Ready shelf | The demo child already has a 2-page book with page 1 read, and one finished story, so the buddy knows them from the start | none (made once by 105B and saved) |
+| 3 | Photo screen | "No book at hand? Try a sample page": page 2 of the demo book (Hindi), "The Clever Rabbit" (Hindi) and "The Thirsty Crow" with a drawing (English). Shown to every family, not only judges | Document AI reads it; Gemma on Token Factory describes a drawing; 105B writes the kit |
+| 4 | Try everything | A card on the demo child's home lists each feature with the product behind it and a "Try it" button, and ticks what has been tried: a sample page, the four ways to hear it, the mix-up, the quiz, teaching it back, the buddy's five choices, page 2 into the book, a grown-up's voice, switching language, and every call in "How it works" | each feature's own |
+
+Setup stays as it is for real families. The demo child's stories are made up, and the grown-up's voice is
+the Bulbul sample, so no real person's voice or data is used.
