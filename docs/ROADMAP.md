@@ -52,8 +52,8 @@ by default; the parent can lock one character as the book's hero. Single pages w
 
 - The hero calls the child: built as the **voice buddy** on Sarvam Voice Agents. It knows the child's shelf,
   and its card on home offers five ways to talk.
-- Dictate writes down the child's retelling (Saaras as the fallback), and a Token Factory vision model
-  reads the page's picture.
+- Dictate writes down the child's retelling, with the story's names as its vocabulary (Saaras as the
+  fallback), and a Token Factory vision model reads the page's picture.
 
 ## The judge's way in (decided 29 Dec, changed the same afternoon)
 
